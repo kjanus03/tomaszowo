@@ -63,7 +63,7 @@ export class Sound {
     for (const o of [e.saw, e.saw2]) set(o.frequency, this.hz, 0.012); set(e.sub.frequency, this.hz / 2, 0.012)
     set(e.tone.frequency, 260 + this.hz * (load ? 9 : 4.2)); set(e.grit.gain, 0.08 + 0.24 * load); set(e.gain.gain, level * (0.055 + 0.075 * load + 0.045 * b.rpm) * (1 - 0.85 * this.dead))
     const k = (v / 28) ** 2; set(this.wind.gain, level * k * 0.3, 0.1); set(this.windTone.frequency, 380 + 900 * k, 0.1)
-    set(this.squeal.gain, level * (!b.airborne && paved && Math.abs(b.vs) > 1.5 ? clamp(Math.abs(b.vs) * 0.05, 0, 0.32) : 0), 0.03); set(this.rumble.gain, level * (!b.airborne && !paved ? clamp(v * 0.05, 0, 0.5) : 0), 0.05)
+    set(this.squeal.gain, level * (!b.airborne && paved && Math.abs(b.vs) > 2.6 ? clamp(Math.abs(b.vs) * 0.05, 0, 0.32) : 0), 0.03); set(this.rumble.gain, level * (!b.airborne && !paved ? clamp(v * 0.05, 0, 0.5) : 0), 0.05)
   }
 
   /** Short filtered noise. */

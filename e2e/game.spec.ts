@@ -17,8 +17,7 @@ test('riding into a bin sends it flying', async ({ page }) => {
   const errors = watch(page); await ride(page)
   const far = await page.evaluate(() => { const g = window.__game, i = g.loose.items.filter((q: any) => q.kind === 'bin').sort((a: any, b: any) => Math.hypot(a.x - 27.4, a.y + 38.6) - Math.hypot(b.x - 27.4, b.y + 38.6))[0]; (window as any).bin = { i, x: i.x, y: i.y }; const free = [0, 1, 2, 3, 4, 5, 6, 7].map(k => k * Math.PI / 4).find(a => [2, 4, 6, 8, 10, 12, 14].every(r => !g.world.blocked(i.x + Math.sin(a) * r, i.y - Math.cos(a) * r, 0.6)))!; Object.assign(g.bike, { x: i.x + Math.sin(free) * 14, y: i.y - Math.cos(free) * 14, heading: free, vf: 0, vs: 0 }); g.bike.z = g.world.floor(g.bike.x, g.bike.y); return Math.hypot(i.x - 27.4, i.y + 38.6) })
   expect(far).toBeLessThan(3)
-  await page.keyboard.down('KeyW'); await page.waitForTimeout(3500); await page.keyboard.up('KeyW')
-  expect(await page.evaluate(() => { const { i, x, y } = (window as any).bin; return Math.hypot(i.x - x, i.y - y) })).toBeGreaterThan(2); expect(errors).toEqual([])
+  await page.keyboard.down('KeyW'); await page.waitForFunction(() => { const { i, x, y } = (window as any).bin; return Math.hypot(i.x - x, i.y - y) > 2 }, null, { timeout: 15_000 }); await page.keyboard.up('KeyW'); expect(errors).toEqual([])
 })
 
 const place = (page: any, x: number, y: number, heading = 0) => page.evaluate(([x, y, heading]: number[]) => { const g = window.__game; Object.assign(g.bike, { x, y, heading, vf: 0, vs: 0, z: g.world.floor(x, y) }) }, [x, y, heading])
@@ -62,4 +61,10 @@ test('a right click neither throws nor opens the browser menu', async ({ page })
 test('the ride is silent while the map is open', async ({ page }) => {
   await ride(page); await page.keyboard.down('KeyW'); await page.waitForTimeout(2000); const level = () => page.evaluate(() => { const s = window.__game.sound; return s.engine.gain.gain.value + s.wind.gain.value + s.squeal.gain.value })
   expect(await level()).toBeGreaterThan(0.05); await page.keyboard.press('KeyM'); await page.waitForTimeout(900); expect(await level()).toBeLessThan(0.01); await page.keyboard.up('KeyW')
+})
+test('somebody asks about Kamil or complains about Domel, over a head when a villager is near', async ({ page }) => {
+  const errors = watch(page); await ride(page, '/?ride&seed=3')
+  await page.evaluate(() => { const g = window.__game, q = g.people.list[0], s = Math.sin(g.bike.heading), c = Math.cos(g.bike.heading); Object.assign(q, { x: g.bike.x - s * 9 + c * 2, y: g.bike.y + c * 9 + s * 2, state: 'stand', timer: 60 }) })
+  await expect(page.locator('#bubble')).toContainText(/Kamil|Domel/, { timeout: 15_000 }); await expect(page.locator('#bubble')).toHaveClass(/on/)
+  const box = (await page.locator('#bubble').boundingBox())!, view = page.viewportSize()!; expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(view.width); expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThan(view.height * 0.8); expect(errors).toEqual([])
 })

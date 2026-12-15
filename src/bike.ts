@@ -1,4 +1,4 @@
-import { clamp } from './frame'
+import { clamp, lerp, smooth } from './frame'
 import type { Loose } from './loose'
 import { TUNE as T } from './tune'
 import type { World } from './world'
@@ -16,6 +16,10 @@ export interface Bike {
   /** seconds left of a crash, 0 while riding */
   thrown: number
   shiftLeft: number; catchLeft: number; hitLeft: number; crashHeading: number
+  /** turn still to make after glancing off something, radians */
+  veer: number
+  /** seconds of pushing without getting anywhere */
+  stuck: number
 }
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -27,7 +31,7 @@ export function spawn(w: World, x: number, y: number, heading: number): Bike {
     const qx = x + r * Math.cos(k * Math.PI / 8), qy = y + r * Math.sin(k * Math.PI / 8)
     if (!w.blocked(qx, qy, 0.7)) { px = qx; py = qy; break search }
   }
-  return { x: px, y: py, z: w.floor(px, py), heading, vf: 0, vs: 0, vz: 0, lean: 0, leanRate: 0, pitch: 0, squash: 0, squashRate: 0, gear: 1, rpm: 0.2, accel: 0, airborne: false, sliding: false, thrown: 0, shiftLeft: 0, catchLeft: 0, hitLeft: 0, crashHeading: heading }
+  return { x: px, y: py, z: w.floor(px, py), heading, vf: 0, vs: 0, vz: 0, lean: 0, leanRate: 0, pitch: 0, squash: 0, squashRate: 0, gear: 1, rpm: 0.2, accel: 0, airborne: false, sliding: false, thrown: 0, shiftLeft: 0, catchLeft: 0, hitLeft: 0, crashHeading: heading, veer: 0, stuck: 0 }
 }
 
 /** Turns frame time into a number of fixed steps. */
@@ -56,30 +60,42 @@ function drive(b: Bike, c: Controls, paved: boolean, hits: Hit[]) {
   b.accel += (a - b.accel) * DT / 0.06
 }
 
-function turn(b: Bike, c: Controls, paved: boolean) {
+/** Which way to lean to miss what lies ahead: -1 to 1, left positive, 0 when the way is free or there is no way round. */
+function dodge(b: Bike, w: World) {
+  const D = T.dodge, v = b.vf; if (v < D.from || b.airborne) return 0
+  const far = v * D.ahead, reach = (a: number) => { const s = -Math.sin(b.heading + a), c = Math.cos(b.heading + a); for (let r = 0.6; r < far; r += 0.45) if (w.blocked(b.x + s * r, b.y + c * r, 0.4)) return r; return far }
+  const ahead = reach(0); if (ahead >= far) return 0
+  for (const a of [0.07, 0.14, 0.22, 0.32, 0.45]) { const l = reach(a), r = reach(-a); if (l >= far || r >= far) return (l > r ? 1 : l < r ? -1 : b.lean < 0 ? -1 : 1) * lerp(1, 0.45, ahead / far) }
+  return 0
+}
+
+function turn(b: Bike, c: Controls, w: World, paved: boolean) {
   const L = T.lean, v = Math.abs(b.vf), slideNow = c.slide && v > T.grip.slideMin && !b.airborne
   if (b.sliding && !slideNow && Math.abs(b.vs) > T.grip.slideMin) b.catchLeft = T.grip.catch
   b.sliding = slideNow; b.catchLeft = Math.max(0, b.catchLeft - DT)
   b.leanRate += (L.stiff * (c.steer * Math.min(L.max, v * L.perSpeed) - b.lean) - L.damp * b.leanRate) * DT
   b.lean += b.leanRate * DT
-  if (v < 0.3) return
-  let rate = T.turn.rate * 9.81 * Math.tan(clamp(b.lean, -1.2, 1.2)) / Math.max(v, T.turn.minSpeed)
+  const veer = Math.sign(b.veer) * Math.min(Math.abs(b.veer), T.wall.veer * DT); b.veer = c.steer * b.veer < 0 ? 0 : b.veer - veer
+  if (v < 0.3 && !veer) return
+  const R = T.turn, full = Math.max(0.05, Math.min(L.max, v * L.perSpeed))
+  let rate = clamp(b.lean / full, -1.2, 1.2) * lerp(R.slow, R.fast, smooth(R.from, T.drive.top, v)) * Math.min(1, v / R.full)
+  if (!b.sliding) { const d = dodge(b, w); if (d * c.steer >= 0) rate += d * T.dodge.rate * (c.steer ? 0.5 : 1) }
   if (b.sliding) rate = (rate + T.turn.slide * c.steer) * clamp(1 - (Math.atan2(Math.abs(b.vs), v) / T.turn.slipMax) ** 2, 0.1, 1)
   if (b.airborne) rate *= T.turn.air
-  const dh = rate * Math.sign(b.vf) * DT, cs = Math.cos(dh), sn = Math.sin(dh), f = b.vf, s = b.vs
+  const dh = rate * Math.sign(b.vf) * DT + veer, cs = Math.cos(dh), sn = Math.sin(dh), f = b.vf, s = b.vs
   b.heading += dh
   // The world velocity stays, the bike turns under it: part of the speed becomes sideways speed.
   b.vf = f * cs + s * sn; b.vs = s * cs - f * sn
   if (b.airborne) return
-  const full = paved ? T.grip.road : T.grip.off, g = b.sliding ? T.grip.slide : full + (T.grip.slide - full) * (b.catchLeft / T.grip.catch), after = b.vs * Math.exp(-g * DT)
-  b.vf = Math.sign(b.vf) * Math.sqrt(b.vf * b.vf + T.grip.keep * (b.vs * b.vs - after * after)); b.vs = after
+  const hold = paved ? T.grip.road : T.grip.off, g = b.sliding ? T.grip.slide : hold + (T.grip.slide - hold) * (b.catchLeft / T.grip.catch), after = b.vs * Math.exp(-g * DT)
+  b.vf = (b.vf < 0 ? -1 : 1) * Math.sqrt(b.vf * b.vf + T.grip.keep * (b.vs * b.vs - after * after)); b.vs = after
 }
 
 /** Ground velocity, east and north. */
 export const velocity = (b: Bike): [number, number] => { const s = Math.sin(b.heading), c = Math.cos(b.heading); return [-s * b.vf - c * b.vs, c * b.vf - s * b.vs] }
 export const setVelocity = (b: Bike, vx: number, vy: number) => { const s = Math.sin(b.heading), c = Math.cos(b.heading); b.vf = -s * vx + c * vy; b.vs = -c * vx - s * vy }
 
-function hitWall(b: Bike, nx: number, ny: number, vx: number, vy: number, hits: Hit[]) {
+function hitWall(b: Bike, nx: number, ny: number, vx: number, vy: number, steer: number, hits: Hit[]) {
   if (!nx && !ny) { const l = Math.hypot(vx, vy) || 1; nx = -vx / l; ny = -vy / l }
   const into = -(vx * nx + vy * ny)
   if (into <= 0) { setVelocity(b, vx * 0.5, vy * 0.5); return }
@@ -89,13 +105,37 @@ function hitWall(b: Bike, nx: number, ny: number, vx: number, vy: number, hits: 
     b.crashHeading = Math.atan2(ny * side, nx * side); b.thrown = T.crash.time
     hits.push({ kind: 'throw', force: into, x: b.x, y: b.y, nx, ny }); return
   }
-  const keep = 1 - (1 - T.wall.keep) * clamp(into / 4, 0, 1), tx = (vx + nx * into) * keep, ty = (vy + ny * into) * keep
-  if (Math.hypot(tx, ty) > 2 && b.vf > 0) b.heading += wrap(Math.atan2(-tx, ty) - b.heading) * T.wall.deflect
+  const keep = 1 - (1 - T.wall.keep) * clamp(into / 10, 0, 1), tx = (vx + nx * into) * keep, ty = (vy + ny * into) * keep
+  if (b.vf > 0) {   // come round to ride along the wall, the way the bike was going or steering
+    const along = Math.hypot(tx, ty) > 1 ? 1 : -1, dir = along > 0 ? [tx, ty] : [ny, -nx], d = wrap(Math.atan2(-dir[0], dir[1]) - b.heading); let to = d
+    if (along < 0) { const other = wrap(d + Math.PI); to = steer ? (d * steer > 0 ? d : other) : Math.abs(d) < Math.abs(other) ? d : other }
+    b.veer = to
+  }
   setVelocity(b, tx + nx * into * T.wall.bounce, ty + ny * into * T.wall.bounce)
   if (into > 1 && b.hitLeft === 0) { b.hitLeft = T.wall.again; hits.push({ kind: 'wall', force: into * (1 + T.wall.bounce), x: b.x, y: b.y, nx, ny }) }
 }
 
-function move(b: Bike, w: World, hits: Hit[]) {
+/** Trees, posts and corners: the sideways step that leads past them, 0 when there is none. */
+function wayRound(b: Bike, w: World, dx: number, dy: number) {
+  for (let o = 0.1; o <= T.wall.round; o += 0.1) for (const side of b.lean < 0 ? [-1, 1] : [1, -1]) {
+    const x = b.x - dy * o * side, y = b.y + dx * o * side; let free = true
+    for (let q = 0.1; q <= o && free; q += 0.1) free = !w.blocked(b.x - dy * q * side, b.y + dx * q * side)
+    for (let r = 0.2; r <= 2 && free; r += 0.2) free = !w.blocked(x + dx * r, y + dy * r)
+    if (free) return side
+  }
+  return 0
+}
+
+function slip(b: Bike, w: World, vx: number, vy: number, hits: Hit[]) {
+  const v = Math.hypot(vx, vy); if (v < 0.02) return false
+  const dx = vx / v, dy = vy / v, side = wayRound(b, w, dx, dy); if (!side) return false
+  const q = side * Math.max(v, 5) * DT, x = b.x - dy * q, y = b.y + dx * q; if (w.blocked(x, y)) return false
+  b.x = x; b.y = y
+  if (b.hitLeft === 0) { b.hitLeft = T.wall.again; b.vf *= T.wall.slip; b.vs *= T.wall.slip; b.leanRate += side * 2.5; hits.push({ kind: 'wall', force: v * 0.35, x: b.x, y: b.y, nx: -dx, ny: -dy }) }
+  return true
+}
+
+function move(b: Bike, w: World, steer: number, hits: Hit[]) {
   let [vx, vy] = velocity(b); const n = Math.max(1, Math.ceil(Math.hypot(vx, vy) * DT / 0.2))
   for (let i = 0; i < n; i++) {
     const x = b.x + vx * DT / n, y = b.y + vy * DT / n
@@ -104,8 +144,8 @@ function move(b: Bike, w: World, hits: Hit[]) {
       if (!w.inside(b.x, y + Math.sign(vy))) vy = 0
       setVelocity(b, vx, vy); return
     }
-    if (w.blocked(x, y)) { const [nx, ny] = w.normal(x, y); hitWall(b, nx, ny, vx, vy, hits); return }
-    if (w.floor(x, y) - b.z > T.wall.climb) { hitWall(b, 0, 0, vx, vy, hits); return }
+    if (w.blocked(x, y)) { if (slip(b, w, vx, vy, hits)) return; const [nx, ny] = w.normal(x, y); hitWall(b, nx, ny, vx, vy, steer, hits); return }
+    if (w.floor(x, y) - b.z > T.wall.climb) { hitWall(b, 0, 0, vx, vy, steer, hits); return }
     b.x = x; b.y = y
   }
 }
@@ -137,25 +177,36 @@ function suspension(b: Bike) {
   b.pitch += (want - b.pitch) * DT / 0.09
 }
 
+/** Sets a wedged bike on open ground close by, facing the freest way that is not far off its own. */
+function release(b: Bike, w: World) {
+  let x = b.x, y = b.y
+  search: for (let r = 0.25; r < 6; r += 0.25) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, u = b.x + r * Math.cos(a), v = b.y + r * Math.sin(a); if (!w.blocked(u, v, 0.8) && !w.blocked(u, v, 0.4)) { x = u; y = v; break search } }
+  let heading = b.heading, best = -Infinity
+  for (let k = -8; k < 8; k++) { const a = k * Math.PI / 8; let r = 0; while (r < 10 && !w.blocked(x - Math.sin(b.heading + a) * r, y + Math.cos(b.heading + a) * r, 0.5)) r += 0.5; const score = r - Math.abs(a) * 1.2; if (score > best) { best = score; heading = b.heading + a } }
+  Object.assign(b, spawn(w, x, y, heading))
+}
+
 /** One step of 1/120 s. Returns what happened, for sound and effects. */
 export function step(b: Bike, c: Controls, w: World, loose?: Loose): Hit[] {
-  const hits: Hit[] = [], f0 = w.floor(b.x, b.y), ramp0 = w.rampAt(b.x, b.y) > 0
+  const hits: Hit[] = [], x0 = b.x, y0 = b.y, f0 = w.floor(b.x, b.y), ramp0 = w.rampAt(b.x, b.y) > 0
   b.hitLeft = Math.max(0, b.hitLeft - DT)
   if (b.thrown > 0) {
     b.thrown = Math.max(0, b.thrown - DT)
     const v = Math.hypot(b.vf, b.vs), k = v > 0 ? Math.max(0, v - T.crash.slideDrag * DT) / v : 0
     b.vf *= k; b.vs *= k; b.lean += (1.45 * (b.lean < 0 ? -1 : 1) - b.lean) * DT / 0.08
-    const quiet: Hit[] = []; move(b, w, quiet); loose?.collide(b); height(b, w, f0, ramp0, quiet); suspension(b)
+    const quiet: Hit[] = []; move(b, w, 0, quiet); loose?.collide(b); height(b, w, f0, ramp0, quiet); suspension(b)
     if (b.thrown === 0) { Object.assign(b, spawn(w, b.x, b.y, b.crashHeading)); hits.push({ kind: 'recover', force: 0, x: b.x, y: b.y, nx: 0, ny: 0 }) }
     return hits
   }
   const paved = w.paved(b.x, b.y)
   if (!b.airborne) drive(b, c, paved, hits); else b.accel *= 0.95
-  turn(b, c, paved)
-  move(b, w, hits)
+  turn(b, c, w, paved)
+  move(b, w, c.steer, hits)
   if (loose) hits.push(...loose.collide(b))
   height(b, w, f0, ramp0, hits)
   suspension(b)
+  b.stuck = c.throttle && !b.airborne && Math.hypot(b.x - x0, b.y - y0) < 0.8 * DT ? b.stuck + DT : Math.max(0, b.stuck - DT)
+  if (b.stuck > T.wall.free) { release(b, w); hits.push({ kind: 'recover', force: 0, x: b.x, y: b.y, nx: 0, ny: 0 }) }
   const g = T.gears.at, lo = b.gear > 1 ? g[b.gear - 2] : 0, hi = g[b.gear - 1] ?? T.drive.top
   b.rpm = clamp((Math.abs(b.vf) - lo) / (hi - lo), 0, 1)
   return hits

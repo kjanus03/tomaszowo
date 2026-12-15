@@ -39,7 +39,7 @@ export class World {
 
   solid(x: number, y: number) { const k = this.cell(x, y); return k < 0 || !this.inside(x, y) || (this.mask[k] & BLOCKED) > 0 }
 
-  blocked(x: number, y: number, r = 0.45) {
+  blocked(x: number, y: number, r = 0.35) {
     if (this.solid(x, y)) return true
     for (let k = 0; k < 8; k++) if (this.solid(x + r * Math.cos(k * Math.PI / 4), y + r * Math.sin(k * Math.PI / 4))) return true
     return false

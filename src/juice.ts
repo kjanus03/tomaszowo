@@ -97,7 +97,7 @@ export class Juice {
 
   private trail(b: Bike, w: World, t: number) {
     const s = Math.sin(b.heading), c = Math.cos(b.heading), x = b.x + s * 0.7, y = b.y - c * 0.7, v = Math.hypot(b.vf, b.vs), paved = w.paved(x, y)
-    const slipping = !b.airborne && (Math.abs(b.vs) > 1.2 || (b.sliding && v > 3) || b.accel < -14 && v > 3 || b.thrown > 0 && v > 1)
+    const slipping = !b.airborne && (Math.abs(b.vs) > 2.6 || (b.sliding && v > 3) || b.accel < -14 && v > 3 || b.thrown > 0 && v > 1)
     if (slipping && paved) this.skid.mark(x, y, w.floor(x, y) + 0.012, c * 0.07, s * 0.07, clamp(0.35 + Math.abs(b.vs) * 0.09, 0, 0.8)); else this.skid.lift()
     this.puff += t * (b.airborne ? 0 : slipping && paved ? 34 : !paved && v > 4 ? v * 2.2 : 0)
     for (; this.puff > 1; this.puff--) {

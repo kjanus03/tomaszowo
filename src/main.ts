@@ -10,6 +10,7 @@ import { makeBike } from './bikeModel'
 import { Bottles, type Smash } from './bottles'
 import { ChaseCamera, type View } from './camera'
 import { Dark } from './dark'
+import { Chatter } from './chatter'
 import { signSheet } from './decals'
 import { makeEffects } from './effects'
 import { clamp, lerp, smooth } from './frame'
@@ -23,7 +24,7 @@ import { Loose } from './loose'
 import { Minimap } from './minimap'
 import { Riff } from './music'
 import { Post } from './post'
-import { People } from './people'
+import { People, type Person } from './people'
 import { darkModel, peopleModels } from './peopleModel'
 import { bottleModels, crossGeometry, looseModels, rampGeometry } from './propModels'
 import { COMPLAINTS } from './words'
@@ -36,7 +37,7 @@ import { TUNE } from './tune'
 const FLIGHT = 1.1, STAY = 6
 
 async function start() {
-  const hud = new Hud(), say = (t: string) => hud.say(t)
+  const hud = new Hud(), say = (t: string, seconds?: number) => hud.say(t, seconds)
   const landing = new Landing(), sound = new Sound(), riff = new Riff(sound), query = new URLSearchParams(location.search), canvas = document.getElementById('view') as HTMLCanvasElement
   if (!document.createElement('canvas').getContext('webgl2')) return landing.fail('This game needs WebGL 2. Try a current Chrome, Firefox or Edge, with hardware acceleration on.')
   let mode: 'landing' | 'ride' = 'landing'
@@ -88,10 +89,19 @@ async function start() {
     const { x, y, z } = dark.at; juice.particles.burst(SOOT, 46, x, y, z + 1, 0, 0, 0.6, 1.6, 1.6, 0.5); juice.particles.burst(EMBER, 60, x, y, z + 0.9, 0, 0, 1, 2.4, 1.8, 0.024)
     sound.vanish(); chase.trauma = Math.min(1, chase.trauma + 0.35); juice.freeze(60)
   }
+  // Lines float over the nearest villager in view; with nobody about they are printed on the screen.
+  const chatter = new Chatter(), head = new THREE.Vector3(); let speaker: Person | null = null
+  function over(q: Person) { head.set(q.x, q.y, q.z + 1.95 * q.look.height); const d = Math.hypot(q.x - bike.x, q.y - bike.y); head.project(camera); return d < 45 && head.z < 1 && Math.abs(head.x) < 1.05 && Math.abs(head.y) < 1.1 ? { x: (head.x * 0.5 + 0.5) * innerWidth, y: (0.5 - head.y * 0.5) * innerHeight, d } : null }
+  function talk(line: string, who?: Person) {
+    if (!who) { let best = 26; for (const q of people.list) { const at = q.state !== 'down' ? over(q) : null; if (at && at.d < best && Math.abs(head.x) < 0.85) { best = at.d; who = q } } }
+    if (!who || Math.hypot(bike.vf, bike.vs) > 13 || !over(who)) { speaker = null; say(line, 3.6); return }
+    speaker = who; hud.speak(line); sound.voice(clamp(1.1 - Math.hypot(who.x - bike.x, who.y - bike.y) / 45, 0, 1))
+  }
   function impact(h: Hit, speed: [number, number]) {
     chase.trauma = Math.min(1, chase.trauma + juice.on(h, bike, world)); sound.hit(h)
     if (h.kind === 'land') chase.kick(0.12 * clamp(h.force / 8, 0, 1))
     if (h.kind === 'throw') model.fling(speed[0] * 0.45 + h.nx * 1.5, speed[1] * 0.45 + h.ny * 1.5, 4.5)
+    if (h.kind === 'throw') { const l = chatter.about('fall', time); if (l) window.setTimeout(() => talk(l), 700) }
     if (h.kind === 'recover') { model.sit(); Object.assign(before, bike) }
   }
   // Landing screen: the bike stands at four places in turn. Ride starts from the one on screen.
@@ -123,7 +133,8 @@ async function start() {
     }
     if (parked) { for (let n = clock.advance(dt); n > 0; n--) people.step(bike, DT) }
     loose.items.forEach((i, k) => { if (!i.resting || moving.has(k)) { drawn.place(i, k); if (i.resting) moving.delete(k); else moving.add(k) } })
-    for (const q of people.shouts.splice(0)) { const d = Math.hypot(q.x - bike.x, q.y - bike.y); sound.voice(clamp(1 - d / 45, 0, 1)); if (d < 25 && time > quiet) { quiet = time + 5; say(COMPLAINTS[Math.floor(Math.random() * COMPLAINTS.length)]) } }
+    for (const q of people.shouts.splice(0)) { const d = Math.hypot(q.x - bike.x, q.y - bike.y); sound.voice(clamp(1 - d / 45, 0, 1)); if (d < 25 && time > quiet) { quiet = time + 5; talk(chatter.about('person', time) ?? COMPLAINTS[Math.floor(Math.random() * COMPLAINTS.length)], q) } }
+    if (!halt && !bike.thrown) { const l = chatter.idle(time); if (l) talk(l) }
     for (const k of loose.knocks.splice(0)) if (Math.hypot(k.x - bike.x, k.y - bike.y) < 60) sound.knock(k)
     Object.assign(seen, bike); for (const k of blend) seen[k] = lerp(before[k], bike[k], clock.alpha)
     const fx = -Math.sin(seen.heading), fy = Math.cos(seen.heading), slope = Math.atan2(world.floor(seen.x + fx * 0.7, seen.y + fy * 0.7) - world.floor(seen.x - fx * 0.7, seen.y - fy * 0.7), 1.4)
@@ -135,7 +146,7 @@ async function start() {
     game.flying = air > 0
     if (game.look) { const [x, y, a, p = 0, h = 1.7] = game.look, az = a * Math.PI / 180, q = p * Math.PI / 180; camera.position.set(x, y, world.ground(x, y) + h); camera.up.set(0, 0, 1); camera.lookAt(x + Math.sin(az) * Math.cos(q), y + Math.cos(az) * Math.cos(q), camera.position.z + Math.sin(q)); camera.fov = 44.5 }
     else { camera.position.set(...view.pos); camera.up.set(0, 0, 1); camera.lookAt(...view.look); camera.rotateZ(view.roll); camera.fov = view.fov }
-    camera.updateProjectionMatrix()
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld(); hud.place(speaker && !halt ? over(speaker) : null)
     village.shared.headPos.value.set(seen.x, seen.y, seen.z + 0.8); village.shared.headDir.value.set(fx, fy, 0)
     village.update(camera, time, game.look ? { x: camera.position.x, y: camera.position.y, z: camera.position.z - 1.7 } : seen)
     const [vx, vy] = velocity(seen), v = Math.hypot(vx, vy), blur = reduced || !LEVELS[governor.level].blur || game.look ? 0 : smooth(13, 28, v)

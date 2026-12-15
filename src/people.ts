@@ -90,7 +90,7 @@ export class People {
         if (v < 3) { q.vx = vx; q.vy = vy; const k = side < 0 ? -1 : 1; this.shift(q, -vy / v * k * 2 * dt, vx / v * k * 2 * dt); return }   // a gentle push
         const n = side < 0 ? -1 : 1, give = T.mass / (T.mass + TUNE.loose.bikeMass)
         Object.assign(q, { state: 'down', timer: T.down, vx: vx * 0.62 - vy / v * n * 1.6, vy: vy * 0.62 + vx / v * n * 1.6, vz: clamp(v * 0.16, 1, 3.4), heading: Math.atan2(vx, -vy) })   // falls on their back, facing the bike
-        setVelocity(b, vx * (1 - give), vy * (1 - give)); b.leanRate -= n * 3
+        setVelocity(b, vx * (1 - give), vy * (1 - give)); b.leanRate -= n * 1.5
         hits.push({ kind: 'person', force: v * 0.7, x: q.x, y: q.y, nx: -vx / v, ny: -vy / v, mass: T.mass }); return
       }
       const t = along / v
