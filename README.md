@@ -28,7 +28,7 @@ npm run e2e     # the whole game in Chromium; run "npx playwright install chromi
 npm run build   # finished page in dist/
 ```
 
-Every push to `main` is tested, built and published by the workflow in `.github/workflows/pages.yml`.
+The live page is the finished build on the `gh-pages` branch. A push to `main` alone does not change it.
 
 ## What is where
 
