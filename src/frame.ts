@@ -1,0 +1,24 @@
+/** Game logic and drawing share one frame: local metres, x east, y north, z up; heading 0 = north, counter-clockwise. */
+
+export interface Ramp { x: number; y: number; heading: number; w: number; l: number; h: number }
+export interface Point { id: string; x: number; y: number; radius: number; label: string; prompt: string }
+export interface Chunk { start: number; count: number; center: [number, number, number]; radius: number }
+export interface Manifest {
+  version: number
+  credits: string[]
+  spawn: { x: number; y: number; heading: number }
+  points: Point[]
+  ramps: Ramp[]
+  cross: { x: number; y: number; heading: number; h: number }
+  dark: { x: number; y: number; heading: number }
+  meshes: Record<string, { vertices: number; cut: number; chunks: Chunk[] }>
+  trees: { near: number; far: number }
+  files: Record<string, number>
+}
+export interface LooseItem { kind: 'bin' | 'bench' | 'sign' | 'mirror' | 'cone' | 'crate'; face?: string | null; x: number; y: number; heading: number; top?: number; mass: number }
+export interface Lamp { x: number; y: number; z: number; h: number; kind: 'sodium' | 'led' | 'park'; on: boolean }
+export interface MapData { roads: { name: string | null; width: number; xy: [number, number][] }[]; buildings: [number, number][][]; woods: [number, number][][]; paved: [number, number][][] }
+
+export const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+export const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }

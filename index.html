@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ride a motorbike through a small Polish village on a summer morning.">
+<meta name="theme-color" content="#101114">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101114'/%3E%3Cpath d='M6 6h20v6h-7v15h-6V12H6z' fill='%23ffb32c'/%3E%3C/svg%3E">
+<title>Tomaszowo</title>
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="The village of Tomaszowo"></canvas>
+<form id="landing">
+  <h1><span>Tomaszowo</span></h1>
+  <p id="tag">Summer 1999. Your brother left the keys.</p>
+  <fieldset>
+    <legend>Paint</legend>
+    <label style="--c:#7ed321"><input type="radio" name="paint" value="#7ed321" checked aria-label="Acid green"></label>
+    <label style="--c:#c8102e"><input type="radio" name="paint" value="#c8102e" aria-label="Red"></label>
+    <label style="--c:#1d4ed8"><input type="radio" name="paint" value="#1d4ed8" aria-label="Blue"></label>
+    <label style="--c:#facc15"><input type="radio" name="paint" value="#facc15" aria-label="Yellow"></label>
+    <label style="--c:#111827"><input type="radio" name="paint" value="#111827" aria-label="Black"></label>
+    <label style="--c:#f3f4f6"><input type="radio" name="paint" value="#f3f4f6" aria-label="White"></label>
+  </fieldset>
+  <button id="go" type="submit" disabled><span>Loading 0%</span></button>
+  <p id="wrong" role="alert" hidden></p>
+  <ul id="keys">
+    <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</li><li><kbd>Space</kbd> slide</li><li><kbd>Q</kbd> or click: throw a bottle</li><li><kbd>E</kbd> do something</li><li><kbd>M</kbd> map</li><li><kbd>N</kbd> night</li><li><kbd>V</kbd> <span id="sound" role="status">sound</span></li>
+  </ul>
+  <p id="credits">Map data: GUGiK (geoportal.gov.pl), © OpenStreetMap contributors, Powiat żagański</p>
+</form>
+<div id="hud" hidden>
+  <p id="caption" role="status"></p>
+  <p id="prompt" role="status"></p>
+</div>
+<button id="map" type="button" hidden aria-expanded="false" aria-label="Open the map"><canvas></canvas></button>
+<div id="fade"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

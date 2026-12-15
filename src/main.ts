@@ -1,0 +1,149 @@
+import '@fontsource/anton/latin.css'
+import '@fontsource/anton/latin-ext.css'
+import '@fontsource/barlow-condensed/latin-600.css'
+import '@fontsource/barlow-condensed/latin-ext-600.css'
+import './style.css'
+import * as THREE from 'three'
+import { actions } from './actions'
+import { type Bike, Clock, DT, type Hit, spawn, step, velocity } from './bike'
+import { makeBike } from './bikeModel'
+import { Bottles, type Smash } from './bottles'
+import { ChaseCamera, type View } from './camera'
+import { Dark } from './dark'
+import { signSheet } from './decals'
+import { makeEffects } from './effects'
+import { clamp, lerp, smooth } from './frame'
+import { Hud } from './hud'
+import { Input } from './input'
+import { Interactions } from './interact'
+import { EMBER, GLASS, Juice, SOOT } from './juice'
+import { Landing } from './landing'
+import { loadWorld } from './load'
+import { Loose } from './loose'
+import { Minimap } from './minimap'
+import { Riff } from './music'
+import { Post } from './post'
+import { People } from './people'
+import { darkModel, peopleModels } from './peopleModel'
+import { bottleModels, crossGeometry, looseModels, rampGeometry } from './propModels'
+import { COMPLAINTS } from './words'
+import { Governor, LEVELS } from './quality'
+import { buildScene } from './scene'
+import { flight, open, PLACES, showroom } from './showroom'
+import { Sound } from './sound'
+import { TUNE } from './tune'
+
+const FLIGHT = 1.1, STAY = 6
+
+async function start() {
+  const hud = new Hud(), say = (t: string) => hud.say(t)
+  const landing = new Landing(), sound = new Sound(), riff = new Riff(sound), query = new URLSearchParams(location.search), canvas = document.getElementById('view') as HTMLCanvasElement
+  if (!document.createElement('canvas').getContext('webgl2')) return landing.fail('This game needs WebGL 2. Try a current Chrome, Firefox or Edge, with hardware acceleration on.')
+  let mode: 'landing' | 'ride' = 'landing'
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { sound.start(); if (mode === 'landing') riff.start() })
+  landing.sound(!sound.muted); addEventListener('keydown', e => { if (e.code !== 'KeyV' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; sound.mute(); landing.sound(!sound.muted); if (mode === 'ride') say(sound.muted ? 'Sound off' : 'Sound on') })
+  const data = await landing.load(p => loadWorld(import.meta.env.BASE_URL + 'world/', p)), { world, manifest } = data; landing.credits(manifest.credits)
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace
+  const village = buildScene(data, renderer, await signSheet(data.images.signs)), { scene, casters } = village, camera = new THREE.PerspectiveCamera(62, 1, 0.3, 3500); camera.up.set(0, 0, 1)
+
+  const s = manifest.spawn, bike = spawn(world, s.x, s.y, s.heading), before: Bike = { ...bike }, seen: Bike = { ...bike }
+  const model = makeBike(landing.colour, village.props, village.depth); scene.add(model.group); casters.add(model.shadow)
+  const loose = new Loose(data.loose, world), drawn = looseModels(data.loose, village.props, village.depth); scene.add(drawn.group); casters.add(drawn.shadow); loose.items.forEach(drawn.place)
+  const bottles = new Bottles(data.map.buildings), glass = bottleModels(village.props, village.depth); scene.add(glass.group); casters.add(glass.shadow)
+  const seed = Number(query.get('seed')) || Math.floor(Math.random() * 1e9), people = new People(world, data.map.roads, { count: TUNE.people.count, seed, x: s.x, y: s.y }), crowd = peopleModels(people.list, village.shared, village.props.uniforms.signs); scene.add(crowd.group); casters.add(crowd.shadow)
+  const X = manifest.cross, cross = crossGeometry(X.h); for (const [m, to] of [[village.props, scene], [village.depth, casters]] as const) { const q = new THREE.Mesh(cross, m); q.position.set(X.x, X.y, world.ground(X.x, X.y)); q.rotation.z = X.heading; to.add(q) }
+  const dark = new Dark({ ...manifest.dark, z: world.ground(manifest.dark.x, manifest.dark.y) }), him = darkModel(village.shared, village.props.uniforms.signs); him.group.position.set(dark.at.x, dark.at.y, dark.at.z); him.group.rotation.z = dark.at.heading; scene.add(him.group); casters.add(him.shadow)
+  const ramps = rampGeometry(manifest.ramps, world); scene.add(new THREE.Mesh(ramps, village.props)); casters.add(new THREE.Mesh(ramps, village.depth))
+
+  const input = new Input(window), clock = new Clock(), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, chase = new ChaseCamera({ reduced }), governor = new Governor(), juice = new Juice({ reduced }), effects = makeEffects(juice, village.shared, scene), post = new Post(renderer)
+  document.addEventListener('visibilitychange', () => sound.pause(document.hidden))
+  const fit = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * LEVELS[governor.level].ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }
+  addEventListener('resize', fit); fit()
+  const map = new Minimap(data.map, manifest.points), places = new Interactions(manifest.points)
+  const game = { bike, model, world, loose, bottles, people, dark, juice, sound, ready: false, governor, village, camera, fps: 0, frozen: false, flying: false, look: null as null | number[] }; window.__game = game
+
+  let last = performance.now(), time = 0, quiet = 0
+  function shade(t: number) {
+    him.group.visible = him.shadow.visible = dark.here; if (dark.here) him.pose({ state: 'dark', t: time, phase: 0, stride: 0, squat: false, look: dark.look, timer: 0 }, t)
+    village.shared.hell.value.set(dark.at.x, dark.at.y, dark.at.z, dark.aura * (0.85 + 0.15 * Math.sin(time * 5.2) * Math.sin(time * 2.1))); if (dark.here) juice.smoulder(dark.at.x, dark.at.y, dark.at.z, dark.at.heading, dark.aura, t); sound.aura(dark.aura)
+  }
+  const moving = new Set<number>()
+  const scare = (x: number, y: number, r: number) => people.scare(x, y, r), toggleNight = (seconds = 0) => village.setNight(village.light === 'night' ? 0 : 1, seconds), swing = () => { model.swing(); sound.swish() }
+  const context = { bike, loose, bottles, sound, say, scare, fade: (f: () => void) => hud.fade(f), toggleNight: () => toggleNight(), swing }
+  function smash(s: Smash) {
+    juice.particles.burst(GLASS, 12, s.x, s.y, s.z + 0.08, s.on === 'wall' ? -s.vx * 0.15 : s.vx * 0.2, s.on === 'wall' ? -s.vy * 0.15 : s.vy * 0.2, 1.4, 3.2, 0.9, 0.035)
+    const d = Math.hypot(s.x - bike.x, s.y - bike.y); sound.smash(clamp(1.1 - d / 70, 0, 1)); if (s.on !== 'ground' && d < 30) { juice.freeze(40); chase.trauma = Math.min(1, chase.trauma + 0.12) }
+    scare(s.x, s.y, 5)
+  }
+  /** A click throws the bottle to the place under the pointer, or that way if it points at the sky. */
+  renderer.domElement.addEventListener('contextmenu', e => e.preventDefault())
+  renderer.domElement.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return
+    const d = new THREE.Vector3(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, 0.5).unproject(camera).sub(camera.position).normalize(), far = d.z < -0.02 ? (bike.z - camera.position.z) / d.z : Infinity
+    const t = { x: camera.position.x + d.x * far, y: camera.position.y + d.y * far, z: bike.z }, r = Math.hypot(t.x - bike.x, t.y - bike.y)
+    if (far < 60 && r > 1 ? bottles.throwAt(bike, { ...t, z: world.ground(t.x, t.y) }, clamp(r / 22, 0.35, 1.5)) : bottles.throwFrom(bike, Math.atan2(-d.x, d.y))) swing()
+  })
+  const everyone = { struck: (x: number, y: number, z: number) => people.struck(x, y, z) || dark.struck(x, y, z) }
+  function vanish() {
+    const { x, y, z } = dark.at; juice.particles.burst(SOOT, 46, x, y, z + 1, 0, 0, 0.6, 1.6, 1.6, 0.5); juice.particles.burst(EMBER, 60, x, y, z + 0.9, 0, 0, 1, 2.4, 1.8, 0.024)
+    sound.vanish(); chase.trauma = Math.min(1, chase.trauma + 0.35); juice.freeze(60)
+  }
+  function impact(h: Hit, speed: [number, number]) {
+    chase.trauma = Math.min(1, chase.trauma + juice.on(h, bike, world)); sound.hit(h)
+    if (h.kind === 'land') chase.kick(0.12 * clamp(h.force / 8, 0, 1))
+    if (h.kind === 'throw') model.fling(speed[0] * 0.45 + h.nx * 1.5, speed[1] * 0.45 + h.ny * 1.5, 4.5)
+    if (h.kind === 'recover') { model.sit(); Object.assign(before, bike) }
+  }
+  // Landing screen: the bike stands at four places in turn. Ride starts from the one on screen.
+  let place = 0, cut = 0, air = 0, left = 0, way: 1 | -1 | 0 = 0; const solid = (x: number, y: number) => world.solid(x, y)
+  function park(k: number) { place = k; cut = time; const p = PLACES[k]; Object.assign(bike, spawn(world, p.x, p.y, p.heading)); Object.assign(before, bike); chase.snap(bike) }
+  function begin() {
+    if (mode === 'ride') return
+    mode = 'ride'; left = reduced ? 0 : time - cut; air = reduced ? 0.01 : FLIGHT; landing.hide(); riff.stop(); sound.blip(0.45); input.forget(); hud.show(); map.show(); village.setLight('morning', 1.6); canvas.focus({ preventScroll: true })
+    window.setTimeout(() => say('Hold W. And bring it back in one piece.'), 1300)
+  }
+  landing.onColour = c => { model.paint(c, 0.35); sound.blip() }; landing.onRide = begin
+  if (query.has('ride')) { mode = 'ride'; landing.hide(); hud.show(); map.show() } else { village.setLight('sunset'); park(Number(query.get('place')) % PLACES.length || 0) }
+
+  const blend = ['x', 'y', 'z', 'heading', 'lean', 'pitch', 'squash', 'vf', 'vs', 'thrown'] as const
+  function frame(now: number) {
+    requestAnimationFrame(frame); const dt = Math.min(0.25, Math.max(0, now - last) / 1000); last = now; time += dt; game.fps = lerp(game.fps || 60, 1 / Math.max(dt, 1e-3), 0.05)
+    const parked = mode === 'landing'; if (parked) { input.forget(); if (time - cut > STAY) park((place + 1) % PLACES.length) }
+    if (!parked && governor.update(dt)) { village.setQuality(LEVELS[governor.level]); fit() }
+    const halt = map.open || parked, c = halt ? { throttle: 0, steer: 0, slide: false } : input.controls()
+    if (input.pressed('KeyN')) toggleNight(1.5)
+    if (input.pressed('KeyQ') && !halt && bottles.throwFrom(bike)) swing()
+    const near = places.update(bike.x, bike.y, input.pressed('KeyE'), halt, time); hud.prompt(near.prompt); if (near.fire) actions[near.fire](context)
+    const pace = juice.update(bike, world, map.open ? 0 : dt), t = map.open ? 0 : dt * pace
+    for (let n = parked ? 0 : clock.advance(t); n > 0; n--) {
+      Object.assign(before, bike); const speed = velocity(bike); for (const h of step(bike, c, world, loose)) impact(h, speed)
+      loose.step(world); for (const s of bottles.step(world, loose, everyone)) smash(s)
+      const e = dark.step(bike, DT); if (e === 'vanish') vanish()
+      for (const h of people.step(bike, DT)) impact(h, speed)
+    }
+    if (parked) { for (let n = clock.advance(dt); n > 0; n--) people.step(bike, DT) }
+    loose.items.forEach((i, k) => { if (!i.resting || moving.has(k)) { drawn.place(i, k); if (i.resting) moving.delete(k); else moving.add(k) } })
+    for (const q of people.shouts.splice(0)) { const d = Math.hypot(q.x - bike.x, q.y - bike.y); sound.voice(clamp(1 - d / 45, 0, 1)); if (d < 25 && time > quiet) { quiet = time + 5; say(COMPLAINTS[Math.floor(Math.random() * COMPLAINTS.length)]) } }
+    for (const k of loose.knocks.splice(0)) if (Math.hypot(k.x - bike.x, k.y - bike.y) < 60) sound.knock(k)
+    Object.assign(seen, bike); for (const k of blend) seen[k] = lerp(before[k], bike[k], clock.alpha)
+    const fx = -Math.sin(seen.heading), fy = Math.cos(seen.heading), slope = Math.atan2(world.floor(seen.x + fx * 0.7, seen.y + fy * 0.7) - world.floor(seen.x - fx * 0.7, seen.y - fy * 0.7), 1.4)
+    model.pose(seen, t, slope, c.steer); model.tumble(t, world); glass.draw(bottles.list); crowd.draw(seen, time, t); shade(t); effects()
+    if (!parked) sound.update(bike, c.throttle, world.paved(bike.x, bike.y), dt, map.open ? 0 : 1)
+    let view: View = chase.update(seen, world, dt), style = 0
+    if (parked) { view = showroom(seen, reduced ? 0 : time - cut, PLACES[place], camera.aspect); style = 1; air = 0 }
+    else if (air > 0) { air = Math.max(0, air - dt); const k = 1 - air / FLIGHT, e = 1 - (1 - k) ** 3; const from = showroom(seen, left, PLACES[place], camera.aspect); way ||= open(seen, from, view, solid); view = flight(seen, from, view, e, way, solid); style = 1 - k }
+    game.flying = air > 0
+    if (game.look) { const [x, y, a, p = 0, h = 1.7] = game.look, az = a * Math.PI / 180, q = p * Math.PI / 180; camera.position.set(x, y, world.ground(x, y) + h); camera.up.set(0, 0, 1); camera.lookAt(x + Math.sin(az) * Math.cos(q), y + Math.cos(az) * Math.cos(q), camera.position.z + Math.sin(q)); camera.fov = 44.5 }
+    else { camera.position.set(...view.pos); camera.up.set(0, 0, 1); camera.lookAt(...view.look); camera.rotateZ(view.roll); camera.fov = view.fov }
+    camera.updateProjectionMatrix()
+    village.shared.headPos.value.set(seen.x, seen.y, seen.z + 0.8); village.shared.headDir.value.set(fx, fy, 0)
+    village.update(camera, time, game.look ? { x: camera.position.x, y: camera.position.y, z: camera.position.z - 1.7 } : seen)
+    const [vx, vy] = velocity(seen), v = Math.hypot(vx, vy), blur = reduced || !LEVELS[governor.level].blur || game.look ? 0 : smooth(13, 28, v)
+    post.render(scene, camera, blur, reduced ? 0 : juice.flash, v > 1 ? [vx / v, vy / v] : [fx, fy], dark.aura, time, style); if (!parked) map.update(seen, time)
+    if (!game.ready) { game.ready = true; canvas.classList.add('on'); if (parked) landing.ready() }
+  }
+  requestAnimationFrame(frame)
+}
+const trouble = (e: unknown) => { console.error(e); new Landing().fail('Something broke while starting. Reload the page.') }
+declare global { interface Window { __game: any } }
+start().catch(trouble)

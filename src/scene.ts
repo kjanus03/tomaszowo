@@ -1,0 +1,140 @@
+/** Everything that stands still: terrain, buildings, street furniture, lamps, sky, light and shadow. */
+import * as THREE from 'three'
+import { lerp, smooth } from './frame'
+import type { MeshData, WorldData } from './load'
+import { LEVELS } from './quality'
+import * as S from './shaders'
+import { geometry, lampGeometry, tuftGeometry } from './shapes'
+import { grassTexture, noiseTexture } from './textures'
+import { buildTrees } from './trees'
+import { BOUNDS, GRID } from './world'
+
+export type Uniforms = Record<string, THREE.IUniform>
+export type Light = 'morning' | 'sunset' | 'night'
+/** 21 June from viewer/sky.py at 7:40 (warmed a little), 20:20 and 22:30. */
+const LIGHTS: Record<Light, { dir: number[]; sun: number[]; amb: number[]; hor: number[]; zen: number[]; night: number }> = {
+  morning: { dir: [0.904, 0.123, 0.41], sun: [3.15, 2.6, 1.95], amb: [0.8, 0.84, 0.93], hor: [0.79, 0.79, 0.83], zen: [0.16, 0.34, 0.7], night: 0 },
+  sunset: { dir: [-0.8626, 0.4921, 0.1177], sun: [2.6332, 1.4994, 0.7992], amb: [0.5107, 0.4803, 0.5577], hor: [0.853, 0.6239, 0.4911], zen: [0.1739, 0.2456, 0.4782], night: 0 },
+  night: { dir: [0.45, -0.5, 0.74], sun: [0.03, 0.038, 0.06], amb: [0.01, 0.013, 0.024], hor: [0.012, 0.015, 0.028], zen: [0.003, 0.005, 0.014], night: 1 },
+}
+const SHADOW_SPAN = 120, FAR_TILE = [-1400, -1430, 3000, 3000]
+
+export function material(shared: Uniforms, vs: string, fs: string, own: Uniforms = {}, o: THREE.ShaderMaterialParameters = {}) {
+  return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: fs, uniforms: { ...shared, ...own }, ...o })
+}
+
+function picture(b: ImageBitmap, srgb: boolean, mip = true) {
+  const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = mip ? 8 : 1; t.needsUpdate = true; return t
+}
+
+/** Regular grid of heights with normals from its slopes. */
+function patch(h: (i: number, j: number) => number, rows: number, cols: number, x0: number, y0: number, step: number) {
+  const n = rows * cols, p = new Float32Array(n * 3), m = new Float32Array(n * 3), idx = new Uint32Array((rows - 1) * (cols - 1) * 6); let q = 0
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+    const k = (i * cols + j) * 3, gx = (h(i, j + 1) - h(i, j - 1)) / (2 * step), gy = (h(i + 1, j) - h(i - 1, j)) / (2 * step), l = Math.hypot(gx, gy, 1)
+    p.set([x0 + j * step, y0 + i * step, h(i, j)], k); m.set([-gx / l, -gy / l, 1 / l], k)
+    if (i < rows - 1 && j < cols - 1) { const a = i * cols + j; idx.set([a, a + 1, a + cols + 1, a, a + cols + 1, a + cols], q); q += 6 }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); return g
+}
+
+/** One shared set of buffers, one drawable per 100 m square so that the view can cull it. */
+function chunks(m: MeshData, mat: THREE.Material, into: THREE.Object3D) {
+  const at = { position: new THREE.BufferAttribute(m.position, 3), normal: new THREE.BufferAttribute(m.normal, 4, true), uvs: new THREE.BufferAttribute(m.uv, 2), color: new THREE.BufferAttribute(m.color, 4, true), info: new THREE.BufferAttribute(m.info, 4) }, index = new THREE.BufferAttribute(m.index, 1)
+  for (const c of m.chunks) {
+    const g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(at)) g.setAttribute(k, a)
+    g.setIndex(index); g.setDrawRange(c.start, c.count); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...c.center), c.radius)
+    const q = new THREE.Mesh(g, mat); q.matrixAutoUpdate = false; into.add(q)
+  }
+}
+
+function nearestRoad(d: WorldData, x: number, y: number) {
+  let best = Infinity, at = [x + 1, y]
+  for (const r of d.map.roads) if (r.name || r.width >= 4) for (let k = 1; k < r.xy.length; k++) {
+    const [ax, ay] = r.xy[k - 1], ex = r.xy[k][0] - ax, ey = r.xy[k][1] - ay, t = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / Math.max(ex * ex + ey * ey, 1e-6))), cx = ax + ex * t, cy = ay + ey * t, l = Math.hypot(cx - x, cy - y)
+    if (l < best) { best = l; at = [cx, cy] }
+  }
+  return at
+}
+
+function instanced(g: THREE.BufferGeometry, ia: Float32Array, ib: Float32Array) {
+  const q = new THREE.InstancedBufferGeometry(); q.index = g.index; for (const k of Object.keys(g.attributes)) q.setAttribute(k, g.getAttribute(k))
+  q.setAttribute('ia', new THREE.InstancedBufferAttribute(ia, 4)); q.setAttribute('ib', new THREE.InstancedBufferAttribute(ib, 4)); q.instanceCount = ia.length / 4; return q
+}
+
+export function buildScene(d: WorldData, renderer: THREE.WebGLRenderer, sheet: THREE.Texture) {
+  const scene = new THREE.Scene(), casters = new THREE.Scene(); scene.matrixAutoUpdate = casters.matrixAutoUpdate = false
+  const v3 = () => ({ value: new THREE.Vector3() }), num = (value: number) => ({ value })
+  const shared: Uniforms = { sunDir: v3(), sunCol: v3(), ambCol: v3(), horCol: v3(), zenCol: v3(), camPos: v3(), headPos: v3(), headDir: v3(), hell: { value: new THREE.Vector4() }, night: num(0), time: num(0), fogD: num(0), lightmap: { value: picture(d.images.lightmap, false, false) }, noiseTex: { value: noiseTexture() }, shadowTex: { value: null }, shMat: { value: new THREE.Matrix4() } }
+  const mat = (vs: string, fs: string, own: Uniforms = {}, o: THREE.ShaderMaterialParameters = {}) => material(shared, vs, fs, own, o)
+
+  // ground
+  const splat = { value: new THREE.DataTexture(d.splat, 2400, 1920, THREE.RGBAFormat) as THREE.Texture }, tint = { value: picture(d.images.tint, true) }
+  splat.value.magFilter = THREE.LinearFilter; splat.value.minFilter = THREE.LinearMipmapLinearFilter; splat.value.generateMipmaps = true; splat.value.anisotropy = 4; splat.value.needsUpdate = true
+  const tile = { value: new THREE.Vector4(...FAR_TILE) }, near = mat(S.VS, S.TERRAIN, { splat, tint, tile, orto: { value: picture(d.images.ortho, true) }, isFar: num(0) }), far = mat(S.VS, S.TERRAIN, { splat, tint, tile, orto: { value: picture(d.images.far, true) }, isFar: num(1) })
+  const H = d.world.h, clampI = (i: number, n: number) => Math.min(n - 1, Math.max(0, i)), h = (i: number, j: number) => H[clampI(i, GRID.hRows) * GRID.hCols + clampI(j, GRID.hCols)]
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) scene.add(new THREE.Mesh(patch((i, j) => h(b * 128 + i, a * 120 + j), 129, 121, BOUNDS.x0 + a * 300, BOUNDS.y0 + b * 320, GRID.step), near))
+  scene.add(new THREE.Mesh(patch((i, j) => d.far[(299 - clampI(i, 150) * 2) * 300 + clampI(j, 150) * 2] - 0.25, 150, 150, -1395, -1425, 20), far))
+
+  // village
+  const props = mat(S.VS, S.PROPS, { signs: { value: sheet } }, { side: THREE.DoubleSide }), street = props.clone(); street.uniforms = props.uniforms; street.polygonOffset = true; street.polygonOffsetFactor = -1; street.polygonOffsetUnits = -2
+  const depth = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.DEPTH_VS, fragmentShader: S.DEPTH_FS, side: THREE.DoubleSide })
+  chunks(d.meshes.buildings, mat(S.VS, S.BUILD, { lit: num(1) }, { side: THREE.DoubleSide }), scene)
+  for (const n of ['street', 'landmarks']) chunks(d.meshes[n], street, scene)
+  for (const m of Object.values(d.meshes)) chunks(m, depth, casters)
+  const trees = buildTrees(d.trees, shared, scene, casters)
+
+  // grass around the bike
+  const hm = new Uint16Array(H.length); for (let k = 0; k < H.length; k++) hm[k] = THREE.DataUtils.toHalfFloat(H[k])
+  const hmap = new THREE.DataTexture(hm, GRID.hCols, GRID.hRows, THREE.RedFormat, THREE.HalfFloatType); hmap.magFilter = hmap.minFilter = THREE.LinearFilter; hmap.needsUpdate = true
+  const mid = { value: new THREE.Vector2() }, tufts = new THREE.InstancedBufferGeometry(), tuft = tuftGeometry(); tufts.index = tuft.index; for (const k of Object.keys(tuft.attributes)) tufts.setAttribute(k, tuft.getAttribute(k)); tufts.instanceCount = 76 * 76
+  const grass = new THREE.Mesh(tufts, mat(S.GRASS_VS, S.GRASS, { leaf: { value: grassTexture() }, tint, splat, hmap: { value: hmap }, mid }, { side: THREE.DoubleSide })); grass.frustumCulled = false; scene.add(grass)
+
+  // lamps reach towards the nearest street
+  const la = new Float32Array(d.lamps.length * 4), lb = new Float32Array(d.lamps.length * 4)
+  d.lamps.forEach((l, k) => { const [x, y] = nearestRoad(d, l.x, l.y); la.set([l.x, l.y, l.z, l.h], k * 4); lb.set([Math.atan2(y - l.y, x - l.x), { led: 1, park: 0.6, sodium: 0 }[l.kind], l.on ? 1 : 0, l.kind === 'park' ? 1 : 0], k * 4) })
+  const lamps = new THREE.Mesh(instanced(lampGeometry(), la, lb), mat(S.LAMP_VS, S.LAMP, {}, { side: THREE.DoubleSide })); lamps.frustumCulled = false; scene.add(lamps)
+  const card = geometry([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [x, y, ...Array(14).fill(0)]), [0, 1, 2, 0, 2, 3])
+  const glow = new THREE.Mesh(instanced(card, la, lb), mat(S.GLOW_VS, S.GLOW, {}, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.frustumCulled = false; glow.renderOrder = 10; scene.add(glow)
+
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 12), mat(S.SKY_VS, S.SKY, {}, { side: THREE.BackSide, depthWrite: false })); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky)
+
+  // shadow
+  const sun = new THREE.OrthographicCamera(-SHADOW_SPAN / 2, SHADOW_SPAN / 2, SHADOW_SPAN / 2, -SHADOW_SPAN / 2, 1, 500); sun.up.set(0, 0, 1); let target: THREE.WebGLRenderTarget, size = 0
+  const setShadowSize = (n: number) => { if (n === size) return; size = n; target?.dispose(); const t = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); t.compareFunction = THREE.LessEqualCompare; t.magFilter = t.minFilter = THREE.LinearFilter; target = new THREE.WebGLRenderTarget(n, n, { depthTexture: t }); shared.shadowTex.value = t }
+  const aim = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3()
+  function shadow(cx: number, cy: number, cz: number) {
+    const dir = shared.sunDir.value as THREE.Vector3; sun.position.copy(dir); sun.lookAt(0, 0, 0); sun.matrix.extractBasis(x, y, z); sun.updateMatrix(); sun.matrix.extractBasis(x, y, z)
+    aim.set(cx, cy, cz); const tx = SHADOW_SPAN / size, a = aim.dot(x), b = aim.dot(y)   // whole texels, so edges do not swim
+    aim.addScaledVector(x, Math.round(a / tx) * tx - a).addScaledVector(y, Math.round(b / tx) * tx - b)
+    sun.position.copy(aim).addScaledVector(dir, 230); sun.updateMatrixWorld(); shared.shMat.value.multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse)
+    const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.clear(); renderer.render(casters, sun); renderer.setRenderTarget(was)
+  }
+
+  let from = LIGHTS.morning, to = from, now = from, span = 0, gone = 0, last = 0
+  function light(k: number) {
+    const mix = (a: number[], b: number[]) => a.map((x, i) => lerp(x, b[i], k)); now = { dir: mix(from.dir, to.dir), sun: mix(from.sun, to.sun), amb: mix(from.amb, to.amb), hor: mix(from.hor, to.hor), zen: mix(from.zen, to.zen), night: lerp(from.night, to.night, k) }
+    for (const [n, v] of [['sunDir', now.dir], ['sunCol', now.sun], ['ambCol', now.amb], ['horCol', now.hor], ['zenCol', now.zen]] as const) shared[n].value.set(...v as [number, number, number])
+    shared.sunDir.value.normalize(); shared.night.value = now.night; shared.fogD.value = 0.00042 + 0.0006 * now.night; glow.visible = now.night > 0
+  }
+  let level = LEVELS[0]
+  const api = {
+    scene, casters, shared, props, depth, trees,
+    light: 'morning' as Light,
+    /** `seconds`: how long the change takes. */
+    setLight(n: Light, seconds = 0) { api.light = n; from = now; to = LIGHTS[n]; span = seconds; gone = 0; light(seconds ? 0 : 1) },
+    setNight(n: number, seconds = 0) { api.setLight(n > 0.5 ? 'night' : 'morning', seconds) },
+    setQuality(q: (typeof LEVELS)[number]) { level = q; setShadowSize(q.shadow); grass.visible = q.grass },
+    /** Draw the shadow map and place everything that follows the view. `x, y, z` is what the view is about. */
+    update(camera: THREE.PerspectiveCamera, t: number, at: { x: number; y: number; z: number }) {
+      if (gone < span) { gone += t - last; light(smooth(0, span, gone)) } last = t
+      camera.updateMatrixWorld(); const e = camera.matrixWorld.elements, fx = -e[8], fy = -e[9], l = Math.hypot(fx, fy) || 1
+      shared.camPos.value.setFromMatrixPosition(camera.matrixWorld); shared.time.value = t
+      mid.value.set(at.x + fx / l * 6, at.y + fy / l * 6)
+      const cx = at.x + fx / l * SHADOW_SPAN * 0.3, cy = at.y + fy / l * SHADOW_SPAN * 0.3
+      trees.update(camera, level.trees, cx, cy, SHADOW_SPAN * 0.72); shadow(cx, cy, at.z)
+    },
+  }
+  api.setLight('morning'); api.setQuality(level); return api
+}
+export type Village = ReturnType<typeof buildScene>

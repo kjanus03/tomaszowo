@@ -1,0 +1,65 @@
+import { test } from '@playwright/test'
+import { brightness, expect, ride, watch } from './helpers'
+
+test('loads the village and rides forward on W', async ({ page }) => {
+  const errors = watch(page)
+  await ride(page)
+  const pos = () => page.evaluate(() => ({ x: window.__game.bike.x, y: window.__game.bike.y }))
+  // the view starts right behind the bike
+  const off = await page.evaluate(() => { const { bike: b, camera: c } = window.__game; return Math.abs((c.position.x - b.x) * Math.cos(b.heading) + (c.position.y - b.y) * Math.sin(b.heading)) }); expect(off).toBeLessThan(0.1)
+  const a = await pos(); await page.keyboard.down('KeyW'); await page.waitForTimeout(3000); await page.keyboard.up('KeyW'); const b = await pos()
+  expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeGreaterThan(10)
+  expect((await brightness(page)).sd).toBeGreaterThan(10)
+  expect(errors).toEqual([])
+})
+
+test('riding into a bin sends it flying', async ({ page }) => {
+  const errors = watch(page); await ride(page)
+  const far = await page.evaluate(() => { const g = window.__game, i = g.loose.items.filter((q: any) => q.kind === 'bin').sort((a: any, b: any) => Math.hypot(a.x - 27.4, a.y + 38.6) - Math.hypot(b.x - 27.4, b.y + 38.6))[0]; (window as any).bin = { i, x: i.x, y: i.y }; const free = [0, 1, 2, 3, 4, 5, 6, 7].map(k => k * Math.PI / 4).find(a => [2, 4, 6, 8, 10, 12, 14].every(r => !g.world.blocked(i.x + Math.sin(a) * r, i.y - Math.cos(a) * r, 0.6)))!; Object.assign(g.bike, { x: i.x + Math.sin(free) * 14, y: i.y - Math.cos(free) * 14, heading: free, vf: 0, vs: 0 }); g.bike.z = g.world.floor(g.bike.x, g.bike.y); return Math.hypot(i.x - 27.4, i.y + 38.6) })
+  expect(far).toBeLessThan(3)
+  await page.keyboard.down('KeyW'); await page.waitForTimeout(3500); await page.keyboard.up('KeyW')
+  expect(await page.evaluate(() => { const { i, x, y } = (window as any).bin; return Math.hypot(i.x - x, i.y - y) })).toBeGreaterThan(2); expect(errors).toEqual([])
+})
+
+const place = (page: any, x: number, y: number, heading = 0) => page.evaluate(([x, y, heading]: number[]) => { const g = window.__game; Object.assign(g.bike, { x, y, heading, vf: 0, vs: 0, z: g.world.floor(x, y) }) }, [x, y, heading])
+
+test('E throws a bottle at the bin on Brzozowa', async ({ page }) => {
+  const errors = watch(page); await ride(page); await place(page, 28.6, -36.8)
+  await expect(page.locator('#prompt')).toHaveClass(/on/); await expect(page.locator('#prompt')).toHaveText('Press E to throw a bottle')
+  await page.keyboard.press('KeyE'); await page.waitForFunction(() => window.__game.bottles.list.length === 1, null, { timeout: 2000 })
+  await page.waitForFunction(() => window.__game.bottles.list.length === 0 && window.__game.loose.items.some((i: any) => i.kind === 'bin' && !i.resting), null, { timeout: 3000 }); expect(errors).toEqual([])
+})
+test('Q and a click throw bottles anywhere', async ({ page }) => {
+  await ride(page); await page.keyboard.press('KeyQ'); await page.waitForFunction(() => window.__game.bottles.list.length === 1, null, { timeout: 2000 })
+  await page.waitForFunction(() => window.__game.bottles.list.length === 0, null, { timeout: 4000 }); await page.mouse.click(640, 420); await page.waitForFunction(() => window.__game.bottles.list.length === 1, null, { timeout: 1000 })
+})
+test('villagers walk nearby and one gets angry at a bottle', async ({ page }) => {
+  const errors = watch(page); await ride(page, '/?ride&seed=3')
+  const near = await page.evaluate(() => { const g = window.__game; return g.people.list.filter((q: any) => Math.hypot(q.x - g.bike.x, q.y - g.bike.y) < 145).length }); expect(near).toBeGreaterThanOrEqual(10)
+  await page.evaluate(() => { const g = window.__game, q = g.people.list[0], s = Math.sin(g.bike.heading), c = Math.cos(g.bike.heading); Object.assign(q, { x: g.bike.x - s * 9, y: g.bike.y + c * 9, state: 'stand', timer: 60 }); g.bottles.throwAt(g.bike, { x: q.x, y: q.y, z: g.bike.z + 1 }, 0.6) })
+  await page.waitForFunction(() => window.__game.people.list[0].state === 'angry', null, { timeout: 3000 }); expect(errors).toEqual([])
+})
+test('somebody stands by the cross and cannot be touched', async ({ page }) => {
+  const errors = watch(page); await ride(page)
+  const go = (d: number) => page.evaluate(d => { const g = window.__game, a = g.dark.at, s = Math.sin(a.heading), c = Math.cos(a.heading), x = a.x - s * d, y = a.y + c * d; Object.assign(g.bike, { x, y, z: g.world.floor(x, y), vf: 0, vs: 0, heading: a.heading + Math.PI }) }, d)
+  await go(8); await page.waitForFunction(() => window.__game.dark.aura > 0.8, null, { timeout: 8000 }); expect(await page.evaluate(() => window.__game.dark.here)).toBe(true)
+  await go(2); await page.waitForFunction(() => !window.__game.dark.here, null, { timeout: 3000 }); await page.waitForTimeout(500); expect(errors).toEqual([])
+})
+test('the minimap sits bottom right and opens by click and by M', async ({ page }) => {
+  const errors = watch(page); await ride(page); const map = page.locator('#map'); await page.waitForTimeout(400); const small = (await map.boundingBox())!, view = page.viewportSize()!
+  expect(small.x + small.width).toBeCloseTo(view.width - 24, -1); expect(small.y + small.height).toBeCloseTo(view.height - 24, -1); expect(small.width).toBeCloseTo(190, -1)
+  const bottles = () => page.evaluate(() => window.__game.bottles.list.length), open = (yes: boolean) => expect(map).toHaveAttribute('aria-expanded', String(yes))
+  await map.click(); await open(true); expect(await bottles()).toBe(0); await page.waitForTimeout(350); expect((await map.boundingBox())!.width).toBeCloseTo(view.width, -1)
+  const at = () => page.evaluate(() => [window.__game.bike.x, window.__game.bike.y]); const a = await at(); await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW'); expect(await at()).toEqual(a)
+  await map.click(); await open(false); await page.keyboard.press('Space'); await page.waitForTimeout(100); await open(false)
+  await page.keyboard.press('KeyM'); await open(true); await page.keyboard.press('KeyM'); await open(false); await page.keyboard.press('KeyM'); await open(true); await page.keyboard.press('Escape'); await open(false); expect(errors).toEqual([])
+})
+test('a right click neither throws nor opens the browser menu', async ({ page }) => {
+  await ride(page); await page.evaluate(() => { (window as any).menu = null; addEventListener('contextmenu', e => { (window as any).menu = e.defaultPrevented }) })
+  await page.mouse.click(640, 420, { button: 'right' }); await page.waitForTimeout(200)
+  expect(await page.evaluate(() => [window.__game.bottles.list.length, (window as any).menu])).toEqual([0, true])
+})
+test('the ride is silent while the map is open', async ({ page }) => {
+  await ride(page); await page.keyboard.down('KeyW'); await page.waitForTimeout(2000); const level = () => page.evaluate(() => { const s = window.__game.sound; return s.engine.gain.gain.value + s.wind.gain.value + s.squeal.gain.value })
+  expect(await level()).toBeGreaterThan(0.05); await page.keyboard.press('KeyM'); await page.waitForTimeout(900); expect(await level()).toBeLessThan(0.01); await page.keyboard.up('KeyW')
+})
