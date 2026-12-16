@@ -35,6 +35,7 @@ body { background: linear-gradient(#2b1746, #8d2a5c 38%, #ee6a3a 68%, #ffc45a); 
 #go:enabled:hover { transform: skewX(-8deg) scale(1.05); background: #fff; }
 #go:enabled:active { transform: skewX(-8deg) scale(.97); }
 #landing button:focus-visible { outline: 4px solid var(--paper); outline-offset: 4px; }
+#landing #again { padding: .1em 0; border: 0; background: none; color: var(--paper); font: 600 20px/1.2 var(--text); text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 0 5px var(--ink), 0 1px 0 var(--ink), 0 0 12px var(--ink); }
 #wrong { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; max-width: min(560px, 90vw); margin: 1vh 0 0; padding: .6em .8em; background: var(--ink); font-size: 24px; }
 #wrong button { padding: .3em .7em .4em; }
 #keys { display: flex; flex-wrap: wrap; gap: 6px 18px; max-width: min(600px, 90vw); margin: .6vh 0 0; padding: 0; list-style: none; text-shadow: 0 0 5px var(--ink), 0 1px 0 var(--ink), 0 0 12px var(--ink); }
@@ -49,6 +50,9 @@ body { background: linear-gradient(#2b1746, #8d2a5c 38%, #ee6a3a 68%, #ffc45a); 
 #prompt kbd { display: inline-block; margin: 0 .12em; padding: 0 .42em; background: var(--sun); color: var(--ink); }
 #caption { bottom: 17vh; font-size: 27px; text-shadow: 0 2px 0 #000, 0 0 12px #000a; opacity: 0; transform: translate(-50%, 8px); transition: opacity .2s, transform .2s; }
 #caption.on { opacity: 1; transform: translate(-50%, 0); }
+#caption.own { color: #ffd98a; }
+#goal { position: absolute; left: 30px; top: 30px; margin: 0; padding: .2em .8em .28em; background: var(--ink); font-size: 27px; border-left: 12px solid #ff4fa0; transform: translateX(-120%) skewX(-8deg); opacity: 0; transition: transform .32s var(--pop), opacity .2s; }
+#goal.on { transform: skewX(-8deg); opacity: 1; }
 #map { position: fixed; right: 24px; bottom: 24px; width: 190px; height: 190px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: var(--ink); box-shadow: 0 0 0 5px var(--ink), 0 5px 0 5px #0006; cursor: pointer; animation: pop .22s var(--pop) backwards; }
 #map canvas { display: block; width: 100%; height: 100%; }
 #map:hover { box-shadow: 0 0 0 5px var(--sun), 0 5px 0 5px #0006; }
@@ -62,4 +66,4 @@ body { background: linear-gradient(#2b1746, #8d2a5c 38%, #ee6a3a 68%, #ffc45a); 
 #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; }
 #fade.on { opacity: 1; }
 
-@media (prefers-reduced-motion: reduce) { #prompt, #caption { transition-duration: .01s; } #map { animation: none; } #landing, #landing * { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #prompt, #caption, #goal { transition-duration: .01s; } #map { animation: none; } #landing, #landing * { transition: none; } }

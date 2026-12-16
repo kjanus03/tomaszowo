@@ -46,9 +46,11 @@ function drawSheet(d: MapData) {
   return c
 }
 
+/** The next step of the story is pink, so that it stands out from the rest. */
+const tint = (id: string) => id === 'story:again' ? '#ff8a3c' : id.startsWith('story:') ? '#ff4fa0' : BADGE[id] ?? PAPER
 /** A round badge with a small drawing, radius 11 at `k` = 1. */
 function badge(g: CanvasRenderingContext2D, id: string, x: number, y: number, k: number) {
-  g.save(); g.translate(x, y); g.scale(k, k); g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fillStyle = BADGE[id] ?? PAPER; g.fill()
+  g.save(); g.translate(x, y); g.scale(k, k); g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fillStyle = tint(id); g.fill()
   g.fillStyle = g.strokeStyle = INK; g.lineWidth = 1.8; g.lineCap = 'round'; g.beginPath()
   if (id === 'bottle') { g.rotate(0.5); g.roundRect(-2.4, -1.5, 4.8, 7.5, 1.2); g.rect(-1, -6.5, 2, 5.5); g.fill() }
   else if (id === 'bell') { g.moveTo(-5, 3); g.quadraticCurveTo(-3.4, 1, -3.4, -2); g.arc(0, -2, 3.4, Math.PI, 0); g.quadraticCurveTo(3.4, 1, 5, 3); g.closePath(); g.fill(); g.beginPath(); g.arc(0, 4.6, 1.5, 0, 7); g.fill() }
@@ -56,6 +58,8 @@ function badge(g: CanvasRenderingContext2D, id: string, x: number, y: number, k:
   else if (id === 'echo') { g.arc(-5, 0, 1.6, 0, 7); g.fill(); for (const r of [4.5, 8]) { g.beginPath(); g.arc(-4.5, 0, r, -0.75, 0.75); g.stroke() } }
   else if (id === 'school') { g.moveTo(0, -3.4); g.lineTo(0, 5); g.moveTo(0, -3.4); g.quadraticCurveTo(-3, -5.4, -6, -4); g.lineTo(-6, 4.2); g.quadraticCurveTo(-3, 3, 0, 5); g.quadraticCurveTo(3, 3, 6, 4.2); g.lineTo(6, -4); g.quadraticCurveTo(3, -5.4, 0, -3.4); g.stroke() }
   else if (id === 'garage') { g.moveTo(-6, 5); g.lineTo(-6, -2.5); g.lineTo(0, -6); g.lineTo(6, -2.5); g.lineTo(6, 5); for (const i of [-0.8, 2, 4.8]) { g.moveTo(-3, i); g.lineTo(3, i) } g.stroke() }
+  else if (id === 'story:again') { g.moveTo(0, -6.5); g.bezierCurveTo(1, -3, 5, -1.5, 4.4, 2.4); g.bezierCurveTo(4, 5.4, -4, 5.4, -4.4, 2.4); g.bezierCurveTo(-4.6, 0, -2.6, -0.6, -2.2, -2.6); g.bezierCurveTo(-1, -2, -0.4, -4, 0, -6.5); g.fill() }
+  else if (id.startsWith('story:')) { for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 3 : 7; g.lineTo(Math.cos(a) * r, Math.sin(a) * r) } g.closePath(); g.fill() }
   else if (id === 'sun') { g.arc(0, 0, 3.2, 0, 7); g.fill(); g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); g.lineTo(Math.cos(a) * 7, Math.sin(a) * 7) } g.stroke() }
   else { g.roundRect(-5.5, -4.5, 11, 8, 1.5); g.fill(); g.beginPath(); g.arc(-3, 4.4, 1.6, 0, 7); g.arc(3, 4.4, 1.6, 0, 7); g.fill(); g.fillStyle = BADGE.bus; g.fillRect(-4, -3, 3.4, 2.8); g.fillRect(0.6, -3, 3.4, 2.8) }
   g.restore()
@@ -76,9 +80,11 @@ export class Redraw {
 
 export class Minimap {
   open = false
+  /** what the player is after, written on the open map */
+  goal: string | null = null
   private el = document.getElementById('map') as HTMLButtonElement; private canvas = this.el.querySelector('canvas')!; private g = pen(this.canvas)
   private redraw = new Redraw(); private sheet: HTMLCanvasElement; private names: ReturnType<typeof streetNames>
-  constructor(map: MapData, private points: Point[], private colour = '#fff') {
+  constructor(map: MapData, public points: Point[], private colour = '#fff') {
     this.sheet = drawSheet(map); this.names = streetNames(map.roads, CORE)
     // Space slides the bike: the map must not keep the focus after a click.
     this.el.addEventListener('click', () => { this.toggle(); this.el.blur() })
@@ -90,7 +96,7 @@ export class Minimap {
   /** `now` in seconds. */
   update(b: Bike, now: number) {
     const dpr = Math.min(devicePixelRatio, 2), w = this.open ? innerWidth : SMALL, h = this.open ? innerHeight : SMALL, c = this.canvas, g = this.g
-    if (!this.redraw.due(b, now, `${w} ${h} ${dpr}`)) return
+    if (!this.redraw.due(b, now, `${w} ${h} ${dpr} ${this.goal} ${this.points.length}`)) return
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr) }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = C.ground; g.fillRect(0, 0, w, h); this.open ? this.drawFull(g, b, w, h) : this.drawSmall(g, b)
   }
@@ -116,8 +122,8 @@ export class Minimap {
     const write = (t: string, x: number, y: number, px: number, font = 'Barlow Condensed', fill = PAPER) => { g.font = `600 ${px}px "${font}", sans-serif`; g.lineWidth = px * 0.3; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText(t, x, y); g.fillStyle = fill; g.fillText(t, x, y) }
     const px = Math.max(14, Math.min(21, scale * 17))
     for (const n of this.names) { const [x, y] = project(n.x, n.y, v); g.save(); g.translate(x, y); g.rotate(-n.angle); write(n.name, 0, 0, px); g.restore() }
-    for (const p of this.points) { const [x, y] = project(p.x, p.y, v); badge(g, p.id, x, y, 1.35); write(p.label, x, y + 27, px * 1.12, 'Barlow Condensed', BADGE[p.id]) }
+    for (const p of this.points) { const [x, y] = project(p.x, p.y, v); badge(g, p.id, x, y, 1.35); write(p.label, x, y + 27, px * 1.12, 'Barlow Condensed', tint(p.id)) }
     arrow(g, ...project(b.x, b.y, v), -b.heading, 1.25, this.colour); g.restore()
-    g.textAlign = 'left'; g.save(); g.translate(34, 58); g.rotate(-0.035); write('TOMASZOWO', 0, 0, Math.min(58, w / 12), 'Anton'); g.restore(); write('M or click to close', 36, h - 34, 20)
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.save(); g.translate(34, 50); g.rotate(-0.035); write('TOMASZOWO', 0, 0, Math.min(58, w / 12), 'Anton'); g.restore(); if (this.goal) { g.fillStyle = INK; g.font = '600 26px "Barlow Condensed", sans-serif'; const l = g.measureText(this.goal).width; g.fillRect(34, 92, l + 40, 42); g.fillStyle = '#ff4fa0'; g.fillRect(34, 92, 11, 42); g.fillStyle = PAPER; g.fillText(this.goal, 59, 114) } write('M or click to close', 36, h - 34, 20)
   }
 }

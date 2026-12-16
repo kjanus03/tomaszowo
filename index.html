@@ -23,6 +23,7 @@
     <label style="--c:#f3f4f6"><input type="radio" name="paint" value="#f3f4f6" aria-label="White"></label>
   </fieldset>
   <button id="go" type="submit" disabled><span>Loading 0%</span></button>
+  <button id="again" type="button" hidden>Start the story again</button>
   <p id="wrong" role="alert" hidden></p>
   <ul id="keys">
     <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</li><li><kbd>Space</kbd> slide</li><li><kbd>Q</kbd> or click: throw a bottle</li><li><kbd>E</kbd> do something</li><li><kbd>M</kbd> map</li><li><kbd>N</kbd> night</li><li><kbd>V</kbd> <span id="sound" role="status">sound</span></li>
@@ -32,6 +33,7 @@
 <div id="hud" hidden>
   <p id="bubble"></p>
   <p id="caption" role="status"></p>
+  <p id="goal" role="status"></p>
   <p id="prompt" role="status"></p>
 </div>
 <button id="map" type="button" hidden aria-expanded="false" aria-label="Open the map"><canvas></canvas></button>

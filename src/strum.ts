@@ -37,13 +37,12 @@ export class Campfire {
   }
 
   /** `near` 0 to 1, `side` -1 left to 1 right. Called every frame. */
-  update(near: number, side: number, playing: boolean, dt: number) {
+  update(near: number, side: number, dt: number) {
     this.stroke = Math.max(0, this.stroke - dt / 0.22); const c = this.sound.context; if (!c) return
     if (near <= 0) { if (this.body) this.gain.gain.setTargetAtTime(0, c.currentTime, 0.1); return }
     if (!this.body) this.open(c)
-    const t = c.currentTime; this.gain.gain.setTargetAtTime(playing ? near ** 2 * 0.62 : 0, t, playing ? 0.12 : 0.04); this.pan.pan.setTargetAtTime(side * 0.6, t, 0.1)
+    const t = c.currentTime; this.gain.gain.setTargetAtTime(near ** 2 * 0.62, t, 0.12); this.pan.pan.setTargetAtTime(side * 0.6, t, 0.1)
     if (near > 0.5 && (this.crackle -= dt) < 0) { this.crackle = 0.05 + Math.random() ** 2 * 0.6; this.sound.burst(1500 + Math.random() * 3500, 2, 0.02 + Math.random() * 0.03, (near - 0.5) * (0.12 + 0.3 * Math.random() ** 3)) }
-    if (!playing) { this.next = 0; return }
     if (!this.next) { this.next = t + 0.1; this.step = 0 }
     const n = missed(this.next, t, EIGHTH); this.step += n; this.next += n * EIGHTH
     for (; this.next < t + 0.06; this.next += EIGHTH) { const s = strum(this.step++); if (s) this.play(c, s, this.next) }

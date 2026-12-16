@@ -7,6 +7,7 @@ export class Landing {
   colour: string
   onColour: (c: string) => void = () => {}
   onRide: () => void = () => {}
+  onAgain: () => void = () => {}
   private form = el<HTMLFormElement>('landing'); private go = el<HTMLButtonElement>('go'); private wrong = el('wrong'); private radios = [...this.form.querySelectorAll<HTMLInputElement>('input[name=paint]')]
 
   constructor() {
@@ -18,6 +19,8 @@ export class Landing {
     })
     this.form.addEventListener('submit', e => { e.preventDefault(); if (!this.go.disabled) this.onRide() })
   }
+  /** Offers to forget the story so far. */
+  again(offer: boolean) { const b = el<HTMLButtonElement>('again'); b.hidden = !offer; b.onclick = () => { b.hidden = true; this.onAgain(); this.go.focus({ preventScroll: true }) } }
   private tint() { this.form.style.setProperty('--paint', this.colour) }
   private label(text: string) { this.go.querySelector('span')!.textContent = text }
 

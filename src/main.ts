@@ -30,6 +30,9 @@ import { bottleModels, crossGeometry, looseModels, rampGeometry } from './propMo
 import { Camp } from './camp'
 import { campModel } from './campModel'
 import { Campfire } from './strum'
+import { CAMP_LATER, INTRO, STEPS, TAG_LINE, THE_END } from './quests'
+import { Speech, Story, type Line } from './story'
+import { jacketGeometry, rollGeometry, wallModels } from './storyModels'
 import { CAMPFIRE, COMPLAINTS } from './words'
 import { Governor, LEVELS } from './quality'
 import { buildScene } from './scene'
@@ -38,10 +41,11 @@ import { Sound } from './sound'
 import { TUNE } from './tune'
 
 type Speaker = Pick<Person, 'x' | 'y' | 'z'> & { look: { height: number } }
+const KEPT = 'tomaszowo.story'
 const FLIGHT = 1.1, STAY = 6
 
 async function start() {
-  const hud = new Hud(), say = (t: string, seconds?: number) => hud.say(t, seconds)
+  const hud = new Hud(), say = (t: string, seconds?: number, own?: boolean) => hud.say(t, seconds, own)
   const landing = new Landing(), sound = new Sound(), riff = new Riff(sound), query = new URLSearchParams(location.search), canvas = document.getElementById('view') as HTMLCanvasElement
   if (!document.createElement('canvas').getContext('webgl2')) return landing.fail('This game needs WebGL 2. Try a current Chrome, Firefox or Edge, with hardware acceleration on.')
   let mode: 'landing' | 'ride' = 'landing'
@@ -59,6 +63,8 @@ async function start() {
   const X = manifest.cross, cross = crossGeometry(X.h); for (const [m, to] of [[village.props, scene], [village.depth, casters]] as const) { const q = new THREE.Mesh(cross, m); q.position.set(X.x, X.y, world.ground(X.x, X.y)); q.rotation.z = X.heading; to.add(q) }
   const dark = new Dark({ ...manifest.dark, z: world.ground(manifest.dark.x, manifest.dark.y) }), him = darkModel(village.shared, village.props.uniforms.signs); him.group.position.set(dark.at.x, dark.at.y, dark.at.z); him.group.rotation.z = dark.at.heading; scene.add(him.group); casters.add(him.shadow)
   const camp = new Camp(manifest.camp, world), fireside = campModel(camp, world, village.props, village.depth, village.shared, village.props.uniforms.signs), campfire = new Campfire(sound); scene.add(fireside.group, fireside.fire); casters.add(fireside.shadow); let spark = 0
+  const kept = (() => { try { return localStorage.getItem(KEPT) } catch { return null } })(), story = new Story(STEPS, CAMP_LATER, manifest.story.spots, manifest.story.tags, kept), speech = new Speech(), walls = wallModels(manifest.story.tags, manifest.story.door, world, village.shared); scene.add(walls.group)
+  const J = manifest.story.spots.jacket, lying = jacketGeometry(), jacket = new THREE.Mesh(lying, village.props), jacketShade = new THREE.Mesh(lying, village.depth); for (const m of [jacket, jacketShade]) { m.position.set(J.x, J.y, world.floor(J.x, J.y)); m.rotation.z = J.heading ?? 0 } scene.add(jacket); casters.add(jacketShade); const roll = model.load(rollGeometry())
   const ramps = rampGeometry(manifest.ramps, world); scene.add(new THREE.Mesh(ramps, village.props)); casters.add(new THREE.Mesh(ramps, village.depth))
 
   const input = new Input(window), clock = new Clock(), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, chase = new ChaseCamera({ reduced }), governor = new Governor(), juice = new Juice({ reduced }), effects = makeEffects(juice, village.shared, scene), post = new Post(renderer)
@@ -66,7 +72,14 @@ async function start() {
   const fit = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * LEVELS[governor.level].ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }
   addEventListener('resize', fit); fit()
   const map = new Minimap(data.map, manifest.points), places = new Interactions(manifest.points)
-  const game = { bike, model, world, loose, bottles, people, dark, camp, juice, sound, ready: false, governor, village, camera, fps: 0, frozen: false, flying: false, look: null as null | number[] }; window.__game = game
+  /** Puts the state of the story into the world, on the map and into the browser's memory. */
+  function tell() {
+    const now = story.points().reverse(); places.points = map.points = [...manifest.points.filter(p => !now.some(q => Math.hypot(p.x - q.x, p.y - q.y) < 15)), ...now];   // a place of the story hides the ordinary one next to it
+    map.goal = story.goal ?? THE_END
+    jacket.visible = jacketShade.visible = story.passed('campfire') && !story.passed('jacket'); roll.visible = story.passed('jacket'); walls.cross(story.crossed); try { localStorage.setItem(KEPT, story.saved) } catch { /* private window */ }
+  }
+  tell(); landing.again(!!kept && story.told); landing.onAgain = () => { story.reset(); speech.clear(); tell() }
+  const game = { bike, model, world, loose, bottles, people, dark, camp, story, jacket, juice, sound, ready: false, governor, village, camera, fps: 0, frozen: false, flying: false, look: null as null | number[] }; window.__game = game
 
   let last = performance.now(), time = 0, quiet = 0
   function shade(t: number) {
@@ -102,6 +115,11 @@ async function start() {
     if (!who || Math.hypot(bike.vf, bike.vs) > 13 || !over(who)) { speaker = null; say(line, 3.6); return }
     speaker = who; hud.speak(line); sound.voice(clamp(1.1 - Math.hypot(who.x - bike.x, who.y - bike.y) / 45, 0, 1))
   }
+  function line(l: Line) { if (l.who === 'domel') say(l.text, Speech.time(l.text), true); else talk(l.text, { ...camp.seats[l.who], look: { height: 0.72 } }) }
+  function ask(id: string) {
+    const s = story.step, l = story.use(id); if (!l) return
+    speech.clear(); speech.add(l, true); if (s !== story.step) { if (s?.sound) sound[s.sound](); hud.goal(story.goal ?? THE_END) } tell()
+  }
   function impact(h: Hit, speed: [number, number]) {
     chase.trauma = Math.min(1, chase.trauma + juice.on(h, bike, world)); sound.hit(h)
     if (h.kind === 'land') chase.kick(0.12 * clamp(h.force / 8, 0, 1))
@@ -116,9 +134,10 @@ async function start() {
     if (mode === 'ride') return
     mode = 'ride'; left = reduced ? 0 : time - cut; air = reduced ? 0.01 : FLIGHT; landing.hide(); riff.stop(); sound.blip(0.45); input.forget(); hud.show(); map.show(); village.setLight('morning', 1.6); canvas.focus({ preventScroll: true })
     window.setTimeout(() => say('Hold W. And bring it back in one piece.'), 1300)
+    window.setTimeout(() => { hud.goal(story.goal ?? THE_END); if (!story.told) { story.told = true; speech.add(INTRO); tell() } }, 4600)
   }
   landing.onColour = c => { model.paint(c, 0.35); sound.blip() }; landing.onRide = begin
-  if (query.has('ride')) { mode = 'ride'; landing.hide(); hud.show(); map.show() } else { village.setLight('sunset'); park(Number(query.get('place')) % PLACES.length || 0) }
+  if (query.has('ride')) { mode = 'ride'; landing.hide(); hud.show(); map.show(); hud.goal(story.goal ?? THE_END) } else { village.setLight('sunset'); park(Number(query.get('place')) % PLACES.length || 0) }
 
   const blend = ['x', 'y', 'z', 'heading', 'lean', 'pitch', 'squash', 'vf', 'vs', 'thrown'] as const
   function frame(now: number) {
@@ -128,7 +147,12 @@ async function start() {
     const halt = map.open || parked, c = halt ? { throttle: 0, steer: 0, slide: false } : input.controls()
     if (input.pressed('KeyN')) toggleNight(1.5)
     if (input.pressed('KeyQ') && !halt && bottles.throwFrom(bike)) swing()
-    const near = places.update(bike.x, bike.y, input.pressed('KeyE'), halt, time); hud.prompt(near.prompt); if (near.fire) actions[near.fire](context)
+    const near = places.update(bike.x, bike.y, input.pressed('KeyE'), halt || speech.talking(time), time); hud.prompt(near.prompt); if (near.fire) near.fire in actions ? actions[near.fire](context) : ask(near.fire)
+    if (!halt && !bike.thrown) {
+      const v = Math.hypot(bike.vf, bike.vs), l = speech.busy(time) ? null : story.update(time, bike.x, bike.y, v); if (l) speech.add(l)
+      const p = story.pass(bike.x, bike.y); if (p === 'crossed') tell(); if (p === 'seen' && !story.crossed.length && !speech.busy(time)) speech.add([TAG_LINE])
+      const n = speech.next(time); if (n) line(n); if (speech.busy(time)) chatter.hush(time)
+    }
     const pace = juice.update(bike, world, map.open ? 0 : dt), t = map.open ? 0 : dt * pace
     for (let n = parked ? 0 : clock.advance(t); n > 0; n--) {
       Object.assign(before, bike); const speed = velocity(bike); for (const h of step(bike, c, world, loose)) impact(h, speed)
@@ -145,7 +169,7 @@ async function start() {
     Object.assign(seen, bike); for (const k of blend) seen[k] = lerp(before[k], bike[k], clock.alpha)
     const fx = -Math.sin(seen.heading), fy = Math.cos(seen.heading), slope = Math.atan2(world.floor(seen.x + fx * 0.7, seen.y + fy * 0.7) - world.floor(seen.x - fx * 0.7, seen.y - fy * 0.7), 1.4)
     model.pose(seen, t, slope, c.steer); model.tumble(t, world); glass.draw(bottles.list); crowd.draw(seen, time, t); shade(t); effects()
-    { const dx = camp.at.x - seen.x, dy = camp.at.y - seen.y, d = Math.hypot(dx, dy) || 1; campfire.update(halt ? 0 : camp.near, (dx * Math.cos(seen.heading) + dy * Math.sin(seen.heading)) / d, camp.playing, dt); fireside.draw(game.look ? { x: game.look[0], y: game.look[1] } : seen, time, t, campfire.stroke)
+    { const dx = camp.at.x - seen.x, dy = camp.at.y - seen.y, d = Math.hypot(dx, dy) || 1; campfire.update(halt ? 0 : camp.near, (dx * Math.cos(seen.heading) + dy * Math.sin(seen.heading)) / d, dt); fireside.draw(game.look ? { x: game.look[0], y: game.look[1] } : seen, time, t, campfire.stroke)
       if (d < 70) for (spark += t * 7; spark > 1; spark--) juice.particles.add(EMBER, camp.at.x + (Math.random() - 0.5) * 0.4, camp.at.y + (Math.random() - 0.5) * 0.4, world.ground(camp.at.x, camp.at.y) + 0.5, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, 1 + Math.random(), 1 + Math.random() * 1.2, 0.018) }
     if (!parked) sound.update(bike, c.throttle, world.paved(bike.x, bike.y), dt, map.open ? 0 : 1)
     let view: View = chase.update(seen, world, dt), style = 0

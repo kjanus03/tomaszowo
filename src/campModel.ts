@@ -70,7 +70,7 @@ export function campModel(camp: Camp, world: World, mat: THREE.Material, depth: 
       const d = Math.hypot(view.x - x, view.y - y); light.w = 1 + 0.16 * Math.sin(t * 11.3) * Math.sin(t * 4.7) + 0.1 * Math.sin(t * 23.1 + Math.sin(t * 3)); group.visible = d < 260; shadow.visible = d < 90; if (d > 180) return
       const swing = Math.sin(t * Math.PI * 92 / 120); beat += (stroke - beat) * (1 - Math.exp(-dt / 0.035))
       camp.seats.forEach((s, k) => {
-        const strings = s.role === 'guitar', sway = camp.playing ? swing * (strings ? 0.02 : 0.026 * (0.4 + (k * 0.37) % 1)) : 0, u = s.sip
+        const strings = s.role === 'guitar', sway = swing * (strings ? 0.02 : 0.026 * (0.4 + (k * 0.37) % 1)), u = s.sip
         people[k].sit({ seat: TOP, lean: (strings ? 0.2 : 0.1 + 0.16 * ((k * 0.61) % 1)) * (1 - 0.8 * u) + sway, turn: s.turn * (1 - 0.8 * u), nod: strings ? -0.16 + beat * 0.05 : 0.5 * u - 0.05, knees: 0.12 * Math.sin(k * 5), apart: strings ? 0.1 : 0.13 + 0.08 * ((k * 0.43) % 1) }, (head, prop, left, right) => {
           if (strings) {
             prop.makeRotationFromEuler(tilt.set(0.16, 0.36, 0)).setPosition(0.06, 0.205, 0.235)

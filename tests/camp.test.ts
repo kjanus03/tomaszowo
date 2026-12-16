@@ -24,10 +24,7 @@ test('everyone drinks within half a minute, but never all together', () => {
 })
 test('a sip rises, stays and falls without a jump', () => { let last = sip(0, 8), top = 0; for (let t = 0; t < 16; t += 0.02) { const q = sip(t, 8); expect(Math.abs(q - last)).toBeLessThan(0.12); top = Math.max(top, q); last = q } expect(top).toBe(1); expect(sip(0, 8)).toBe(0) })
 test('the guitar is heard nearby and not from the village', () => { run(0.1); expect(c.near).toBe(0); b.y = 25; run(0.1); const far = c.near; expect(far).toBeGreaterThan(0); b.y = 5; run(0.1); expect(c.near).toBeGreaterThan(far); expect(c.near).toBeLessThanOrEqual(1) })
-test('a fast pass stops the music for a few seconds, a slow one does not', () => {
-  b.y = 3.5; b.vf = 2; expect(run(1)).toEqual([]); expect(c.playing).toBe(true)
-  b.vf = 10; expect(run(0.5)).toEqual(['hey']); expect(c.playing).toBe(false); b.y = 60; run(5); expect(c.playing).toBe(true)
-})
+test('a fast pass makes them shout, a slow one does not, and nobody shouts all the time', () => { b.y = 3.5; b.vf = 2; expect(run(1)).toEqual([]); b.vf = 10; expect(run(0.5)).toEqual(['hey']); expect(run(3)).toEqual([]) })
 test('a bottle that hits somebody does the same', () => { const s = c.seats[2]; expect(c.struck(s.x, s.y, s.z + 1)).toBe(true); expect(c.struck(s.x, s.y, s.z + 3)).toBe(false); expect(c.struck(9, 9, 1)).toBe(false); expect(run(0.1)).toEqual(['hey']) })
 test('they look at a rider who comes close', () => { const s = c.seats[0]; b.x = s.x * 3; b.y = s.y * 3 + 3; run(3); expect(c.seats.some(s => Math.abs(s.turn) > 0.5)).toBe(true); for (const s of c.seats) expect(Math.abs(s.turn)).toBeLessThanOrEqual(1.25) })
 test('the bike cannot ride through them, and it is never stuck there', () => {

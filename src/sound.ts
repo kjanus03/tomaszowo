@@ -109,6 +109,10 @@ export class Sound {
     for (const t of [0, 0.24, 0.48]) { this.burst(260, 0.7, 0.32, 0.6, 'lowpass', this.out, t); this.burst(1700, 1.4, 0.14, 0.2, 'bandpass', this.out, t); for (const f of [97, 163, 241, 388]) this.ping(f * (0.98 + 0.04 * Math.random()), 0.5, 0.11, 'triangle', undefined, this.out, t) }
     for (const t of [1.1, 1.38, 1.95, 2.2, 2.46]) { this.ping(420, 0.13, 0.2, 'sawtooth', 190, this.out, t); this.burst(900, 1.6, 0.11, 0.34, 'bandpass', this.out, t) }
   }
+  /** Cloth, and keys in the pocket. */
+  pocket() { this.burst(700, 0.6, 0.3, 0.3); this.burst(1500, 0.8, 0.18, 0.16, 'bandpass', this.out, 0.2); for (let k = 0; k < 7; k++) this.ping(3100 + 2600 * Math.random(), 0.16, 0.07, 'sine', undefined, this.out, 0.5 + k * 0.05 + 0.03 * Math.random()) }
+  /** The key goes in and turns, the bolt does not move. */
+  lock() { for (const [t, f] of [[0, 2600], [0.1, 2100], [0.55, 1300]]) { this.burst(f, 3, 0.04, 0.5, 'bandpass', this.out, t); this.ping(f * 0.4, 0.06, 0.14, 'triangle', undefined, this.out, t) } for (const t of [1.0, 1.28]) { this.burst(240, 0.7, 0.28, 0.6, 'lowpass', this.out, t); for (const f of [97, 163, 241]) this.ping(f, 0.4, 0.12, 'triangle', undefined, this.out, t) } }
   private spoke = 0
   /** Somebody nearby is not happy. */
   voice(near: number) {

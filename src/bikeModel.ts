@@ -155,6 +155,8 @@ export function makeBike(colour: string, mat: THREE.Material, depth: THREE.Mater
     if (sweep.at === 1) sweep = null
   }
   const api = {
+    /** Something strapped on behind the rider. */
+    load(g: THREE.BufferGeometry) { const m = part(g, body), s = new THREE.Mesh(g, depth); m.position.set(0, -0.76, 1.0); s.matrixAutoUpdate = s.matrixWorldAutoUpdate = false; shadow.add(s); pairs.push([m, s]); m.visible = false; return m },
     group, shadow, lean, body, man, steer, arms,
     colour,
     /** New paint; with `seconds` it runs over the bike from front to back. */
@@ -188,7 +190,7 @@ export function makeBike(colour: string, mat: THREE.Material, depth: THREE.Mater
       if (!fly.on) {
       man.position.y = HIPS[1]; man.position.x = HIPS[0] - side * 0.75; man.position.z = HIPS[2] + air * 0.07 - Math.max(0, b.squash) * 0.35; man.rotation.set(-clamp(b.vf / 28, 0, 1) * 0.2 + b.pitch * -0.35 + air * 0.1, -side * 0.8, side * 0.5)
       }
-      group.updateMatrixWorld(); if (fly.on) man.updateMatrixWorld(); for (const [a, m] of pairs) m.matrixWorld.copy(a.matrixWorld)
+      group.updateMatrixWorld(); if (fly.on) man.updateMatrixWorld(); for (const [a, m] of pairs) { m.matrixWorld.copy(a.matrixWorld); m.visible = a.visible }
     },
   }
   api.paint(colour); return api

@@ -9,7 +9,8 @@ export class Hud {
     this.shown = text; const p = el('prompt'); p.classList.toggle('on', !!text); if (!text) return
     const [a, b] = text.split(/Press E /); p.replaceChildren(...(b === undefined ? [a] : ['Press ', Object.assign(document.createElement('kbd'), { textContent: 'E' }), ' ' + b]))
   }
-  say(text: string, seconds = 3.2) { const p = el('caption'); p.textContent = text; p.classList.add('on'); clearTimeout(this.timer); this.timer = window.setTimeout(() => p.classList.remove('on'), seconds * 1000) }
+  /** `own`: Domel says it himself. */
+  say(text: string, seconds = 3.2, own = false) { const p = el('caption'); p.textContent = text; p.classList.toggle('own', own); p.classList.add('on'); clearTimeout(this.timer); this.timer = window.setTimeout(() => p.classList.remove('on'), seconds * 1000) }
   private spoken = 0
   /** A speech bubble; `place` keeps it over somebody's head. */
   speak(text: string, seconds = 3.6) { el('bubble').textContent = text; this.spoken = performance.now() + seconds * 1000 }
@@ -20,5 +21,8 @@ export class Hud {
     const w = p.offsetWidth, h = p.offsetHeight, x = Math.min(innerWidth - w - 12, Math.max(12, at.x - w / 2)), y = Math.min(innerHeight * 0.75 - h, Math.max(12, at.y - h - 20))
     p.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; p.style.setProperty('--tip', `${Math.min(w / 2 - 20, Math.max(20 - w / 2, at.x - x - w / 2)).toFixed(1)}px`)
   }
+  private aim = 0
+  /** What to do next, shown for a while in the corner; the map keeps it. */
+  goal(text: string, seconds = 7) { const p = el('goal'); p.textContent = text; p.classList.add('on'); clearTimeout(this.aim); this.aim = window.setTimeout(() => p.classList.remove('on'), seconds * 1000) }
   fade(change: () => void) { const f = el('fade'); f.classList.add('on'); window.setTimeout(() => { change(); window.setTimeout(() => f.classList.remove('on'), 350) }, 400) }
 }

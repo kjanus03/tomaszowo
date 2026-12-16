@@ -11,7 +11,7 @@ export function nearest(points: Point[], x: number, y: number): Point | null {
 
 export class Interactions {
   private next = -Infinity
-  constructor(private points: Point[]) {}
+  constructor(public points: Point[]) {}
   /** `now` in seconds. */
   update(x: number, y: number, ePressed: boolean, mapOpen: boolean, now: number): { prompt: string | null; fire: string | null } {
     const p = mapOpen || now < this.next ? null : nearest(this.points, x, y)
