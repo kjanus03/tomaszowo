@@ -55,7 +55,7 @@ void main(){vec3 n=normalize(wn); if(!gl_FrontFacing)n=-n; float st=inf.x,H=inf.
   if(ok>.5&&a.x<1.12&&a.y<1.15&&!garage){ if(a.x>1.||a.y>1.)c=q.y<-1.?vec3(.5):base*1.12; else if(ruin)c=vec3(.02); else { float nb=hall?6.:2.; float bx=abs(fract(q.x*nb*.5)-.5)*2.; float by=hall?abs(fract(q.y*2.)-.5)*2.:0.; float fr=max(smoothstep(.86-fw,.86+fw,max(a.x,a.y)),smoothstep(.90-fw*nb,.90+fw*nb,1.-min(bx,1.-by*step(.5,by)*0.+bx))); 
      vec3 v=normalize(wp-camPos),r=reflect(v,n); float F=.06+.94*pow(1.-max(dot(-v,n),0.),4.); float cur=smoothstep(.3,.75,a.x)*step(.4,h1(cell+sd*3.)); vec3 gl=mix(vec3(.035,.04,.045),vec3(.35,.33,.30),cur*.6)*(ambCol+.2*sunCol)+mix(horCol,ambCol,clamp(r.z,0.,1.))*F*1.2; 
      float on=step(h1(cell*1.7+sd*11.),pl*lit)*night; vec3 wc=mix(vec3(1.,.66,.34),vec3(.85,.9,1.),step(.82,h1(cell+sd*5.))); em=mix(gl+on*wc*(.30+.35*h1(cell+sd))*(1.-.45*cur),vec3(0.),fr); c=mix(vec3(0.),frame,fr);} }
-  if(ok>.5&&garage&&a.x<1.&&a.y<1.)c=mix(vec3(.16,.20,.17),vec3(.23,.17,.12),step(.5,h1(cell+sd)))*(.8+.3*step(.1,fract(uv.x*5.)))*(a.x<.02?.4:1.);
+  if(ok>.5&&garage&&a.x<1.&&a.y<1.)c=mix(vec3(.16,.20,.17),vec3(.26,.10,.08),step(.5,h1(cell+sd)))*(.8+.3*step(.1,fract(uv.x*5.)))*(a.x<.02?.4:1.);
  }
  vec3 ll=lamps(wp.xy+n.xy*1.6)*(st>-.5||st<-2.5?mix(1.,.12,smoothstep(3.,9.,uv.y)):.03)*(.9-.2*n.z);
  vec3 l=ambCol*(.62+.38*n.z)+sunCol*max(dot(n,sunDir),0.)*shadow(wp,n)+ll; o=vec4(finish(c*l+em,wp),1.);}`

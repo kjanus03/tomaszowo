@@ -23,7 +23,7 @@ export function treeGeometry(sp: number, cards: number, big = 1) {
     if (sp === 2) { u = [Math.cos(a), Math.sin(a), 0.12 * normal()]; w = [0.18 * normal(), 0.18 * normal(), 0.95] }
     else if (sp === 3) { u = [-sa, ca, 0]; w = [ca, sa, -0.55] }
     else { u = [Math.cos(a), Math.sin(a), 0.25 * normal()]; w = unit(cross(nr.map(q => q + normal() * 0.45), u)) }
-    u = unit(u); const k2 = size * (sp !== 3 ? 1 : 0.45 + 0.75 * f), j = 0.85 + 0.3 * r(), col = [[0.42, 0.46, 0.28], [0.37, 0.42, 0.3], [0.47, 0.52, 0.34], [0.27, 0.32, 0.23]][sp].map(q => q * j), n = V.length
+    u = unit(u); const k2 = size * (sp !== 3 ? 1 : 0.45 + 0.75 * f), j = 0.85 + 0.3 * r(), col = [[0.34, 0.42, 0.21], [0.31, 0.37, 0.25], [0.39, 0.47, 0.26], [0.24, 0.3, 0.22]][sp].map(q => q * j), n = V.length
     for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) V.push([...c, ...nr, (su + 1) / 2, (sv + 1) / 2, ...col, ao, ...[0, 1, 2].map(q => (su * u[q] + sv * w[q]) * k2), 0])
     I.push(n, n + 1, n + 2, n, n + 2, n + 3)
   }
