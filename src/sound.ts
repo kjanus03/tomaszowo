@@ -62,7 +62,7 @@ export class Sound {
     const want = engineHz(b) * (b.airborne && load ? 1.22 : 1) * (1 - 0.6 * this.dead) * (1 - 0.3 * this.shade) + Math.sin(t * 31) * (v < 1 ? 1.6 : 0.4); this.hz += (want - this.hz) * Math.min(1, dt / 0.045)
     for (const o of [e.saw, e.saw2]) set(o.frequency, this.hz, 0.012); set(e.sub.frequency, this.hz / 2, 0.012)
     set(e.tone.frequency, 260 + this.hz * (load ? 9 : 4.2)); set(e.grit.gain, 0.08 + 0.24 * load); set(e.gain.gain, level * (0.055 + 0.075 * load + 0.045 * b.rpm) * (1 - 0.85 * this.dead))
-    const k = (v / 28) ** 2; set(this.wind.gain, level * k * 0.3, 0.1); set(this.windTone.frequency, 380 + 900 * k, 0.1)
+    const k = (v / TUNE.drive.top) ** 2; set(this.wind.gain, level * k * 0.3, 0.1); set(this.windTone.frequency, 380 + 900 * k, 0.1)
     set(this.squeal.gain, level * (!b.airborne && paved && Math.abs(b.vs) > 2.6 ? clamp(Math.abs(b.vs) * 0.05, 0, 0.32) : 0), 0.03); set(this.rumble.gain, level * (!b.airborne && !paved ? clamp(v * 0.05, 0, 0.5) : 0), 0.05)
   }
 
@@ -102,6 +102,13 @@ export class Sound {
   blip(gain = 0.3) { this.ping(70, 0.34, gain, 'sawtooth', 190); this.ping(35, 0.34, gain, 'square', 95); this.burst(520, 0.8, 0.26, gain * 0.9) }
   bell() { for (let k = 0; k < 3; k++) for (const [r, g, t] of [[0.5, 0.2, 5], [1, 0.3, 4], [1.19, 0.16, 3], [1.5, 0.1, 2.4], [2, 0.16, 2], [2.74, 0.06, 1.2], [4.1, 0.04, 0.6]]) this.ping(294 * r, t, g, 'sine', undefined, this.out, k * 1.5) }
   horn() { for (const t of [0, 0.32]) for (const f of [392, 494]) { this.ping(f, t ? 0.6 : 0.22, 0.16, 'sawtooth', undefined, this.out, t); this.ping(f, t ? 0.6 : 0.22, 0.1, 'square', undefined, this.out, t) } }
+  /** An electric bell in an empty corridor. */
+  schoolBell() { for (let k = 0; k < 44; k++) { const at = k * 0.045; this.ping(1870, 0.07, 0.11, 'triangle', undefined, this.out, at); this.ping(2790, 0.05, 0.05, 'sine', undefined, k % 4 ? this.out : this.echoIn, at) } }
+  /** A fist on sheet metal, and then a dog. */
+  garage() {
+    for (const t of [0, 0.24, 0.48]) { this.burst(260, 0.7, 0.32, 0.6, 'lowpass', this.out, t); this.burst(1700, 1.4, 0.14, 0.2, 'bandpass', this.out, t); for (const f of [97, 163, 241, 388]) this.ping(f * (0.98 + 0.04 * Math.random()), 0.5, 0.11, 'triangle', undefined, this.out, t) }
+    for (const t of [1.1, 1.38, 1.95, 2.2, 2.46]) { this.ping(420, 0.13, 0.2, 'sawtooth', 190, this.out, t); this.burst(900, 1.6, 0.11, 0.34, 'bandpass', this.out, t) }
+  }
   private spoke = 0
   /** Somebody nearby is not happy. */
   voice(near: number) {

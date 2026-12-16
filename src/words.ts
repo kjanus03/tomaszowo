@@ -13,3 +13,5 @@ export const COMPLAINTS = [
   'Go ride in Żagań!',
   'I just washed this tracksuit!',
 ]
+/** round the campfire, when somebody rides past too close */
+export const CAMPFIRE = ['Mind the guitar!', 'Easy, easy! There are people here.', 'Now I have to start again.']

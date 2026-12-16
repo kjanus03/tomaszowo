@@ -3,6 +3,9 @@
 export interface Ramp { x: number; y: number; heading: number; w: number; l: number; h: number }
 export interface Point { id: string; x: number; y: number; radius: number; label: string; prompt: string }
 export interface Chunk { start: number; count: number; center: [number, number, number]; radius: number }
+/** `w` across, `l` along the heading, `h` high */
+export interface Rock { x: number; y: number; heading: number; w: number; l: number; h: number }
+export interface Place { x: number; y: number; heading: number; rock: Rock }
 export interface Manifest {
   version: number
   credits: string[]
@@ -11,6 +14,7 @@ export interface Manifest {
   ramps: Ramp[]
   cross: { x: number; y: number; heading: number; h: number }
   dark: { x: number; y: number; heading: number }
+  camp: Place
   meshes: Record<string, { vertices: number; cut: number; chunks: Chunk[] }>
   trees: { near: number; far: number }
   files: Record<string, number>

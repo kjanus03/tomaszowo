@@ -68,3 +68,14 @@ test('somebody asks about Kamil or complains about Domel, over a head when a vil
   await expect(page.locator('#bubble')).toContainText(/Kamil|Domel/, { timeout: 15_000 }); await expect(page.locator('#bubble')).toHaveClass(/on/)
   const box = (await page.locator('#bubble').boundingBox())!, view = page.viewportSize()!; expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(view.width); expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThan(view.height * 0.8); expect(errors).toEqual([])
 })
+test('seven people sit round the campfire, and a fast pass stops the music', async ({ page }) => {
+  const errors = watch(page); await ride(page); const at = await page.evaluate(() => window.__game.camp.at)
+  await place(page, at.x + 9, at.y, Math.PI / 2); await page.waitForTimeout(800); expect(await page.evaluate(() => [window.__game.camp.seats.length, window.__game.camp.near > 0.8, window.__game.camp.playing])).toEqual([7, true, true])
+  await page.evaluate(() => { const g = window.__game; Object.assign(g.bike, { x: g.camp.at.x + 8, y: g.camp.at.y + 4.2, heading: Math.PI / 2, vf: 11 }) }); await page.waitForFunction(() => !window.__game.camp.playing, null, { timeout: 3000 })
+  await expect(page.locator('#bubble, #caption').filter({ hasText: /guitar|Easy|start again/ })).toHaveCount(1); expect(errors).toEqual([])
+})
+for (const [id, text] of [['school', 'Nobody comes out'], ['garage', 'The dog'], ['sun', 'Golden hour']]) test(`E does something at the ${id}`, async ({ page }) => {
+  const errors = watch(page); await ride(page); const p = await page.evaluate(id => fetch('world/manifest.json').then(r => r.json()).then(m => m.points.find((p: any) => p.id === id)), id); await place(page, p.x, p.y)
+  await expect(page.locator('#prompt')).toHaveText(p.prompt); await page.keyboard.press('KeyE'); await expect(page.locator('#caption')).toContainText(text, { timeout: 3000 })
+  if (id === 'sun') expect(await page.evaluate(() => window.__game.village.light)).toBe('sunset'); expect(errors).toEqual([])
+})

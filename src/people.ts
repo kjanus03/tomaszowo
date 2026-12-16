@@ -6,7 +6,7 @@ import { TUNE } from './tune'
 import type { World } from './world'
 
 const T = TUNE.people
-export type Kind = 'tracksuit' | 'skater' | 'gran' | 'dad' | 'grunge' | 'football' | 'girl'
+export type Kind = 'hoodie' | 'tracksuit' | 'skater' | 'gran' | 'dad' | 'grunge' | 'football' | 'girl'
 export interface Look { kind: Kind; height: number; wide: number; skin: number; hair: number; top: number; legs: number; hat: number; squats: boolean }
 export interface Person {
   x: number; y: number; z: number; heading: number; speed: number; pace: number

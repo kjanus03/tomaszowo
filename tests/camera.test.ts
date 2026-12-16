@@ -5,7 +5,7 @@ import { makeWorld, road } from './helpers'
 const w = road(), F = 1 / 60
 function settle(vf: number, o = {}) { const c = new ChaseCamera(o), b = spawn(w, 0, 0, 0); b.vf = vf; let v = c.update(b, w, F); for (let i = 0; i < 180; i++) v = c.update(b, w, F); return { ...v, c, b } }
 
-test('view widens from 50 to 76 degrees with speed', () => { expect(settle(0).fov).toBeCloseTo(50, 0); expect(settle(28).fov).toBeCloseTo(76, 0) })
+test('view widens from 50 to 76 degrees with speed', () => { expect(settle(0).fov).toBeCloseTo(50, 0); expect(settle(24).fov).toBeCloseTo(76, 0) })
 test('at speed the camera is lower and further back', () => { const a = settle(0), b = settle(28); expect(b.pos[1]).toBeLessThan(a.pos[1]); expect(b.pos[2]).toBeLessThan(a.pos[2]); expect(a.pos[1]).toBeLessThan(0) })
 test('the camera trails a sudden turn, then catches up', () => {
   const { c, b } = settle(15), off = () => { const v = c.update(b, w, F); return Math.abs(Math.atan2(-(b.x - v.pos[0]), b.y - v.pos[1]) - b.heading) }

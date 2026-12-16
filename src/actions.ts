@@ -13,6 +13,8 @@ export interface ActionContext {
   /** black screen, then `change`, then back */
   fade(change: () => void): void
   toggleNight(): void
+  /** orange evening light, or back to morning; true when it is evening now */
+  toggleSunset(): boolean
   swing(): void
 }
 
@@ -25,4 +27,7 @@ export const actions: Record<string, (c: ActionContext) => void> = {
   gate({ sound, bike, scare, say }) { sound.horn(); scare(bike.x, bike.y, 25); say('Nobody opens. The American dream is closed until Monday.') },
   echo({ sound, say }) { sound.shout(); say('HELLO, AMERICAAA!') },
   bus({ fade, toggleNight, say }) { fade(toggleNight); say('The bus to California did not come. Again.') },
+  school({ sound, say }) { sound.schoolBell(); say('Nobody comes out. It is July.') },
+  garage({ sound, bike, scare, say }) { sound.garage(); scare(bike.x, bike.y, 20); say('Nobody opens. The dog has heard you, though.') },
+  sun({ toggleSunset, say }) { say(toggleSunset() ? 'Golden hour. Like in the movies.' : 'Morning again.') },
 }

@@ -65,7 +65,7 @@ function instanced(g: THREE.BufferGeometry, ia: Float32Array, ib: Float32Array) 
 export function buildScene(d: WorldData, renderer: THREE.WebGLRenderer, sheet: THREE.Texture) {
   const scene = new THREE.Scene(), casters = new THREE.Scene(); scene.matrixAutoUpdate = casters.matrixAutoUpdate = false
   const v3 = () => ({ value: new THREE.Vector3() }), num = (value: number) => ({ value })
-  const shared: Uniforms = { sunDir: v3(), sunCol: v3(), ambCol: v3(), horCol: v3(), zenCol: v3(), camPos: v3(), headPos: v3(), headDir: v3(), hell: { value: new THREE.Vector4() }, night: num(0), time: num(0), fogD: num(0), lightmap: { value: picture(d.images.lightmap, false, false) }, noiseTex: { value: noiseTexture() }, shadowTex: { value: null }, shMat: { value: new THREE.Matrix4() } }
+  const shared: Uniforms = { sunDir: v3(), sunCol: v3(), ambCol: v3(), horCol: v3(), zenCol: v3(), camPos: v3(), headPos: v3(), headDir: v3(), hell: { value: new THREE.Vector4() }, fire: { value: new THREE.Vector4() }, night: num(0), time: num(0), fogD: num(0), lightmap: { value: picture(d.images.lightmap, false, false) }, noiseTex: { value: noiseTexture() }, shadowTex: { value: null }, shMat: { value: new THREE.Matrix4() } }
   const mat = (vs: string, fs: string, own: Uniforms = {}, o: THREE.ShaderMaterialParameters = {}) => material(shared, vs, fs, own, o)
 
   // ground

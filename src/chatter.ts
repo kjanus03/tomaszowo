@@ -15,6 +15,8 @@ export class Chatter {
     const fit = this.bag.filter(l => l !== this.last), pick = (fit.length ? fit : ALL.filter(l => l !== this.last)), line = pick[Math.floor(this.rand() * pick.length)]
     this.bag = this.bag.filter(l => l !== line); return this.say(line, now)
   }
+  /** Somebody else has just spoken. */
+  hush(now: number) { this.next = Math.max(this.next, now + 6) }
   /** A comment on what has just happened. */
   about(what: 'fall' | 'person', now: number): string | null {
     if (what === 'fall') return this.say(DOMEL[1], now)

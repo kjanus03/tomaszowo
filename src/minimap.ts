@@ -7,7 +7,7 @@ export interface Area { x0: number; y0: number; x1: number; y1: number }
 const CORE: Area = { x0: -500, y0: -410, x1: 700, y1: 550 }, SHEET: Area = { x0: -1100, y0: -880, x1: 1300, y1: 1020 }, PX = 1.6
 const SMALL = 190, ACROSS = 220, INK = '#101114', PAPER = '#f4efe2'
 const C = { ground: '#4b4d3c', wood: '#33462e', paved: '#77736a', edge: '#23241f', road: '#e2d8bd', path: '#a39a82', house: '#8f8b84', roof: '#2a2a2b' }
-const BADGE: Record<string, string> = { bottle: '#b8f01e', bell: '#ffb32c', gate: '#e0432b', echo: '#5cc8f2', bus: '#f39ac0' }
+const BADGE: Record<string, string> = { bottle: '#b8f01e', bell: '#ffb32c', gate: '#e0432b', echo: '#5cc8f2', bus: '#f39ac0', school: '#62d9a8', garage: '#b9a7ff', sun: '#ffe14d' }
 
 /** Metres to canvas pixels; the direction `heading` points up. */
 export function project(x: number, y: number, v: View): [number, number] {
@@ -54,6 +54,9 @@ function badge(g: CanvasRenderingContext2D, id: string, x: number, y: number, k:
   else if (id === 'bell') { g.moveTo(-5, 3); g.quadraticCurveTo(-3.4, 1, -3.4, -2); g.arc(0, -2, 3.4, Math.PI, 0); g.quadraticCurveTo(3.4, 1, 5, 3); g.closePath(); g.fill(); g.beginPath(); g.arc(0, 4.6, 1.5, 0, 7); g.fill() }
   else if (id === 'gate') { for (const i of [-4.5, 0, 4.5]) { g.moveTo(i, -4.5); g.lineTo(i, 5) } g.moveTo(-5.5, -2); g.lineTo(5.5, -2); g.moveTo(-5.5, 2.4); g.lineTo(5.5, 2.4); g.stroke() }
   else if (id === 'echo') { g.arc(-5, 0, 1.6, 0, 7); g.fill(); for (const r of [4.5, 8]) { g.beginPath(); g.arc(-4.5, 0, r, -0.75, 0.75); g.stroke() } }
+  else if (id === 'school') { g.moveTo(0, -3.4); g.lineTo(0, 5); g.moveTo(0, -3.4); g.quadraticCurveTo(-3, -5.4, -6, -4); g.lineTo(-6, 4.2); g.quadraticCurveTo(-3, 3, 0, 5); g.quadraticCurveTo(3, 3, 6, 4.2); g.lineTo(6, -4); g.quadraticCurveTo(3, -5.4, 0, -3.4); g.stroke() }
+  else if (id === 'garage') { g.moveTo(-6, 5); g.lineTo(-6, -2.5); g.lineTo(0, -6); g.lineTo(6, -2.5); g.lineTo(6, 5); for (const i of [-0.8, 2, 4.8]) { g.moveTo(-3, i); g.lineTo(3, i) } g.stroke() }
+  else if (id === 'sun') { g.arc(0, 0, 3.2, 0, 7); g.fill(); g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); g.lineTo(Math.cos(a) * 7, Math.sin(a) * 7) } g.stroke() }
   else { g.roundRect(-5.5, -4.5, 11, 8, 1.5); g.fill(); g.beginPath(); g.arc(-3, 4.4, 1.6, 0, 7); g.arc(3, 4.4, 1.6, 0, 7); g.fill(); g.fillStyle = BADGE.bus; g.fillRect(-4, -3, 3.4, 2.8); g.fillRect(0.6, -3, 3.4, 2.8) }
   g.restore()
 }

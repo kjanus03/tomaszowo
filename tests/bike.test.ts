@@ -16,8 +16,8 @@ test('0 to 50 km/h in 1.2 to 1.8 s', () => {
   while (b.vf < 13.9 && t < 5) { step(b, ctl({ throttle: 1 }), road); t += DT }
   expect(t).toBeGreaterThan(1.2); expect(t).toBeLessThan(1.8)
 })
-test('top speed is 28 m/s', () => { ride(b, { throttle: 1 }, road, 12); expect(b.vf).toBeGreaterThan(26); expect(b.vf).toBeLessThanOrEqual(28) })
-test('off-road slows to 12 m/s', () => { b.vf = 28; ride(b, { throttle: 1 }, grass, 4); expect(b.vf).toBeLessThanOrEqual(12.1); expect(b.vf).toBeGreaterThan(8) })
+test('top speed is 24 m/s, about 86 km/h', () => { ride(b, { throttle: 1 }, road, 12); expect(b.vf).toBeGreaterThan(22.5); expect(b.vf).toBeLessThanOrEqual(24) })
+test('off-road slows to 12 m/s', () => { b.vf = 24; ride(b, { throttle: 1 }, grass, 4); expect(b.vf).toBeLessThanOrEqual(12.1); expect(b.vf).toBeGreaterThan(8) })
 test('throttle at heading 0 rides north', () => { ride(b, { throttle: 1 }, road, 2); expect(b.y).toBeGreaterThan(8); expect(b.x).toBeCloseTo(0) })
 test('braking stops within 2 s from 25 m/s, then reverses slowly', () => { b.vf = 25; ride(b, { throttle: -1 }, road, 2); expect(b.vf).toBeLessThan(0.5); ride(b, { throttle: -1 }, road, 3); expect(b.vf).toBeCloseTo(-3, 1) })
 test('steering left turns left', () => { b.vf = 12; ride(b, { steer: 1, throttle: 1 }, road, 1); expect(b.heading).toBeGreaterThan(0.3); expect(b.x).toBeLessThan(0) })
@@ -68,12 +68,12 @@ test('stays inside the world, without a crash at its edge', () => { const hits =
 test('spawning inside a wall finds free space nearby', () => { const s = spawn(wallAhead, 0, 32, 0); expect(wallAhead.blocked(s.x, s.y)).toBe(false); expect(Math.hypot(s.x, s.y - 32)).toBeLessThan(5) })
 
 const turned = (v: number, s: number) => { const b = spawn(road, 0, 0, 0); b.vf = v; ride(b, { steer: 1, throttle: 1 }, road, s); return b.heading }
-test('the bike turns a street corner at speed', () => { expect(turned(28, 1.2)).toBeGreaterThan(1.2); expect(turned(15, 0.9)).toBeGreaterThan(1.3) })
+test('the bike turns a street corner at speed', () => { expect(turned(24, 1.2)).toBeGreaterThan(1.2); expect(turned(15, 0.9)).toBeGreaterThan(1.3) })
 test('a short tap corrects the line and does not swerve', () => { b.vf = 25; ride(b, { steer: 1, throttle: 1 }, road, 0.1); ride(b, { throttle: 1 }, road, 0.6); expect(b.heading).toBeGreaterThan(0.02); expect(b.heading).toBeLessThan(0.25) })
 
 const tree = makeWorld({ paved: () => true, blocked: (x, y) => Math.hypot(x, y - 30) < 0.35 })
 test('a tree is a bump, not the end of the ride', () => {
-  for (const v of [8, 16, 28]) for (const x of [-0.3, 0, 0.25]) {
+  for (const v of [8, 16, 24]) for (const x of [-0.3, 0, 0.25]) {
     const b = spawn(tree, x, 28, 0); b.vf = v; const hits = ride(b, { throttle: 1 }, tree, 0.6)
     expect(hits.some(h => h.kind === 'throw')).toBe(false); expect(hits.some(h => h.kind === 'wall')).toBe(true); expect(b.y).toBeGreaterThan(31); expect(Math.hypot(b.vf, b.vs)).toBeGreaterThan(v * 0.6); expect(Math.abs(b.heading)).toBeLessThan(0.3)
   }

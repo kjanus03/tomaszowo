@@ -37,6 +37,9 @@ export class World {
   /** Ground with kerbs, speed bumps and ramps. */
   floor(x: number, y: number) { const k = this.cell(x, y); return this.ground(x, y) + (k < 0 ? 0 : this.lift[k] / 100) + this.rampAt(x, y) }
 
+  /** Makes a round spot solid, for things that only the game puts there. */
+  block(x: number, y: number, r: number) { const n = Math.ceil(r / GRID.cell); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const k = this.cell(x + b * GRID.cell, y + a * GRID.cell); if (k >= 0 && Math.hypot(a, b) * GRID.cell <= r) this.mask[k] |= BLOCKED } }
+
   solid(x: number, y: number) { const k = this.cell(x, y); return k < 0 || !this.inside(x, y) || (this.mask[k] & BLOCKED) > 0 }
 
   blocked(x: number, y: number, r = 0.35) {

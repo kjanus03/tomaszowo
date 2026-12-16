@@ -3,6 +3,7 @@ import { Chatter, DOMEL, KAMIL } from '../src/chatter'
 import { rng } from '../src/textures'
 
 const listen = (s: number, c = new Chatter(rng(3))) => { const out: [number, string][] = []; for (let t = 0; t < s; t += 0.1) { const l = c.idle(t); if (l) out.push([t, l]) } return out }
+test('nobody talks over somebody who has just spoken', () => { const c = new Chatter(rng(3)); c.hush(6); for (let t = 6; t < 11.9; t += 0.1) expect(c.idle(t)).toBeNull() })
 test('the village has its four lines', () => expect([...KAMIL, ...DOMEL]).toEqual(expect.arrayContaining(['I need to call Kamil.', 'Where is Kamil?', 'Domel is dangerous', 'Domel is drunk again!'])))
 test('somebody says something now and then, starting within 12 s, never the same twice in a row', () => {
   const l = listen(300); expect(l[0][0]).toBeLessThan(12); expect(l.length).toBeGreaterThan(12); expect(l.length).toBeLessThan(26)
