@@ -75,6 +75,7 @@ void main(){vec3 n=normalize(wn); vec3 v=normalize(wp-camPos); float m=inf.x; if
  else if(m>9.5){em=c*inf.y; gl=.5;}
  else if(m>8.5){float k=sin(uv.x*20.)*.5+.5; float far=smoothstep(.15,.6,fwidth(uv.x)*20.); c*=mix(.78+.28*k,.92,far)*(.9+.2*n1.g); gl=.25;}
  else if(m>7.5){float on=step(inf.y,.34)*night; em=on*mix(vec3(1.,.66,.34),c*3.,inf.z)*.45; gl=mix(1.4,.6,inf.z);}
+ else if(inf.y>.5){vec2 g=abs(fract(uv*20.)-.5),w=fwidth(uv)*20.; float k=max(w.x,w.y); if(k>.15+.08*h1(floor(gl_FragCoord.xy*.5))?h1(floor(gl_FragCoord.xy))>.17:max(g.x,g.y)<.46-min(.04,k*.2))discard; gl=.3;}
  else {vec2 g=fract(uv*vec2(9.,0.)); float bar=step(abs(g.x-.5),.12+min(.3,fwidth(uv.x)*4.)); if(bar<.5)discard;}
  vec3 l=ambCol*(.62+.38*n.z)+sunCol*max(dot(n,sunDir),0.)*shadow(wp,n)+street(wp.xy+n.xy*.8)*(.75+.25*n.z)*(m>.5&&m<2.5?.6:1.)+fireAt(wp.xy)*(.12+max(dot(n,normalize(vec3(fire.xy-wp.xy,.15))),0.)); c*=l;
  if(gl>0.){vec3 r=reflect(v,n); float F=.04+.96*pow(1.-max(dot(-v,n),0.),5.); vec3 env=r.z>0.?mix(horCol,ambCol,clamp(r.z*1.5,0.,1.)):ambCol*.25; float sh=shadow(wp,n); c+=env*F*min(gl,1.2)+sunCol*pow(max(dot(r,sunDir),0.),700.)*min(gl,1.)*1.1*sh;}
@@ -159,7 +160,14 @@ void main(){
  if(kind<1.5){float y=q.y,n=texture(noiseTex,vec2(q.x*.05*(.4+y),y*.8-time*.05)).b*.65+texture(noiseTex,vec2(q.x*.09*(.4+y)+.4,y*1.5-time*.09)).b*.35; float a=smoothstep(1.,.1,abs(q.x)+(.5-n)*1.5)*smoothstep(0.,.1,y)*pow(1.-y,1.3)*.5*mix(1.,.45,night);
   vec3 l=ambCol*1.1+sunCol*.4+vec3(1.,.4,.1)*fire.w*night*exp(-y*9.)*.8; vec3 c=vec3(.60,.60,.62)*l*mix(.6,2.1,night); o=vec4(pow(clamp(c/(c+.55)*1.25,0.,1.),vec3(1./2.2))*a,a); return;}
  float r=length(vec2(q.x,q.y*2.-1.)); float a=max(0.,1.-r); o=vec4(vec3(1.,.38,.09)*a*a*fire.w*mix(.07,.42,night),0.);}`
-export const ASH_VS = `precision highp float; precision highp int; uniform mat4 viewMatrix, projectionMatrix; in vec3 position; in float far; out vec3 wp; out float r; void main(){wp=position; r=far; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`
+export const SAND_VS = `precision highp float; precision highp int; uniform mat4 viewMatrix, projectionMatrix; in vec3 position; in float far; out vec3 wp; out float r; void main(){wp=position; r=far; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`
+/** Trodden sand with grass at its edge. */
+export const SAND = `${LIB}
+in vec3 wp; in float r; out vec4 o;
+void main(){vec4 n=texture(noiseTex,wp.xy*.22),m=texture(noiseTex,wp.xy*.9),k=texture(noiseTex,wp.xy*3.1); float a=smoothstep(1.,.55,r+(n.b-.5)*.75+(m.g-.5)*.22); vec3 c=mix(vec3(.40,.335,.22),vec3(.25,.20,.125),smoothstep(.35,.75,n.r*.6+m.b*.4))*(.72+.4*m.r+.16*(k.r-.5)); vec3 up=normalize(vec3((m.rg-.5)*.5,1.));
+ o=vec4(finish(c*(ambCol+sunCol*max(dot(up,sunDir),0.)*shadow(wp,vec3(0.,0.,1.))+lamps(wp.xy)),wp)*a,a);}`
+
+export const ASH_VS = SAND_VS
 export const ASH = `${LIB}
 in vec3 wp; in float r; out vec4 o;
 void main(){float n=texture(noiseTex,wp.xy*.22).b,m=texture(noiseTex,wp.xy*.9).r; float a=smoothstep(1.,.45,r+(n-.5)*1.1); vec3 c=mix(vec3(.030,.027,.025),vec3(.085,.062,.044),smoothstep(.18,.45,r+(n-.5)*.4))*(.7+.6*m); o=vec4(finish(c*(ambCol+sunCol*max(sunDir.z,0.)*shadow(wp,vec3(0.,0.,1.))+lamps(wp.xy)),wp)*a,a);}`

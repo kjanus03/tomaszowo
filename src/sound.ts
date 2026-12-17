@@ -97,6 +97,8 @@ export class Sound {
 
   /** `near`: 1 next to the rider, 0 far away */
   smash(near: number) { const v = near * near; this.burst(5200, 0.9, 0.16, v * 0.7, 'highpass'); for (let k = 0; k < 6; k++) this.ping(2300 + Math.random() * 4200, 0.09 + Math.random() * 0.2, v * 0.1, 'sine', undefined, this.out, k * 0.018 * Math.random() * 2) }
+  /** Dry iron on iron. */
+  creak(v: number) { const f = 620 + Math.random() * 90; this.ping(f, 0.34, v * 0.07, 'sawtooth', f * 1.42, this.out); this.ping(f * 2.02, 0.26, v * 0.04, 'triangle', f * 2.7, this.out, 0.04); this.ping(f * 1.5, 0.16, v * 0.03, 'sawtooth', f * 1.2, this.out, 0.36) }
   swish() { this.burst(900, 1.2, 0.16, 0.22) }
   /** A short twist of the throttle. */
   blip(gain = 0.3) { this.ping(70, 0.34, gain, 'sawtooth', 190); this.ping(35, 0.34, gain, 'square', 95); this.burst(520, 0.8, 0.26, gain * 0.9) }

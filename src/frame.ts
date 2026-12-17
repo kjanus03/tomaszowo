@@ -9,6 +9,18 @@ export interface Place { x: number; y: number; heading: number; rock: Rock }
 export interface Spot { x: number; y: number; radius: number; heading?: number }
 /** Something painted on a wall that faces `heading`: `w` wide, its middle `up` metres above the ground. */
 export interface Tag { x: number; y: number; heading: number; w: number; up: number }
+type XY = [number, number]
+interface Put { x: number; y: number; a: number }
+/** Where things stand in the playground. `a`: degrees from east to the longer side. */
+export interface Plan {
+  fence: XY[][]; gate: Put
+  /** `snapped`: number of the seat that hangs on one chain */
+  swings: (Put & { paint: 'red' | 'blue'; snapped?: number })[]; empties: { swing: number; seat: number }
+  slides: Put[]; carousel: { x: number; y: number }; rocket: { x: number; y: number }; seesaw: Put; rug: Put
+  tyres: { from: XY; to: XY; n: number }; sandpit: Put & { half: number }; castle: { from: XY; to: XY }; hopscotch: Put
+  /** x, y, half axes, direction */
+  sand: [number, number, number, number, number][]; paths: { p: XY[]; w: number }[]; shrubs: { p: XY[]; n: number }
+}
 export interface Manifest {
   version: number
   credits: string[]
@@ -18,6 +30,7 @@ export interface Manifest {
   cross: { x: number; y: number; heading: number; h: number }
   dark: { x: number; y: number; heading: number }
   camp: Place
+  playground: Plan
   story: { spots: Record<string, Spot>; tags: Tag[]; door: Tag }
   meshes: Record<string, { vertices: number; cut: number; chunks: Chunk[] }>
   trees: { near: number; far: number }

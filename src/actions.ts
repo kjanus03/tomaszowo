@@ -16,6 +16,7 @@ export interface ActionContext {
   /** orange evening light, or back to morning; true when it is evening now */
   toggleSunset(): boolean
   swing(): void
+  pushSeat(): void
 }
 
 export const actions: Record<string, (c: ActionContext) => void> = {
@@ -29,5 +30,6 @@ export const actions: Record<string, (c: ActionContext) => void> = {
   bus({ fade, toggleNight, say }) { fade(toggleNight); say('The bus to California did not come. Again.') },
   school({ sound, say }) { sound.schoolBell(); say('Nobody comes out. It is July.') },
   garage({ sound, bike, scare, say }) { sound.garage(); scare(bike.x, bike.y, 20); say('Nobody opens. The dog has heard you, though.') },
+  swing({ pushSeat, say }) { pushSeat(); say('Somebody sat here all night. The bottles are empty.') },
   sun({ toggleSunset, say }) { say(toggleSunset() ? 'Golden hour. Like in the movies.' : 'Morning again.') },
 }

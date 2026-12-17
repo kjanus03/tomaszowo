@@ -40,6 +40,9 @@ export class World {
   /** Makes a round spot solid, for things that only the game puts there. */
   block(x: number, y: number, r: number) { const n = Math.ceil(r / GRID.cell); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const k = this.cell(x + b * GRID.cell, y + a * GRID.cell); if (k >= 0 && Math.hypot(a, b) * GRID.cell <= r) this.mask[k] |= BLOCKED } }
 
+  /** Adds a low round step of `h` metres. */
+  raise(x: number, y: number, r: number, h: number) { const n = Math.ceil(r / GRID.cell); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const k = this.cell(x + b * GRID.cell, y + a * GRID.cell); if (k >= 0 && Math.hypot(a, b) * GRID.cell <= r) this.lift[k] = Math.max(this.lift[k], Math.round(h * 100)) } }
+
   solid(x: number, y: number) { const k = this.cell(x, y); return k < 0 || !this.inside(x, y) || (this.mask[k] & BLOCKED) > 0 }
 
   blocked(x: number, y: number, r = 0.35) {

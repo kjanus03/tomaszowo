@@ -74,7 +74,7 @@ test('seven people sit round the campfire, and they shout at a fast pass', async
   await page.evaluate(() => { const g = window.__game; Object.assign(g.bike, { x: g.camp.at.x + 8, y: g.camp.at.y + 4.2, heading: Math.PI / 2, vf: 11 }) });
   await expect(page.locator('#bubble, #caption').filter({ hasText: /guitar|Easy|forest/ })).toHaveCount(1); expect(errors).toEqual([])
 })
-for (const [id, text] of [['school', 'Nobody comes out'], ['garage', 'The dog'], ['sun', 'Golden hour']]) test(`E does something at the ${id}`, async ({ page }) => {
+for (const [id, text] of [['school', 'Nobody comes out'], ['garage', 'The dog'], ['sun', 'Golden hour'], ['swing', 'sat here all night']]) test(`E does something at the ${id}`, async ({ page }) => {
   const errors = watch(page); await ride(page); const p = await page.evaluate(id => fetch('world/manifest.json').then(r => r.json()).then(m => m.points.find((p: any) => p.id === id)), id); await place(page, p.x, p.y)
   await expect(page.locator('#prompt')).toHaveText(p.prompt); await page.keyboard.press('KeyE'); await expect(page.locator('#caption')).toContainText(text, { timeout: 3000 })
   if (id === 'sun') expect(await page.evaluate(() => window.__game.village.light)).toBe('sunset'); expect(errors).toEqual([])
@@ -85,4 +85,9 @@ test('the story: ask at the campfire, find the jacket, try the key; a reload kee
   await expect(page.locator('#bubble, #caption').filter({ hasText: 'He must be in Bukowina by now...' })).toHaveCount(1, { timeout: 15_000 }); await expect(goal).toHaveText('Take the road to Bukowina')
   expect(await page.evaluate(() => window.__game.jacket.visible)).toBe(true); await go('jacket'); await expect(page.locator('#prompt')).toHaveText('Press E to pick up the jacket', { timeout: 15_000 }); await page.keyboard.press('KeyE'); await expect(goal).toHaveText('Find garage 14'); expect(await page.evaluate(() => window.__game.jacket.visible)).toBe(false)
   await ride(page); await expect(goal).toHaveText('Find garage 14'); await go('garage'); await expect(page.locator('#prompt')).toHaveText('Press E to try the key', { timeout: 15_000 }); await page.keyboard.press('KeyE'); await expect(goal).toHaveText('To be continued'); expect(errors).toEqual([])
+})
+test('the playground: empty bottles under a swing break under the wheels', async ({ page }) => {
+  const errors = watch(page); await ride(page); const s = await page.evaluate(() => { const s = window.__game.playground.seats[1]; return { x: s.x, y: s.y, a: s.a } })
+  await place(page, s.x + Math.sin(s.a) * 3, s.y - Math.cos(s.a) * 3, s.a); await page.evaluate(() => { window.__game.bike.vf = 9 })
+  await page.waitForFunction(() => { const p = window.__game.playground; return p.empties.some((e: any) => e.broken) && p.seats.some((s: any) => Math.abs(s.angle) > 0.4) }, null, { timeout: 10_000 }); expect(errors).toEqual([])
 })
