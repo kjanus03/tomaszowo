@@ -66,4 +66,13 @@ body { background: linear-gradient(#2b1746, #8d2a5c 38%, #ee6a3a 68%, #ffc45a); 
 #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; }
 #fade.on { opacity: 1; }
 
-@media (prefers-reduced-motion: reduce) { #prompt, #caption, #goal { transition-duration: .01s; } #map { animation: none; } #landing, #landing * { transition: none; } }
+/* A page torn from a maths notebook, written in a hurry with a ballpoint. */
+#letter { position: fixed; inset: 0; z-index: 3; display: grid; place-items: center; padding: 3vh 4vw; background: #0009; cursor: pointer; }
+#letter article { position: relative; width: min(640px, 100%); max-height: 94vh; overflow: auto; padding: 46px 48px 34px 84px; color: #1c2f63; background: linear-gradient(90deg, transparent 62px, #d9776f 62px 64px, transparent 64px), repeating-linear-gradient(#0000 0 21px, #9fbcd488 21px 22px), repeating-linear-gradient(90deg, #f6f2e4 0 21px, #cfdbe0 21px 22px); box-shadow: 0 18px 50px #000a; transform: rotate(-1.6deg); animation: drop .28s var(--pop); cursor: auto; }
+#letter p { margin: 0 0 .5em; font: 400 clamp(25px, 3.5vh, 33px)/1.12 'Reenie Beanie', 'Segoe Print', cursive; text-wrap: pretty; }
+#letter p:nth-child(3) { transform: rotate(.5deg); } #letter p:nth-child(even) { transform: rotate(-.35deg); }
+#letter button { float: right; margin-top: .3em; padding: .3em .8em .36em; border: 0; background: var(--ink); color: var(--paper); font: 600 21px/1.2 var(--text); cursor: pointer; }
+#letter button:hover { background: #1c2f63; } #letter button:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+@keyframes drop { from { transform: rotate(5deg) translateY(-40px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { #prompt, #caption, #goal { transition-duration: .01s; } #map, #letter article { animation: none; } #landing, #landing * { transition: none; } }

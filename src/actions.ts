@@ -17,6 +17,8 @@ export interface ActionContext {
   toggleSunset(): boolean
   swing(): void
   pushSeat(): void
+  /** rings at the gate of the fortress */
+  buzz(): void
 }
 
 export const actions: Record<string, (c: ActionContext) => void> = {
@@ -30,6 +32,7 @@ export const actions: Record<string, (c: ActionContext) => void> = {
   bus({ fade, toggleNight, say }) { fade(toggleNight); say('The bus to California did not come. Again.') },
   school({ sound, say }) { sound.schoolBell(); say('Nobody comes out. It is July.') },
   garage({ sound, bike, scare, say }) { sound.garage(); scare(bike.x, bike.y, 20); say('Nobody opens. The dog has heard you, though.') },
+  fort({ buzz }) { buzz() },
   swing({ pushSeat, say }) { pushSeat(); say('Somebody sat here all night. The bottles are empty.') },
   sun({ toggleSunset, say }) { say(toggleSunset() ? 'Golden hour. Like in the movies.' : 'Morning again.') },
 }

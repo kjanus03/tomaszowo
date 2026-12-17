@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { CAMP_LATER, INTRO, STEPS, TAG_LINE } from '../src/quests'
+import { BUZZER, EXTRAS, FORT_LINES, INTRO, LETTER, STEPS, TAG_LINE } from '../src/quests'
 import { Speech, Story, type Line, type Step } from '../src/story'
 
 const spots = { a: { x: 0, y: 0, radius: 6 }, b: { x: 100, y: 0, radius: 5 } }, me = (text: string): Line => ({ who: 'domel', text })
@@ -16,8 +16,15 @@ test('a later step cannot be done early', () => { const s = make(); expect(s.use
 test('after the last step nothing is asked for, and the old place still has something to say, in turn', () => { const s = make(); s.use('story:one'); s.use('story:two'); expect(s.goal).toBeNull(); expect(s.points().map(p => p.id)).toEqual(['story:again']); expect([s.use('story:again'), s.use('story:again'), s.use('story:again')]).toEqual([[me('1')], [me('2')], [me('1')]]) })
 test('progress survives a reload, and rubbish in the store starts from the beginning', () => {
   const s = make(); s.use('story:one'); s.told = true; s.pass(50, 50); const t = make(s.saved); expect(t.goal).toBe('Find B'); expect(t.told).toBe(true); expect(t.passed('one')).toBe(true); t.use('story:two'); expect(make(t.saved).goal).toBeNull()
-  for (const bad of ['', '{', 'null', '7', '{"next":"gone"}', null]) expect(make(bad).goal).toBe('Find A')
+  for (const bad of ['', '{', 'null', '7', '{"next":"gone"}', '{"done":"gone"}', null]) expect(make(bad).goal).toBe('Find A')
 })
+test('a story finished before new steps were written goes on with the first new one', () => {
+  const s = make(); s.use('story:one'); s.use('story:two'); const more = [...steps, { ...steps[0], id: 'three', goal: 'Find C' }], on = (saved: string) => new Story(more, later, spots, [], saved)
+  expect(on(s.saved).goal).toBe('Find C'); expect(on(s.saved).passed('two')).toBe(true)
+  const old = (next: string) => new Story(STEPS, EXTRAS, {}, [], JSON.stringify({ next, told: true, crossed: [] }))   // saved by the first version, which ended at the garage
+  expect(old('end').step!.id).toBe('kick'); expect(old('jacket').step!.id).toBe('jacket'); expect(old('end').told).toBe(true)
+})
+test('a step can be the last thing done in a place and another the first', () => { const s = new Story([steps[0], { ...steps[1], spot: 'a' }], [], spots, []); s.use('story:one'); expect(s.points()[0]).toMatchObject({ id: 'story:two', x: 0, prompt: 'Press E to take' }) })
 test('somebody greets a rider who comes slowly, once', () => { const s = make(); expect(s.update(0, 10, 0, 20)).toBeNull(); expect(s.update(1, 10, 0, 3)).toEqual([steps[0].near]); expect(s.update(2, 10, 0, 3)).toBeNull() })
 test('a hint comes after a minute and a half without success, then every two minutes, and starts anew with each step', () => {
   const s = make(), heard: number[] = []; for (let t = 0; t < 340; t++) if (s.update(t, 60, 60, 12)) heard.push(t); expect(heard).toHaveLength(3); expect(heard[0]).toBeGreaterThanOrEqual(90); expect(heard[1] - heard[0]).toBeGreaterThanOrEqual(120)
@@ -31,11 +38,15 @@ test('lines are said one after another, longer ones stay longer', () => {
   for (let t = 0; t < 20; t += 0.05) { if (q.next(t)) at.push(t); if (q.busy(t)) end = t } expect(at).toHaveLength(2); expect(at[1]).toBeGreaterThan(1.5); expect(end - at[1]).toBeGreaterThan(at[1] - at[0]); expect(q.busy(19)).toBe(false)
 })
 
-test('the real story: campfire, jacket, garage, with a place in the world for each', () => {
-  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage']); for (const s of [...STEPS, ...CAMP_LATER]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
-  expect(STEPS[0].lines.some(l => l.text === 'He must be in Bukowina by now...' && l.who !== 'domel')).toBe(true); for (const l of STEPS.flatMap(s => s.lines)) if (l.who !== 'domel') expect(l.who).toBeLessThan(7)
+test('the real story: campfire, jacket, garage, kick, letter, gate, car, with a place in the world for each', () => {
+  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage', 'kick', 'letter', 'gate', 'car']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
+  expect(STEPS[0].lines.some(l => l.text === 'He must be in Bukowina by now...' && l.who !== 'domel')).toBe(true); for (const l of STEPS.flatMap(s => s.lines)) if (typeof l.who === 'number') expect(l.who).toBeLessThan(7)
 })
-test('every line fits on the screen', () => { for (const t of [...INTRO, ...STEPS.flatMap(s => [...s.lines, ...(s.near ? [s.near] : [])]), ...CAMP_LATER.flatMap(e => e.talks.flat()), TAG_LINE].map(l => l.text)) expect(t.length).toBeLessThan(60) })
+test('the letter says who it is afraid of, where the car is and what to tell the man', () => {
+  const t = LETTER.join(' '); expect(t).toMatch(/afraid of Kamil/); expect(t).toMatch(/blue car/); expect(t).toMatch(/cameras/); expect(t).toMatch(/behind the garages/); expect(t).toMatch(/antenna/i)
+  const gate = STEPS.find(s => s.id === 'gate')!.lines; expect(gate.some(l => l.who === 'domel' && /antenna/i.test(l.text))).toBe(true); expect(gate.some(l => l.who === 'man')).toBe(true); expect(gate.some(l => l.who === 'domel' && /letter|Kamil/i.test(l.text))).toBe(false)
+})
+test('every line fits on the screen', () => { for (const t of [...INTRO, ...STEPS.flatMap(s => [...s.lines, ...(s.near ? [s.near] : [])]), ...EXTRAS.flatMap(e => e.talks.flat()), ...BUZZER, TAG_LINE, ...Object.values(FORT_LINES).flat().map(text => ({ text }))].map(l => l.text)) expect(t.length).toBeLessThan(60) })
 
 test('a greeting does not block E, a conversation does until its last line is read', () => {
   const s = new Speech(), hi: Line = { who: 1, text: 'Hi.' }, t = Speech.time('Hi.')

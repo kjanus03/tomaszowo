@@ -1,8 +1,8 @@
 /** A story told in steps, one after another: go to a place, press E, hear what is said. Rules only; the words are in quests.ts. */
 import type { Point, Spot } from './frame'
 
-/** `who`: Domel himself, or the number of a seat at the campfire */
-export interface Line { who: 'domel' | number; text: string }
+/** `who`: Domel himself, the man with the cameras, or the number of a seat at the campfire */
+export interface Line { who: 'domel' | 'man' | number; text: string }
 export interface Step {
   id: string
   /** name of the place in the manifest, and what the map calls it */
@@ -15,12 +15,16 @@ export interface Step {
   /** said by Domel to himself when it takes too long */
   hint: string
   lines: Line[]
-  sound?: 'pocket' | 'lock'
+  sound?: 'pocket' | 'lock' | 'kick' | 'paper' | 'buzz'
+  /** the letter is on the screen first, `lines` come when it is put away */
+  letter?: boolean
 }
 /** A place that keeps talking once the step `after` is done; its talks come in turn. */
-export interface Extra { id: string; after: string; spot: string; label: string; prompt: string; talks: Line[][] }
+export interface Extra { id: string; after: string; spot: string; label: string; prompt: string; talks: Line[][]; letter?: boolean }
 
-const PRE = 'story:', FIRST_HINT = 90, NEXT_HINT = 120, GREET = 8, SLOW = 9, SEEN = 14, GONE = 48, END = 'end'
+const PRE = 'story:', FIRST_HINT = 90, NEXT_HINT = 120, GREET = 8, SLOW = 9, SEEN = 14, GONE = 48
+/** The first version ended here and saved only 'end' instead of the last step done. */
+const FIRST_END = 'garage'
 
 export class Story {
   /** the opening has been told */
@@ -32,11 +36,11 @@ export class Story {
   constructor(private steps: Step[], private extras: Extra[], private spots: Record<string, Spot>, private tags: { x: number; y: number }[], saved?: string | null) {
     let q: any = null; try { q = JSON.parse(saved || 'null') } catch { /* starts from the beginning */ }
     if (!q || typeof q !== 'object') return
-    const k = q.next === END ? steps.length : steps.findIndex(s => s.id === q.next); if (k < 0) return
+    const at = (id: unknown) => steps.findIndex(s => s.id === id), k = 'done' in q ? (q.done === null ? 0 : at(q.done) + 1 || -1) : q.next === 'end' ? at(FIRST_END) + 1 : at(q.next); if (k < 0) return
     this.at = k; this.told = q.told === true; if (Array.isArray(q.crossed)) this.crossed = q.crossed.filter((n: unknown) => typeof n === 'number' && n in tags)
   }
 
-  get saved() { return JSON.stringify({ next: this.step?.id ?? END, told: this.told, crossed: this.crossed }) }
+  get saved() { return JSON.stringify({ done: this.steps[this.at - 1]?.id ?? null, told: this.told, crossed: this.crossed }) }
   get step(): Step | null { return this.steps[this.at] ?? null }
   get goal() { return this.step?.goal ?? null }
   passed(id: string) { const k = this.steps.findIndex(s => s.id === id); return k >= 0 && k < this.at }

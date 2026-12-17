@@ -2,7 +2,7 @@
 import { type Bike, type Hit, setVelocity, velocity } from './bike'
 import { clamp, type MapData } from './frame'
 import { rng } from './textures'
-import { TUNE } from './tune'
+import { TUNE, tune } from './tune'
 import type { World } from './world'
 
 const T = TUNE.people
@@ -86,15 +86,15 @@ export class People {
   private meet(q: Person, b: Bike, dx: number, dy: number, d: number, vx: number, vy: number, v: number, dt: number, hits: Hit[]) {
     if (v > 0.5) {
       const along = (dx * vx + dy * vy) / v, side = (dx * -vy + dy * vx) / v
-      if (Math.abs(along) < 1.05 && Math.abs(side) < 0.55 && Math.abs(q.z - b.z) < 1.4 && b.thrown === 0) {
+      if (Math.abs(along) < (b.car ? 2.3 : 1.05) && Math.abs(side) < (b.car ? 1.05 : 0.55) && Math.abs(q.z - b.z) < 1.4 && b.thrown === 0) {
         if (v < 3) { q.vx = vx; q.vy = vy; const k = side < 0 ? -1 : 1; this.shift(q, -vy / v * k * 2 * dt, vx / v * k * 2 * dt); return }   // a gentle push
-        const n = side < 0 ? -1 : 1, give = T.mass / (T.mass + TUNE.loose.bikeMass)
+        const n = side < 0 ? -1 : 1, give = T.mass / (T.mass + tune(b).loose.bikeMass)
         Object.assign(q, { state: 'down', timer: T.down, vx: vx * 0.62 - vy / v * n * 1.6, vy: vy * 0.62 + vx / v * n * 1.6, vz: clamp(v * 0.16, 1, 3.4), heading: Math.atan2(vx, -vy) })   // falls on their back, facing the bike
         setVelocity(b, vx * (1 - give), vy * (1 - give)); b.leanRate -= n * 1.5
         hits.push({ kind: 'person', force: v * 0.7, x: q.x, y: q.y, nx: -vx / v, ny: -vy / v, mass: T.mass }); return
       }
       const t = along / v
-      if (v > T.scary && d < 9 + v * 0.15 && t > 0 && t < 1 && Math.abs(side) < 1.1 && q.state !== 'dodge') { q.notice += dt; if (q.notice > q.reaction) { q.notice = 0; const k = side < 0 ? -1 : 1; this.jump(q, -vy / v * k, vx / v * k, T.leap) } return }
+      if (v > T.scary && d < 9 + v * 0.15 && t > 0 && t < 1 && Math.abs(side) < (b.car ? 1.7 : 1.1) && q.state !== 'dodge') { q.notice += dt; if (q.notice > q.reaction) { q.notice = 0; const k = side < 0 ? -1 : 1; this.jump(q, -vy / v * k, vx / v * k, T.leap) } return }
     }
     q.notice = 0
   }

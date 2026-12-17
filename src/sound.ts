@@ -3,11 +3,11 @@ import type { Bike, Hit } from './bike'
 import { clamp, lerp } from './frame'
 import { feel } from './juice'
 import type { Knock } from './loose'
-import { TUNE } from './tune'
+import { TUNE, tune } from './tune'
 
 /** Idle low, climbs within each gear, lower again after a shift. Higher gears start a little higher. */
-export function engineHz(b: Pick<Bike, 'vf' | 'gear' | 'rpm'>) {
-  const { low, high } = TUNE.engine, from = b.gear > 1 ? 0.42 + 0.03 * b.gear : 0.04
+export function engineHz(b: Pick<Bike, 'vf' | 'gear' | 'rpm'> & { car?: boolean }) {
+  const { low, high } = tune(b).engine, from = b.gear > 1 ? 0.42 + 0.03 * b.gear : 0.04
   return lerp(low, high, clamp(lerp(from, 1, b.rpm), 0, 1))
 }
 
@@ -15,7 +15,7 @@ export class Sound {
   private c: AudioContext | null = null
   private out!: GainNode; private noise!: AudioBuffer; private echoIn!: DelayNode
   private engine!: { saw: OscillatorNode; saw2: OscillatorNode; sub: OscillatorNode; tone: BiquadFilterNode; gain: GainNode; grit: GainNode }
-  private wind!: GainNode; private windTone!: BiquadFilterNode; private squeal!: GainNode; private rumble!: GainNode; private drone!: GainNode; private hz = 55; private dead = 0
+  private wind!: GainNode; private windTone!: BiquadFilterNode; private squeal!: GainNode; private rumble!: GainNode; private drone!: GainNode; private craft!: GainNode; private hz = 55; private dead = 0
   muted = (() => { try { return localStorage.getItem('tomaszowo.muted') === '1' } catch { return false } })()
 
   get context() { return this.c }
@@ -35,7 +35,7 @@ export class Sound {
     for (let k = 0; k < 257; k++) curve[k] = Math.tanh((k / 128 - 1) * 2.6); drive.curve = curve; tone.type = 'lowpass'; tone.Q.value = 3; gain.gain.value = 0; mix.gain.value = 0.5; grit.gain.value = 0.1
     for (const o of [saw, saw2, sub]) o.connect(mix); this.loop('bandpass', 420, 0.8).connect(grit); grit.connect(mix); mix.connect(drive).connect(tone).connect(gain).connect(this.out); this.engine = { saw, saw2, sub, tone, gain, grit }
     const layer = (type: BiquadFilterType, f: number, q: number): [GainNode, BiquadFilterNode] => { const s = this.loop(type, f, q), g = c.createGain(); g.gain.value = 0; s.connect(g).connect(this.out); return [g, s] }
-    ;[this.wind, this.windTone] = layer('bandpass', 500, 0.5); [this.squeal] = layer('bandpass', 1500, 9); [this.rumble] = layer('lowpass', 130, 1); this.hell(osc)
+    ;[this.wind, this.windTone] = layer('bandpass', 500, 0.5); [this.squeal] = layer('bandpass', 1500, 9); [this.rumble] = layer('lowpass', 130, 1); this.hell(osc); this.saucer(osc)
   }
 
   /** Low fifth gone wrong: two detuned tones a tritone apart, breathing. */
@@ -44,6 +44,16 @@ export class Sound {
     for (const [hz, d] of [[41.2, -8], [41.2, 9], [58.27, 0], [116.5, 14]]) { const o = osc('sawtooth', d); o.frequency.value = hz; o.connect(f) }
     this.loop('bandpass', 2600, 6).connect(breath); slow.connect(depth).connect(breath.gain); f.connect(breath).connect(this.drone).connect(this.out)
   }
+  /** Something that still runs: a low beat of two tones, and a thin voice that wanders up and down. */
+  private saucer(osc: (type: OscillatorType, detune: number) => OscillatorNode) {
+    const c = this.c!, thin = c.createGain(), slow = osc('sine', 0), swing = c.createGain(), voice = osc('sine', 0), throb = c.createGain(), beat = osc('sine', 0), depth = c.createGain(); this.craft = c.createGain(); this.craft.gain.value = 0; thin.gain.value = 0.07; throb.gain.value = 0.5; depth.gain.value = 0.4
+    for (const hz of [66, 69.5, 132.4]) { const o = osc('triangle', 0); o.frequency.value = hz; o.connect(throb) }
+    beat.frequency.value = 2.3; beat.connect(depth).connect(throb.gain); slow.frequency.value = 0.43; swing.gain.value = 210; slow.connect(swing).connect(voice.frequency); voice.frequency.value = 840; voice.connect(thin); thin.connect(this.craft); throb.connect(this.craft); this.craft.connect(this.out)
+  }
+  /** 0 nothing, 1 next to a wreck */
+  hum(x: number) { if (this.c) this.craft.gain.setTargetAtTime(x * x * 0.34, this.c.currentTime, 0.12) }
+  /** Somebody small is gone: a quick chirp upwards. */
+  blink() { this.ping(420, 0.16, 0.3, 'sine', 2600, this.echoIn); this.ping(620, 0.12, 0.16, 'triangle', 3400, this.out, 0.06) }
   private shade = 0
   /** 0 nothing, 1 right next to him; the engine does not like it either. */
   aura(x: number) { this.shade = x; if (this.c) this.drone.gain.setTargetAtTime(x * 0.42, this.c.currentTime, 0.1) }
@@ -60,8 +70,9 @@ export class Sound {
     const t = this.c.currentTime, e = this.engine, v = Math.hypot(b.vf, b.vs), load = throttle > 0 && b.shiftLeft <= 0 && !b.thrown ? 1 : 0, set = (p: AudioParam, x: number, tc = 0.04) => p.setTargetAtTime(x, t, tc)
     this.dead = b.thrown > 0 ? 1 : Math.max(0, this.dead - dt * 2)
     const want = engineHz(b) * (b.airborne && load ? 1.22 : 1) * (1 - 0.6 * this.dead) * (1 - 0.3 * this.shade) + Math.sin(t * 31) * (v < 1 ? 1.6 : 0.4); this.hz += (want - this.hz) * Math.min(1, dt / 0.045)
+    const open = b.car ? load * clamp((b.rpm - 0.58) / 0.14, 0, 1) : 0   // the second cam of the car
     for (const o of [e.saw, e.saw2]) set(o.frequency, this.hz, 0.012); set(e.sub.frequency, this.hz / 2, 0.012)
-    set(e.tone.frequency, 260 + this.hz * (load ? 9 : 4.2)); set(e.grit.gain, 0.08 + 0.24 * load); set(e.gain.gain, level * (0.055 + 0.075 * load + 0.045 * b.rpm) * (1 - 0.85 * this.dead))
+    set(e.tone.frequency, b.car ? 240 + this.hz * (load ? 4.6 : 2.6) + 1500 * open : 260 + this.hz * (load ? 9 : 4.2)); set(e.grit.gain, (b.car ? 0.05 : 0.08) + 0.24 * load + 0.3 * open); set(e.gain.gain, level * (0.055 + 0.075 * load + 0.045 * b.rpm + 0.05 * open) * (b.car ? 0.85 : 1) * (1 - 0.85 * this.dead))
     const k = (v / TUNE.drive.top) ** 2; set(this.wind.gain, level * k * 0.3, 0.1); set(this.windTone.frequency, 380 + 900 * k, 0.1)
     set(this.squeal.gain, level * (!b.airborne && paved && Math.abs(b.vs) > 2.6 ? clamp(Math.abs(b.vs) * 0.05, 0, 0.32) : 0), 0.03); set(this.rumble.gain, level * (!b.airborne && !paved ? clamp(v * 0.05, 0, 0.5) : 0), 0.05)
   }
@@ -115,6 +126,25 @@ export class Sound {
   pocket() { this.burst(700, 0.6, 0.3, 0.3); this.burst(1500, 0.8, 0.18, 0.16, 'bandpass', this.out, 0.2); for (let k = 0; k < 7; k++) this.ping(3100 + 2600 * Math.random(), 0.16, 0.07, 'sine', undefined, this.out, 0.5 + k * 0.05 + 0.03 * Math.random()) }
   /** The key goes in and turns, the bolt does not move. */
   lock() { for (const [t, f] of [[0, 2600], [0.1, 2100], [0.55, 1300]]) { this.burst(f, 3, 0.04, 0.5, 'bandpass', this.out, t); this.ping(f * 0.4, 0.06, 0.14, 'triangle', undefined, this.out, t) } for (const t of [1.0, 1.28]) { this.burst(240, 0.7, 0.28, 0.6, 'lowpass', this.out, t); for (const f of [97, 163, 241]) this.ping(f, 0.4, 0.12, 'triangle', undefined, this.out, t) } }
+  /** A boot, a bolt that gives way, two doors against two walls. */
+  kick() { this.ping(120, 0.3, 1, 'sine', 30); this.burst(240, 0.7, 0.4, 1, 'lowpass'); this.burst(2600, 0.8, 0.09, 0.5); this.metal(140, 0.3, 1.2); for (const t of [0.17, 0.21, 0.4]) { this.burst(380, 0.8, 0.3, 0.5, 'lowpass', this.out, t); for (const f of [88, 151, 233, 402]) this.ping(f, 0.6, 0.1, 'triangle', undefined, this.out, t) } for (let k = 0; k < 4; k++) this.ping(2400 + 1500 * Math.random(), 0.1, 0.07, 'sine', undefined, this.out, 0.5 + k * 0.09) }
+  paper() { for (const [t, f, g] of [[0, 4200, 0.2], [0.09, 5600, 0.14], [0.2, 3600, 0.2], [0.34, 5000, 0.1]]) this.burst(f, 0.7, 0.11, g, 'bandpass', this.out, t) }
+  buzz() { for (const t of [0, 0.5]) { this.ping(98, t ? 0.7 : 0.38, 0.3, 'square', undefined, this.out, t); this.ping(147, t ? 0.7 : 0.38, 0.16, 'sawtooth', undefined, this.out, t) } }
+  /** Electric motor and a chain that wants oil. */
+  motor(time: number) { this.ping(62, time, 0.2, 'sawtooth', 74); this.burst(300, 1, time, 0.3); for (let t = 0.1; t < time; t += 0.13) { this.burst(1900, 3, 0.04, 0.16, 'bandpass', this.out, t); this.ping(540 + 60 * Math.random(), 0.05, 0.05, 'square', undefined, this.out, t) } }
+  clank() { this.burst(300, 0.7, 0.3, 0.7, 'lowpass'); this.metal(150, 0.3, 1) }
+  siren(near: number, time: number) { if (near < 0.05) return; for (let t = 0; t < time; t += 0.62) { this.ping(520, 0.31, 0.2 * near, 'square', 760, this.out, t); this.ping(760, 0.31, 0.2 * near, 'square', 520, this.out, t + 0.31) } }
+  /** Into the car or back on the bike: a door and a starter, or a kick. */
+  swap(car: boolean) { if (car) { this.burst(260, 0.8, 0.16, 0.8, 'lowpass'); this.ping(86, 0.16, 0.6, 'sine', 46); this.ping(90, 0.5, 0.3, 'sawtooth', 260, this.out, 0.12); this.burst(2100, 0.9, 0.22, 0.26, 'bandpass', this.out, 0.5) } else { this.burst(900, 2, 0.07, 0.5); this.blip(0.36) } }
+  /** Flames from the exhaust. */
+  pop() { for (const t of [0, 0.07, 0.11]) { this.burst(700, 0.6, 0.07, 0.8, 'lowpass', this.out, t); this.ping(150, 0.07, 0.4, 'square', 60, this.out, t) } this.burst(5200, 0.8, 0.2, 0.12, 'highpass') }
+  /** A man in a tin horn: click, a few angry syllables, click. */
+  radio(near: number, length = 20) {
+    const c = this.c; if (!c || near < 0.04) return
+    const n = clamp(Math.round(length / 6), 2, 8), t0 = c.currentTime + 0.05, f = c.createBiquadFilter(), g = c.createGain(), crush = c.createWaveShaper(), curve = new Float32Array(65); for (let k = 0; k < 65; k++) curve[k] = Math.tanh((k / 32 - 1) * 6); crush.curve = curve; f.type = 'bandpass'; f.frequency.value = 1350; f.Q.value = 1.4; g.gain.value = 0.2 * near; crush.connect(f).connect(g); g.connect(this.out); g.connect(this.echoIn)
+    for (const t of [0, n * 0.15 + 0.1]) this.burst(2500, 1.5, 0.04, 0.4 * near, 'bandpass', this.out, t)
+    for (let k = 0; k < n; k++) { const o = c.createOscillator(), e = c.createGain(), t = t0 + k * 0.15, p = 105 + 40 * Math.random(); o.type = 'sawtooth'; o.frequency.setValueAtTime(p, t); o.frequency.linearRampToValueAtTime(p * (0.85 + 0.4 * Math.random()), t + 0.12); e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(0.7, t + 0.02); e.gain.linearRampToValueAtTime(0.0001, t + 0.13); for (const [a, q] of [[380 + 420 * Math.random(), 6], [1100 + 900 * Math.random(), 8]]) { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = a; b.Q.value = q; o.connect(b).connect(e) } e.connect(crush); o.start(t); o.stop(t + 0.15) }
+  }
   private spoke = 0
   /** Somebody nearby is not happy. */
   voice(near: number) {

@@ -21,3 +21,7 @@ test('a slide on the road leaves a skid mark, riding does not', () => {
   b.sliding = true; b.vs = 4; for (let k = 0; k < 60; k++) { b.y += 0.12; j.update(b, w, 0.01) } expect(j.skid.length).toBeGreaterThan(10)
 })
 test('engine pitch stays in range, rises within a gear and drops on a shift', () => { expect(hz(11.9, 2, 0.98)).toBeGreaterThan(hz(8, 2, 0.2)); expect(hz(12.1, 3, 0.02)).toBeLessThan(hz(11.9, 2, 0.98)); for (const r of [0, 0.5, 1]) { expect(hz(5, 1, r)).toBeGreaterThanOrEqual(55); expect(hz(5, 1, r)).toBeLessThanOrEqual(210) } })
+test('the car leaves two marks as far apart as its wheels, the bike only one', () => {
+  const slide = (car: boolean) => { const q = new Juice(), c = spawn(w, 0, 0, 0, car); c.vf = 12; c.vs = 4; c.sliding = true; for (let k = 0; k < 60; k++) { c.y += 0.12; q.update(c, w, 0.01) } return q.skids }
+  const [l, r] = slide(true); expect(l.length).toBeGreaterThan(10); expect(r.length).toBe(l.length); expect(r.data[6] - l.data[6]).toBeCloseTo(1.44, 2); expect(slide(false)[1].length).toBe(0)
+})

@@ -7,7 +7,7 @@ export interface Area { x0: number; y0: number; x1: number; y1: number }
 const CORE: Area = { x0: -500, y0: -410, x1: 700, y1: 550 }, SHEET: Area = { x0: -1100, y0: -880, x1: 1300, y1: 1020 }, PX = 1.6
 const SMALL = 190, ACROSS = 220, INK = '#101114', PAPER = '#f4efe2'
 const C = { ground: '#4b4d3c', wood: '#33462e', paved: '#77736a', edge: '#23241f', road: '#e2d8bd', path: '#a39a82', house: '#8f8b84', roof: '#2a2a2b' }
-const BADGE: Record<string, string> = { bottle: '#b8f01e', bell: '#ffb32c', gate: '#e0432b', echo: '#5cc8f2', bus: '#f39ac0', school: '#62d9a8', garage: '#b9a7ff', sun: '#ffe14d', swing: '#ff8f6b' }
+const BADGE: Record<string, string> = { bottle: '#b8f01e', bell: '#ffb32c', gate: '#e0432b', echo: '#5cc8f2', bus: '#f39ac0', school: '#62d9a8', garage: '#b9a7ff', sun: '#ffe14d', swing: '#ff8f6b', fort: '#c9d2d6' }
 
 /** Metres to canvas pixels; the direction `heading` points up. */
 export function project(x: number, y: number, v: View): [number, number] {
@@ -47,7 +47,7 @@ function drawSheet(d: MapData) {
 }
 
 /** The next step of the story is pink, so that it stands out from the rest. */
-const tint = (id: string) => id === 'story:again' ? '#ff8a3c' : id.startsWith('story:') ? '#ff4fa0' : BADGE[id] ?? PAPER
+const tint = (id: string) => id === 'story:again' ? '#ff8a3c' : id === 'story:reread' ? PAPER : id.startsWith('story:') ? '#ff4fa0' : BADGE[id] ?? PAPER
 /** A round badge with a small drawing, radius 11 at `k` = 1. */
 function badge(g: CanvasRenderingContext2D, id: string, x: number, y: number, k: number) {
   g.save(); g.translate(x, y); g.scale(k, k); g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fillStyle = tint(id); g.fill()
@@ -59,6 +59,8 @@ function badge(g: CanvasRenderingContext2D, id: string, x: number, y: number, k:
   else if (id === 'school') { g.moveTo(0, -3.4); g.lineTo(0, 5); g.moveTo(0, -3.4); g.quadraticCurveTo(-3, -5.4, -6, -4); g.lineTo(-6, 4.2); g.quadraticCurveTo(-3, 3, 0, 5); g.quadraticCurveTo(3, 3, 6, 4.2); g.lineTo(6, -4); g.quadraticCurveTo(3, -5.4, 0, -3.4); g.stroke() }
   else if (id === 'garage') { g.moveTo(-6, 5); g.lineTo(-6, -2.5); g.lineTo(0, -6); g.lineTo(6, -2.5); g.lineTo(6, 5); for (const i of [-0.8, 2, 4.8]) { g.moveTo(-3, i); g.lineTo(3, i) } g.stroke() }
   else if (id === 'story:again') { g.moveTo(0, -6.5); g.bezierCurveTo(1, -3, 5, -1.5, 4.4, 2.4); g.bezierCurveTo(4, 5.4, -4, 5.4, -4.4, 2.4); g.bezierCurveTo(-4.6, 0, -2.6, -0.6, -2.2, -2.6); g.bezierCurveTo(-1, -2, -0.4, -4, 0, -6.5); g.fill() }
+  else if (id === 'story:reread') { g.rect(-6, -4.2, 12, 8.4); g.moveTo(-6, -4.2); g.lineTo(0, 1); g.lineTo(6, -4.2); g.stroke() }
+  else if (id === 'fort') { g.moveTo(-6, 5); g.lineTo(-6, -4.5); g.lineTo(6, -4.5); g.lineTo(6, 5); g.closePath(); g.stroke(); g.beginPath(); g.ellipse(0, 0.3, 4, 2.6, 0, 0, 7); g.fill(); g.beginPath(); g.fillStyle = BADGE.fort; g.arc(0, 0.3, 1.2, 0, 7); g.fill() }
   else if (id.startsWith('story:')) { for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 3 : 7; g.lineTo(Math.cos(a) * r, Math.sin(a) * r) } g.closePath(); g.fill() }
   else if (id === 'swing') { g.moveTo(-6, 5.5); g.lineTo(-4, -5); g.lineTo(4, -5); g.lineTo(6, 5.5); g.moveTo(-1.8, -5); g.lineTo(-1.8, 2); g.moveTo(1.8, -5); g.lineTo(1.8, 2); g.moveTo(-2.6, 2.4); g.lineTo(2.6, 2.4); g.stroke() }
   else if (id === 'sun') { g.arc(0, 0, 3.2, 0, 7); g.fill(); g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); g.lineTo(Math.cos(a) * 7, Math.sin(a) * 7) } g.stroke() }
@@ -81,6 +83,8 @@ export class Redraw {
 
 export class Minimap {
   open = false
+  /** something else is on the screen: M does nothing */
+  locked = false
   /** what the player is after, written on the open map */
   goal: string | null = null
   private el = document.getElementById('map') as HTMLButtonElement; private canvas = this.el.querySelector('canvas')!; private g = pen(this.canvas)
@@ -92,12 +96,12 @@ export class Minimap {
     addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.el.hidden) return; if (e.code === 'KeyM' || (e.code === 'Escape' && this.open)) this.toggle() })
   }
   show() { this.el.hidden = false }
-  toggle() { this.open = !this.open; this.el.classList.toggle('full', this.open); this.el.setAttribute('aria-expanded', String(this.open)); this.el.setAttribute('aria-label', this.open ? 'Close the map' : 'Open the map') }
+  toggle() { if (this.locked && !this.open) return; this.open = !this.open; this.el.classList.toggle('full', this.open); this.el.setAttribute('aria-expanded', String(this.open)); this.el.setAttribute('aria-label', this.open ? 'Close the map' : 'Open the map') }
 
   /** `now` in seconds. */
   update(b: Bike, now: number) {
     const dpr = Math.min(devicePixelRatio, 2), w = this.open ? innerWidth : SMALL, h = this.open ? innerHeight : SMALL, c = this.canvas, g = this.g
-    if (!this.redraw.due(b, now, `${w} ${h} ${dpr} ${this.goal} ${this.points.length}`)) return
+    if (!this.redraw.due(b, now, `${w} ${h} ${dpr} ${this.goal} ${this.points.map(p => p.id)}`)) return
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr) }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = C.ground; g.fillRect(0, 0, w, h); this.open ? this.drawFull(g, b, w, h) : this.drawSmall(g, b)
   }

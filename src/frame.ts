@@ -21,6 +21,12 @@ export interface Plan {
   /** x, y, half axes, direction */
   sand: [number, number, number, number, number][]; paths: { p: XY[]; w: number }[]; shrubs: { p: XY[]; n: number }
 }
+/** The yard of the man with the cameras. `u` runs across the house to the east, `v` along it to the north, from its middle; `a`: direction of `u` in degrees from east. */
+export interface FortPlan { x: number; y: number; z: number; a: number; half: XY; fence: [number, number, number, number]; gate: XY; car: XY }
+/** The door of garage 14 in the face of the wall, as seen from outside: `left` to `right` from the point x, y, heights above the datum. */
+export interface GarageDoor { x: number; y: number; heading: number; left: number; right: number; gap: number; bottom: number; top: number; wall: number }
+/** `from`: where the furrow starts; `hide`: the pine somebody stands behind, x, y and radius of the trunk */
+export interface UfoPlan { field: { x: number; y: number; heading: number; from: [number, number] }; wood: { x: number; y: number; heading: number; hide: [number, number, number] }; cut: number[][]; soil: number[][]; trail: { w: number; p: number[][] }[] }
 export interface Manifest {
   version: number
   credits: string[]
@@ -31,7 +37,9 @@ export interface Manifest {
   dark: { x: number; y: number; heading: number }
   camp: Place
   playground: Plan
-  story: { spots: Record<string, Spot>; tags: Tag[]; door: Tag }
+  fort: FortPlan
+  ufo: UfoPlan
+  story: { spots: Record<string, Spot>; tags: Tag[]; garage: GarageDoor }
   meshes: Record<string, { vertices: number; cut: number; chunks: Chunk[] }>
   trees: { near: number; far: number }
   files: Record<string, number>

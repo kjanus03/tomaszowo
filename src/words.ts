@@ -1,4 +1,6 @@
 /** What people shout. English learned from television, spoken with full confidence. */
+/** what Domel says at the wrecks, and when somebody small has run off */
+export const WRECKS = { field: 'That is not a weather balloon.', wood: 'This has been here longer than the trees.', gone: 'I am never drinking again.' }
 export const COMPLAINTS = [
   'Hey! This is not Los Angeles!',
   'I will call your mother!',

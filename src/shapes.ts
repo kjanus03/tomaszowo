@@ -84,6 +84,8 @@ export class Builder {
   }
   /** Picture from the sign sheet on a quad: bottom left, bottom right, top right, top left; `part` trims it from the bottom and top. */
   decal(p: number[][], [x, y]: readonly [number, number], part: [number, number] = [0, 1]) { const v = (k: number) => 1 - (y + 1 - k) / 4; return this.quad(p, [255, 255, 255], [4, 0, 0, 0], [[x / 4, v(part[0])], [(x + 1) / 4, v(part[0])], [(x + 1) / 4, v(part[1])], [x / 4, v(part[1])]]) }
+  /** Adds a finished part, turned by `a` about the vertical and moved. */
+  put(b: Builder, x = 0, y = 0, z = 0, a = 0) { const n = this.v.length, c = Math.cos(a), s = Math.sin(a); for (const v of b.v) this.v.push([x + v[0] * c - v[1] * s, y + v[0] * s + v[1] * c, z + v[2], v[3] * c - v[4] * s, v[3] * s + v[4] * c, ...v.slice(5)]); for (const i of b.i) this.i.push(i + n); return this }
   /** Any three.js geometry, e.g. an extruded outline. */
   add(g: THREE.BufferGeometry, col: number[], info: number[]) {
     const p = g.getAttribute('position'), m = g.getAttribute('normal'), n = this.v.length, c = col.map(q => q / 255)

@@ -1,7 +1,7 @@
 /** Turns hits into freezes, shakes, particles and skid marks. Holds no drawing code. */
 import type { Bike, Hit } from './bike'
 import { clamp, lerp } from './frame'
-import { TUNE } from './tune'
+import { TUNE, tune } from './tune'
 import type { World } from './world'
 
 export interface Feel { stop: number; trauma: number; volume: number }
@@ -12,7 +12,7 @@ export function feel(h: Hit, o: { reduced?: boolean } = {}): Feel {
   return { stop: o.reduced ? 0 : at(f.stop), trauma: o.reduced ? 0 : at(f.trauma), volume: at(f.volume) }
 }
 
-export const SPARK = 0, DUST = 1, SMOKE = 2, GLASS = 3, SOOT = 4, EMBER = 5
+export const SPARK = 0, DUST = 1, SMOKE = 2, GLASS = 3, SOOT = 4, EMBER = 5, GLOW = 6
 export class Particles {
   static readonly MAX = 400
   alive = 0
@@ -55,7 +55,9 @@ export class Skid {
 }
 
 export class Juice {
-  readonly particles = new Particles(); readonly skid = new Skid()
+  readonly particles = new Particles()
+  /** left and right wheel of the car; the bike uses only the first */
+  readonly skids = [new Skid(), new Skid()]; readonly skid = this.skids[0]
   /** 1 right after a hit, fading: for the picture */
   flash = 0
   private stop = 0; private slow = 0; private puff = 0
@@ -96,14 +98,14 @@ export class Juice {
   private ash = 0
 
   private trail(b: Bike, w: World, t: number) {
-    const s = Math.sin(b.heading), c = Math.cos(b.heading), x = b.x + s * 0.7, y = b.y - c * 0.7, v = Math.hypot(b.vf, b.vs), paved = w.paved(x, y)
+    const { rear, track } = tune(b).body, s = Math.sin(b.heading), c = Math.cos(b.heading), x = b.x + s * rear, y = b.y - c * rear, v = Math.hypot(b.vf, b.vs), paved = w.paved(x, y)
     const slipping = !b.airborne && (Math.abs(b.vs) > 2.6 || (b.sliding && v > 3) || b.accel < -14 && v > 3 || b.thrown > 0 && v > 1)
-    if (slipping && paved) this.skid.mark(x, y, w.floor(x, y) + 0.012, c * 0.07, s * 0.07, clamp(0.35 + Math.abs(b.vs) * 0.09, 0, 0.8)); else this.skid.lift()
-    this.puff += t * (b.airborne ? 0 : slipping && paved ? 34 : !paved && v > 4 ? v * 2.2 : 0)
+    this.skids.forEach((m, k) => { const o = (k * 2 - 1) * track, p = x + c * o, q = y + s * o, wide = track ? 0.09 : 0.07; if (slipping && (track || !k) && w.paved(p, q)) m.mark(p, q, w.floor(p, q) + 0.012, c * wide, s * wide, clamp(0.35 + Math.abs(b.vs) * 0.09, 0, 0.8)); else m.lift() })
+    this.puff += t * (b.airborne ? 0 : slipping && paved ? (track ? 52 : 34) : !paved && v > 4 ? v * 2.2 : 0)
     for (; this.puff > 1; this.puff--) {
-      const side = (Math.random() - 0.5) * 1.4, up = Math.random()
-      if (paved) this.particles.add(SMOKE, x, y, b.z + 0.1, s * 0.8 + c * side, -c * 0.8 + s * side, 0.5 + 0.5 * up, 0.8 + 0.5 * up, 0.4)
-      else this.particles.add(DUST, x, y, b.z + 0.1, s * v * 0.2 + c * side, -c * v * 0.2 + s * side, 1 + 1.4 * up, 0.6 + 0.4 * up, 0.35)
+      const side = (Math.random() - 0.5) * 1.4, up = Math.random(), o = Math.random() < 0.5 ? -track : track, p = x + c * o, q = y + s * o
+      if (paved) this.particles.add(SMOKE, p, q, b.z + 0.1, s * 0.8 + c * side, -c * 0.8 + s * side, 0.5 + 0.5 * up, 0.8 + 0.5 * up, 0.4)
+      else this.particles.add(DUST, p, q, b.z + 0.1, s * v * 0.2 + c * side, -c * v * 0.2 + s * side, 1 + 1.4 * up, 0.6 + 0.4 * up, 0.35)
     }
   }
 }

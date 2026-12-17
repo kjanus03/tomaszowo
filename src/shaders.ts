@@ -1,10 +1,10 @@
 /** GLSL ES 3.00 port of viewer/shaders.py. World frame: x east, y north, z up, metres. */
 export const LIB = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
-uniform vec3 sunDir, sunCol, ambCol, horCol, camPos; uniform float night, time; uniform sampler2D lightmap, noiseTex; uniform sampler2DShadow shadowTex; uniform mat4 shMat; uniform float fogD; uniform vec3 headPos, headDir; uniform vec4 hell, fire;
+uniform vec3 sunDir, sunCol, ambCol, horCol, camPos; uniform float night, time; uniform sampler2D lightmap, noiseTex; uniform sampler2DShadow shadowTex; uniform mat4 shMat; uniform float fogD; uniform vec3 headPos, headDir; uniform vec4 hell, fire, alien;
 const vec2 CS=vec2(1200.,960.), C0=vec2(-500.,-410.);
 vec2 coreUV(vec2 p){return (p-C0)/CS;}
 vec3 street(vec2 p){vec2 u=coreUV(p); if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec3(0.); vec3 c=texture(lightmap,u).rgb; vec2 q=p-headPos.xy; float a=dot(q,headDir.xy),s=abs(q.x*headDir.y-q.y*headDir.x); float h=smoothstep(.2,3.,a)*exp(-a*.045)*smoothstep(1.,.35,s/(.6+a*.42));
- return (c*c*1.55+vec3(1.,.95,.82)*h*.55)*smoothstep(.02,.35,night)+vec3(1.,.05,.015)*hell.w*exp(-dot(p-hell.xy,p-hell.xy)*.045)*mix(.75,.5,night);}
+ return (c*c*1.55+vec3(1.,.95,.82)*h*.55)*smoothstep(.02,.35,night)+vec3(1.,.05,.015)*hell.w*exp(-dot(p-hell.xy,p-hell.xy)*.045)*mix(.75,.5,night)+vec3(.10,1.,.36)*alien.w*exp(-dot(p-alien.xy,p-alien.xy)*.016)*mix(.2,.75,night);}
 vec3 fireAt(vec2 p){float d=length(p-fire.xy); return vec3(1.,.46,.15)*fire.w*mix(.2,.95,night)/(1.+.07*d*d)*smoothstep(26.,12.,d);}
 vec3 lamps(vec2 p){return street(p)+fireAt(p);}
 float shadow(vec3 p,vec3 n){vec4 s=shMat*vec4(p+n*.12,1.); vec3 q=s.xyz/s.w*.5+.5; vec2 e=abs(q.xy-.5)*2.; if(max(e.x,e.y)>.98||q.z>1.)return 1.;

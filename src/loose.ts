@@ -2,7 +2,7 @@
 import { type Bike, DT, type Hit, setVelocity, velocity } from './bike'
 import { clamp, lerp, type LooseItem } from './frame'
 import { rng } from './textures'
-import { TUNE } from './tune'
+import { TUNE, tune } from './tune'
 import type { World } from './world'
 
 const T = TUNE.loose, HALF = Math.PI / 2
@@ -36,17 +36,17 @@ export class Loose {
   }
 
   collide(b: Bike): Hit[] {
-    const hits: Hit[] = [], [vx, vy] = velocity(b), s = Math.sin(b.heading), c = Math.cos(b.heading)
+    const hits: Hit[] = [], [vx, vy] = velocity(b), s = Math.sin(b.heading), c = Math.cos(b.heading), { reach, half } = tune(b).body, mass = tune(b).loose.bikeMass, near = reach[1] + 1.4
     for (const i of this.items) {
-      const dx = i.x - b.x, dy = i.y - b.y; if (Math.abs(dx) > 2.2 || Math.abs(dy) > 2.2 || i.again > 0 || Math.abs(i.z - b.z) > 1.2) continue
-      const along = clamp(-s * dx + c * dy, -0.7, 0.8), ox = dx + s * along, oy = dy - c * along, d = Math.hypot(ox, oy)
-      if (d > 0.45 + i.radius) continue
+      const dx = i.x - b.x, dy = i.y - b.y; if (Math.abs(dx) > near || Math.abs(dy) > near || i.again > 0 || Math.abs(i.z - b.z) > 1.2) continue
+      const along = clamp(-s * dx + c * dy, reach[0], reach[1]), ox = dx + s * along, oy = dy - c * along, d = Math.hypot(ox, oy)
+      if (d > half + i.radius) continue
       const v = Math.hypot(vx, vy), gx = d > 1e-3 ? ox / d : -s, gy = d > 1e-3 ? oy / d : c
       let nx = gx * 0.35 + (v > 0.1 ? vx / v : -s) * 0.65, ny = gy * 0.35 + (v > 0.1 ? vy / v : c) * 0.65; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l
       const into = (vx - i.vx) * nx + (vy - i.vy) * ny; if (into < 0.2 || gx * vx + gy * vy <= 0) continue
-      const j = (1 + T.bounce * Math.min(1, into / T.upFrom)) * into / (1 / T.bikeMass + 1 / i.mass), t = clamp(into / 20, 0, 1)
+      const j = (1 + T.bounce * Math.min(1, into / T.upFrom)) * into / (1 / mass + 1 / i.mass), t = clamp(into / 20, 0, 1)
       this.push(i, nx * j / i.mass, ny * j / i.mass, into > T.upFrom ? lerp(T.up[0], T.up[1], t) : 0)
-      setVelocity(b, vx - nx * j / T.bikeMass, vy - ny * j / T.bikeMass); b.leanRate += (gx * c + gy * s) * t * i.mass * 0.12
+      setVelocity(b, vx - nx * j / mass, vy - ny * j / mass); b.leanRate += (gx * c + gy * s) * t * i.mass * 0.12
       hits.push({ kind: 'loose', force: into * (0.55 + 0.45 * Math.min(1, i.mass / 40)), x: i.x, y: i.y, nx: -nx, ny: -ny, mass: i.mass })
     }
     return hits
