@@ -72,6 +72,7 @@ void main(){vec3 n=normalize(wn); vec3 v=normalize(wp-camPos); float m=inf.x; if
  else if(m<4.5){vec4 t=texture(signs,uv,-1.5); if(t.a<.4)discard; c=t.rgb; em=c*night*.03; gl=.15;}
  else if(m<5.5){vec2 p=wp.xy; float an=inf.z; p=mat2(cos(an),-sin(an),sin(an),cos(an))*p; vec2 b=p*(inf.y>.5?vec2(2.,2.):vec2(5.,10.)); b.x+=.5*mod(floor(b.y),2.); vec2 f=fract(b); float w=max(fwidth(b.x),fwidth(b.y)); float j=smoothstep(0.,.07+w,min(min(f.x,f.y),min(1.-f.x,1.-f.y))); c*=(.82+.22*(h1(floor(b))-.5)*(1.-min(w,1.))+.16*n1.g+.1*(n2.r-.5))*mix(1.,mix(.62,1.,j),1.-smoothstep(.3,1.,w));}
  else if(m<6.5)c*=(.84+.2*texture(noiseTex,uv*.6).r)*mix(.8,1.,smoothstep(0.,.5,uv.y));
+ else if(m>10.5){vec3 an=abs(n); vec2 p=an.z>max(an.x,an.y)?wp.xy:vec2(an.x>an.y?wp.y:wp.x,wp.z); p*=inf.y; vec2 w=fwidth(p); float k=(step(.5,fract(p.x*.5))*2.-1.)*(step(.5,fract(p.y*.5))*2.-1.); k*=1.-smoothstep(.35,.9,max(w.x,w.y)); c=mix(vec3(.012),vec3(.78),k*.5+.5); gl=.12;}
  else if(m>9.5){em=c*inf.y; gl=.5;}
  else if(m>8.5){float k=sin(uv.x*20.)*.5+.5; float far=smoothstep(.15,.6,fwidth(uv.x)*20.); c*=mix(.78+.28*k,.92,far)*(.9+.2*n1.g); gl=.25;}
  else if(m>7.5){float on=step(inf.y,.34)*night; em=on*mix(vec3(1.,.66,.34),c*3.,inf.z)*.45; gl=mix(1.4,.6,inf.z);}

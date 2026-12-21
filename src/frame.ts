@@ -30,6 +30,7 @@ export interface GarageDoor { x: number; y: number; heading: number; left: numbe
 export interface UfoPlan { field: { x: number; y: number; heading: number; from: [number, number] }; wood: { x: number; y: number; heading: number; hide: [number, number, number] }; cut: number[][]; soil: number[][]; trail: { w: number; p: number[][] }[] }
 import type { CiuchexPlan } from './ciuchex'
 import type { EstatePlan } from './tomaszowo2'
+import type { HangarPlan } from './hangar'
 export interface Manifest {
   version: number
   credits: string[]
@@ -44,6 +45,7 @@ export interface Manifest {
   ufo: UfoPlan
   ciuchex: CiuchexPlan
   tomaszowo2: EstatePlan
+  hangar: HangarPlan
   story: { spots: Record<string, Spot>; tags: Tag[]; garage: GarageDoor }
   meshes: Record<string, { vertices: number; cut: number; chunks: Chunk[] }>
   trees: { near: number; far: number }

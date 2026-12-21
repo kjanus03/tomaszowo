@@ -80,3 +80,20 @@ body { background: linear-gradient(#2b1746, #8d2a5c 38%, #ee6a3a 68%, #ffc45a); 
 #hearts { color: #ff4fa0; font-size: 26px; letter-spacing: .08em; } #hearts.hit { animation: hurt .35s; }
 #rounds { display: flex; gap: 4px; } #rounds i { width: 7px; height: 20px; border-radius: 3px 3px 1px 1px; background: #f2c22b; } #rounds i.spent { background: #fff3; } #rounds.loading i { animation: blink .5s infinite alternate; }
 @keyframes hurt { 30% { transform: scale(1.5); color: #fff; } } @keyframes blink { to { opacity: .3; } }
+
+#choice { position: fixed; left: 50%; bottom: 9vh; z-index: 3; transform: translateX(-50%); width: min(560px, 92vw); padding: 18px 20px 20px; background: var(--ink); color: var(--paper); box-shadow: 0 18px 50px #000a; animation: drop .28s var(--pop); }
+#choice h2 { margin: 0 0 12px; font: 400 30px/1 'Anton', Impact, sans-serif; letter-spacing: .02em; color: var(--sun); }
+#choice div { display: grid; gap: 8px; }
+#choice button { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border: 0; background: #ffffff14; color: var(--paper); font: 600 22px/1.15 var(--text); text-align: left; cursor: pointer; }
+#choice button:hover, #choice button:focus-visible { background: var(--sun); color: var(--ink); outline: none; }
+#choice kbd, #over kbd { display: inline-grid; place-items: center; min-width: 1.5em; padding: .05em .3em; border: 2px solid currentColor; border-radius: 4px; font: 600 .8em/1.2 var(--text); }
+body.cinema::before, body.cinema::after { content: ''; position: fixed; left: 0; right: 0; height: 11vh; background: #000; z-index: 2; pointer-events: none; }
+body.cinema::before { top: 0; } body.cinema::after { bottom: 0; }
+body.cinema #hud, body.cinema #map { visibility: hidden; }
+#subtitle { position: fixed; left: 50%; bottom: 13vh; z-index: 3; transform: translateX(-50%); width: min(1100px, 92vw); margin: 0; text-align: center; color: #f4d81c; font: 600 clamp(20px, 2.6vw, 30px)/1.25 var(--text); text-shadow: 0 0 3px #000, 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+#over { position: fixed; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 10px; background: #000; color: var(--paper); text-align: center; animation: fadein 1.2s; }
+#over h2 { margin: 0; font: 400 clamp(60px, 12vw, 150px)/.95 'Anton', Impact, sans-serif; color: #c8191f; letter-spacing: .02em; }
+#over p { margin: 0 0 14px; font: 600 26px/1.2 var(--text); color: #f4d81c; }
+#over button { padding: .35em 1em .4em; border: 2px solid var(--paper); background: none; color: var(--paper); font: 600 22px/1.2 var(--text); cursor: pointer; }
+#over button:hover, #over button:focus-visible { background: var(--paper); color: #000; outline: none; }
+@keyframes fadein { from { opacity: 0; } }

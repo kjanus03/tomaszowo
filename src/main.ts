@@ -40,9 +40,13 @@ import { Couriers } from './ciuchex'
 import { ciuchexModel } from './ciuchexModel'
 import { Estate } from './tomaszowo2'
 import { estateModel } from './tomaszowo2Model'
+import { Warehouse, YARD } from './hangar'
+import { hangarModel } from './hangarModel'
+import { Ending } from './ending'
+import { Choice, Cinema, GameOver } from './cinema'
 import { campModel } from './campModel'
 import { Campfire } from './strum'
-import { BUZZER, EXTRAS, INTRO, STEPS, TAG_LINE, THE_END } from './quests'
+import { BUZZER, EXTRAS, INTRO, MONOLOGUE, STEPS, TAG_LINE, THE_END } from './quests'
 import { Playground } from './playground'
 import { playgroundModel } from './playgroundModel'
 import { Speech, Story, type Line } from './story'
@@ -90,6 +94,8 @@ async function start() {
   const courier = (k: number): Speaker => ({ ...couriers.people[k], look: { height: 1 } })
   const estate = new Estate(manifest.tomaszowo2, world), t2 = estateModel(estate, world, kit, village.depth, village.shared, kit.uniforms.signs); scene.add(t2.group); casters.add(t2.shadow)
   const szelma: Speaker = { ...estate.szelma, look: { height: 0.76 } }
+  const warehouse = new Warehouse(manifest.hangar, world), den = hangarModel(warehouse, world, kit, village.depth, village.shared, kit.uniforms.signs); scene.add(den.group); casters.add(den.shadow)
+  const pick = new Choice(), cinema = new Cinema(), gameOver = new GameOver(); let ending: Ending | null = null; const campLight = new THREE.Vector3()
   const gun = new Gun(), life = new Life(), bullets = tracerModel(); scene.add(bullets.mesh); let told = false, loading = false
   const horn = (() => { const [x, y] = fort.at(manifest.fort.gate[1] + 0.3, manifest.fort.fence[1] - 0.2); return { x, y, z: world.ground(x, y) + 0.9, look: { height: 1 } } })()
   const ramps = rampGeometry(manifest.ramps, world); scene.add(new THREE.Mesh(ramps, village.props)); casters.add(new THREE.Mesh(ramps, village.depth))
@@ -114,7 +120,7 @@ async function start() {
   /** Doors and gates as the story left them. */
   function doors() { if (story.passed('shootout')) couriers.lieDown(); else couriers.calm(); if (story.passed('kick')) garage.kick(true); else garage.shut(); if (story.passed('gate')) fort.open(true); else fort.shut(); dress() }
   tell(); doors(); landing.again(!!kept && story.told); landing.onAgain = () => { story.reset(); speech.clear(); tell(); doors() }
-  const game = { bike, model, world, loose, bottles, people, dark, camp, playground, fort, garage, car, note, story, jacket, ufos, couriers, estate, gun, life, juice, sound, ready: false, governor, village, camera, fps: 0, frozen: false, flying: false, look: null as null | number[] }; window.__game = game
+  const game = { bike, model, world, loose, bottles, people, dark, camp, playground, fort, garage, car, note, story, jacket, ufos, couriers, estate, warehouse, pick, get ending() { return ending }, gun, life, juice, sound, ready: false, governor, village, camera, fps: 0, frozen: false, flying: false, look: null as null | number[] }; window.__game = game
 
   let last = performance.now(), time = 0, quiet = 0
   function shade(t: number) {
@@ -180,6 +186,42 @@ async function start() {
     after()
   }
   let tip = false
+  /** The bad end begins: night falls at once, Domel stops in the yard, the black bars come down. */
+  function badEnd() {
+    story.finish('hangar'); story.back('choice'); tell(); ending = new Ending(MONOLOGUE); speech.clear(); input.forget()
+    hud.fade(() => {
+      const s = warehouse.stop; Object.assign(bike, spawn(world, s.x, s.y, s.heading, bike.car)); Object.assign(before, bike); chase.snap(bike); dress(); village.setNight(1, 0); cinema.on(true)
+      const f = village.shared.fire.value as THREE.Vector4, [x, y] = warehouse.at(...YARD.barrel); campLight.set(f.x, f.y, f.z); f.set(x, y, world.ground(x, y) + 1, f.w)
+      const c = yardAt(...CAMERAS.final.from), l = yardAt(...CAMERAS.final.to), d = l.sub(c).normalize(), m = den.moon
+      d.applyAxisAngle(new THREE.Vector3(0, 0, 1), -0.3); d.z += 0.22; d.normalize(); m.position.copy(c).addScaledVector(d, 230); m.lookAt(c); m.visible = true
+    })
+  }
+  /** A point of the yard, `h` metres above its ground. */
+  function yardAt(u: number, v: number, h: number) { const [x, y] = warehouse.at(u, v); return new THREE.Vector3(x, y, world.ground(x, y) + h) }
+  /** Where the camera stands and what it looks at in each shot of the cutscene: u, v and height on the yard. */
+  const CAMERAS = {
+    wide: { from: [1.5, -18.5, 6.2] as const, to: [8, -2.5, 1.7] as const, push: [3, -15, 4.2] as const, fov: 50 },
+    boss: { from: [7.6, -6.4, 1.5] as const, to: [9, -3, 1.78] as const, push: [8, -5.6, 1.55] as const, fov: 38 },
+    close: { from: [9.7, -4.9, 1.8] as const, to: [9, -3, 1.88] as const, push: [9.55, -4.55, 1.82] as const, fov: 30 },
+    lizard: { from: [9.9, -4.8, 1.55] as const, to: [10.9, -2.3, 1.62] as const, push: [10.2, -4.2, 1.58] as const, fov: 32 },
+    final: { from: [9.05, -5.9, 1.3] as const, to: [9.45, -3, 1.72] as const, push: [9.05, -5.5, 1.33] as const, fov: 44 },
+  }
+  function shot(e: Ending) { const k = CAMERAS[e.shot], p = e.progress * (2 - e.progress) * 0.5; const [a, b, c] = k.from, [d, e2, f] = k.push, [g, h, i] = k.to; return { pos: yardAt(a, b, c).lerp(yardAt(d, e2, f), p), look: yardAt(g, h, i), fov: k.fov } }
+  /** One frame of the cutscene: words, the fire in the barrel, the shot, the black. */
+  function film(dt: number) {
+    const e = ending!, r = e.step(dt), [x, y] = warehouse.at(...YARD.barrel), zb = world.ground(x, y) + 0.95
+    if (r.line) { cinema.say(r.line.text); sound.voice(0.8) }
+    if (Math.random() < dt * 22) juice.particles.add(EMBER, x + (Math.random() - 0.5) * 0.4, y + (Math.random() - 0.5) * 0.4, zb, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, 1 + Math.random(), 1 + Math.random(), 0.02)
+    if (Math.random() < dt * 6) juice.particles.add(SMOKE, x, y, zb + 0.3, 0.1, 0.1, 0.8, 2.5, 0.5)
+    if (Math.random() < dt * 14) juice.particles.add(GLOW, x + (Math.random() - 0.5) * 0.3, y + (Math.random() - 0.5) * 0.3, zb, 0, 0, 0.9 + Math.random() * 0.6, 0.45, 0.16)
+    if (r.bang) { const b = warehouse.boss; sound.bang(1); juice.flash = 1; chase.trauma = 1; cinema.say(null); juice.particles.burst(EMBER, 12, b.x, b.y, b.z + 1.5, 0, 0, 1, 2, 0.15, 0.05) }
+    if (r.over) gameOver.show(retry)
+  }
+  /** Back to plot 3 in the morning, with the choice still to make. */
+  function retry() {
+    ending = null; cinema.on(false); den.moon.visible = false; (village.shared.fire.value as THREE.Vector4).setX(campLight.x).setY(campLight.y).setZ(campLight.z); village.setNight(0, 0)
+    const v = manifest.story.spots.villa; Object.assign(bike, spawn(world, v.x, v.y - 4, 0, bike.car)); Object.assign(before, bike); chase.snap(bike); dress(); juice.flash = 0; tell(); hud.goal(story.goal ?? THE_END); input.forget(); canvas.focus({ preventScroll: true })
+  }
   /** F: one shot, helped a little toward whoever is in front. Nobody bleeds: they fall over and get up, or stay down. */
   function shoot() {
     if (!story.passed('couriers') || bike.thrown) return
@@ -231,7 +273,7 @@ async function start() {
     const parked = mode === 'landing'; if (parked) { input.forget(); if (time - cut > STAY) park((place + 1) % PLACES.length) }
     if (!parked && governor.update(dt)) { village.setQuality(LEVELS[governor.level]); fit() }
     if (note.open && [input.pressed('KeyE'), input.pressed('Escape')].some(Boolean)) { note.close(); input.forget() }
-    const still = map.open || note.open, halt = still || parked, c = halt ? { throttle: 0, steer: 0, slide: false } : input.controls()
+    const still = map.open || note.open || pick.open || gameOver.open, halt = still || parked || !!ending, c = halt ? { throttle: 0, steer: 0, slide: false } : input.controls()
     if (input.pressed('KeyN') && !note.open) toggleNight(1.5)
     if (input.pressed('KeyC') && !halt) change()
     if (input.pressed('KeyQ') && !halt && bottles.throwFrom(bike)) swing()
@@ -246,6 +288,8 @@ async function start() {
       const n = speech.next(time); if (n) line(n); if (!speech.busy(time)) { const w = tip ? null : fort.say(bike, time); if (w) speech.add([{ who: 'man', text: w }]); if (tip) { tip = false; say('Press C to change between the car and the bike.', 6) } }
       if (!speech.talking(time)) { const k = couriers.say(bike, time); if (k) { talk(k.text, courier(k.who)); chatter.hush(time) } }
       const van = couriers.vans[0]; if (story.step?.id === 'shootout' && !couriers.fighting && !speech.talking(time) && Math.hypot(van.x - bike.x, van.y - bike.y) < 45) { couriers.fight(); if (!told) { told = true; speech.add([{ who: 'domel', text: 'Good thing the car had a gun in the glovebox.' }]); window.setTimeout(() => say('Press F to shoot.', 6), 3000) } }
+      const z = story.step; if (z?.choice && !speech.busy(time) && !pick.open) pick.show(z.choice.map(o => o.text), k => { const l = story.choose(k); speech.clear(); if (l) speech.add(l, true); hud.goal(story.goal ?? THE_END); tell(); input.forget(); canvas.focus({ preventScroll: true }) })
+      const H = manifest.story.spots.hangar; if (z?.id === 'hangar' && Math.hypot(H.x - bike.x, H.y - bike.y) < H.radius) badEnd()
       if (story.step?.id === 'shootout' && couriers.won) { const l = story.finish('shootout')!; couriers.lieDown(); life.heal(); speech.clear(); speech.add(l, true); hud.goal(story.goal ?? THE_END); tell() } if (speech.busy(time)) chatter.hush(time)
     }
     const pace = juice.update(bike, world, still ? 0 : dt), t = still ? 0 : dt * pace
@@ -261,6 +305,7 @@ async function start() {
       if (fort.step(bike, DT).clank) { sound.clank(); chase.trauma = Math.min(1, chase.trauma + 0.15) }
       if (camp.step(bike, DT)) { const s = camp.seats[0]; sound.voice(camp.near); talk(CAMPFIRE[Math.floor(Math.random() * CAMPFIRE.length)], { ...s, look: { height: 0.72 } }); chatter.hush(time) }
     }
+    if (ending) film(dt)
     if (parked) { for (let n = clock.advance(dt); n > 0; n--) { people.step(bike, DT); playground.step(bike, DT); fort.step(bike, DT); couriers.step(bike, DT); estate.step(bike, DT) } }
     loose.items.forEach((i, k) => { if (!i.resting || moving.has(k)) { drawn.place(i, k); if (i.resting) moving.delete(k); else moving.add(k) } })
     for (const q of people.shouts.splice(0)) { const d = Math.hypot(q.x - bike.x, q.y - bike.y); sound.voice(clamp(1 - d / 45, 0, 1)); if (d < 25 && time > quiet) { quiet = time + 5; talk(chatter.about('person', time) ?? COMPLAINTS[Math.floor(Math.random() * COMPLAINTS.length)], q) } }
@@ -269,7 +314,7 @@ async function start() {
     Object.assign(seen, bike); for (const k of blend) seen[k] = lerp(before[k], bike[k], clock.alpha)
     const fx = -Math.sin(seen.heading), fy = Math.cos(seen.heading), slope = Math.atan2(world.floor(seen.x + fx * 0.7, seen.y + fy * 0.7) - world.floor(seen.x - fx * 0.7, seen.y - fy * 0.7), 1.4)
     const bank = Math.atan2(world.floor(seen.x - fy * 0.7, seen.y + fx * 0.7) - world.floor(seen.x + fy * 0.7, seen.y - fx * 0.7), 1.4), eye = game.look ? { x: game.look[0], y: game.look[1] } : seen
-    if (bike.car) car.pose(seen, t, slope, bank, c.steer); else model.pose(seen, t, slope, c.steer); yard.draw(eye, time); garage.draw(eye, t, story.passed('letter')); model.tumble(t, world); glass.draw(bottles.list); toys.draw(eye); crowd.draw(seen, time, t); wrecks.draw(eye, time); yellow.draw(eye, time, t); t2.draw(eye, time); bullets.update(dt); shade(t); haunt(t); effects()
+    if (bike.car) car.pose(seen, t, slope, bank, c.steer); else model.pose(seen, t, slope, c.steer); yard.draw(eye, time); garage.draw(eye, t, story.passed('letter')); model.tumble(t, world); glass.draw(bottles.list); toys.draw(eye); crowd.draw(seen, time, t); wrecks.draw(eye, time); yellow.draw(eye, time, t); t2.draw(eye, time); den.draw(ending ? warehouse.stop : eye, time, dt, story.branch === 'money' || !!ending, !!ending?.aim); bullets.update(dt); shade(t); haunt(t); effects()
     { const dx = camp.at.x - seen.x, dy = camp.at.y - seen.y, d = Math.hypot(dx, dy) || 1; campfire.update(halt ? 0 : camp.near, (dx * Math.cos(seen.heading) + dy * Math.sin(seen.heading)) / d, dt); fireside.draw(eye, time, t, campfire.stroke)
       if (d < 70) for (spark += t * 7; spark > 1; spark--) juice.particles.add(EMBER, camp.at.x + (Math.random() - 0.5) * 0.4, camp.at.y + (Math.random() - 0.5) * 0.4, world.ground(camp.at.x, camp.at.y) + 0.5, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, 1 + Math.random(), 1 + Math.random() * 1.2, 0.018) }
     if (!parked) sound.update(bike, c.throttle, world.paved(bike.x, bike.y), dt, still ? 0 : 1)
@@ -277,11 +322,12 @@ async function start() {
     if (parked) { view = showroom(seen, reduced ? 0 : time - cut, PLACES[place], camera.aspect); style = 1; air = 0 }
     else if (air > 0) { air = Math.max(0, air - dt); const k = 1 - air / FLIGHT, e = 1 - (1 - k) ** 3; const from = showroom(seen, left, PLACES[place], camera.aspect); way ||= open(seen, from, view, solid); view = flight(seen, from, view, e, way, solid); style = 1 - k }
     game.flying = air > 0
-    if (game.look) { const [x, y, a, p = 0, h = 1.7] = game.look, az = a * Math.PI / 180, q = p * Math.PI / 180; camera.position.set(x, y, world.ground(x, y) + h); camera.up.set(0, 0, 1); camera.lookAt(x + Math.sin(az) * Math.cos(q), y + Math.cos(az) * Math.cos(q), camera.position.z + Math.sin(q)); camera.fov = 44.5 }
+    if (ending && !game.look) { const v = shot(ending); camera.position.copy(v.pos); camera.up.set(0, 0, 1); camera.lookAt(v.look); camera.fov = v.fov }
+    else if (game.look) { const [x, y, a, p = 0, h = 1.7] = game.look, az = a * Math.PI / 180, q = p * Math.PI / 180; camera.position.set(x, y, world.ground(x, y) + h); camera.up.set(0, 0, 1); camera.lookAt(x + Math.sin(az) * Math.cos(q), y + Math.cos(az) * Math.cos(q), camera.position.z + Math.sin(q)); camera.fov = 44.5 }
     else { camera.position.set(...view.pos); camera.up.set(0, 0, 1); camera.lookAt(...view.look); camera.rotateZ(view.roll); camera.fov = view.fov }
     camera.updateProjectionMatrix(); camera.updateMatrixWorld(); hud.place(speaker && !halt ? over(speaker) : null)
     village.shared.headPos.value.set(seen.x, seen.y, seen.z + 0.8); village.shared.headDir.value.set(fx, fy, 0)
-    village.update(camera, time, game.look ? { x: camera.position.x, y: camera.position.y, z: camera.position.z - 1.7 } : seen)
+    village.update(camera, time, game.look || ending ? { x: camera.position.x, y: camera.position.y, z: camera.position.z - 1.7 } : seen)
     const [vx, vy] = velocity(seen), v = Math.hypot(vx, vy), blur = reduced || !LEVELS[governor.level].blur || game.look ? 0 : smooth(0.46 * TUNE.drive.top, TUNE.drive.top, v)
     post.render(scene, camera, blur, reduced ? 0 : juice.flash, v > 1 ? [vx / v, vy / v] : [fx, fy], dark.aura, time, style); if (!parked) map.update(ufos.hum > 0.15 ? { ...seen, heading: seen.heading + ufos.hum * (1.3 * Math.sin(time * 2.1) + 0.9 * Math.sin(time * 5.3)) } : seen, time)
     hud.gun(story.passed('couriers') && mode === 'ride' ? { hearts: life.hearts, ammo: gun.ammo, mag: GUN.mag, loading: gun.loading } : null)

@@ -100,6 +100,32 @@ export const STEPS: Step[] = [
     id: 'villa', spot: 'villa', label: 'Plot 3', goal: 'Look at plot 3', prompt: 'Press E to read the site board', hint: 'Plot 3 is the building site by the road into Tomaszowo 2.', sound: 'paper', letter: BOARD,
     lines: [domel('School money. Courier cash. A villa with three pools.'), domel('And Kamil saw something he should not have.')],
   },
+  {
+    id: 'choice', spot: 'villa', label: 'Plot 3', goal: 'Choose what comes next', prompt: '', hint: 'Szelma and the money, or Kamil?', auto: true, lines: [],
+    choice: [
+      { text: 'Follow the money with Szelma', branch: 'money', lines: [domel('Fine, Szelma. Show me where the money goes.')] },
+      { text: 'Forget the villa, keep looking for Kamil', branch: 'kamil', lines: [domel('Pools and schools. Not my problem.'), domel('Where are you, Kamil?')] },
+    ],
+  },
+  {
+    id: 'follow', branch: 'money', spot: 'szelma', label: 'Szelma', goal: 'Go back to Szelma', prompt: 'Press E to ask Szelma about the money', hint: 'Szelma is in the hedge across the road from plot 3.',
+    lines: [
+      sz('You came back. Why? Curiosity? Or something worse?'), sz('Where do the parcels go at night? The villa? No. Why not?'), sz('The warehouse by the airfield. Who keeps palms by a runway?'),
+      sz('The vans go in full and come out empty. Who counts it?'), domel('I will go and look.'), sz('Will you? And will you come back? Who comes back?'),
+    ],
+  },
+  { id: 'hangar', branch: 'money', spot: 'hangar', label: 'Warehouse', goal: 'Look at the warehouse by the airfield', prompt: '', hint: 'The warehouse with the palms, north, by the airfield.', auto: true, lines: [] },
+]
+const boss = (text: string): Line => ({ who: 'boss', text }), lizard = (text: string): Line => ({ who: 'lizard', text })
+/** The bad end at the warehouse: the man with no name, in Polish, then one shot. Nobody can do anything about it. */
+export const MONOLOGUE: Line[] = [
+  boss('Dobry wieczór, Domel. Wychodzimy tutaj na przeciw...'), boss('...na przeciw ludziom. Na przeciw tobie. Z rewolwerem.'),
+  boss('Jeżeli chodzi o szkoły... jeżeli chodzi o dachy... jeżeli chodzi o ciebie...'), boss('Dach raz. Dach dwa. I mamy trzeci konkurs.'),
+  lizard('Konkurs składania dokumentów, szefie. Wszystkie złożone. Ssss.'), boss('Ja nie kradnę, Domel. Ja weryfikuję. Trzy razy.'),
+  boss('Szelma nigdy nie był nawet blisko zrozumienia skali przekrętu.'), boss('Szelma ma pytania. Ja mam trzy baseny odpowiedzi! Ha. Ha. Ha.'),
+  boss('A szkoła? To taka bardzo fajna szkoła związana ze środowiskiem lokalnym.'), boss('Lokalnym! Beton, Tomaszowo 2, kadencja, kadencja, kadencja.'),
+  lizard('Szefie... chłopak złożył dokumenty?'), boss('Nie złożył. I tutaj konkurs.'),
+  boss('Prawda jest taka, że gra od początku była na etapie weryfikacji.'),
 ]
 /** Places that still have something to say later: one answer at a time, going round. */
 export const EXTRAS: Extra[] = [{

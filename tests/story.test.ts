@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { BUZZER, CIUCHEX, EXTRAS, FORT_LINES, INTRO, LETTER, STEPS, TAG_LINE } from '../src/quests'
+import { BUZZER, CIUCHEX, EXTRAS, FORT_LINES, INTRO, LETTER, MONOLOGUE, STEPS, TAG_LINE } from '../src/quests'
 import { Speech, Story, type Line, type Step } from '../src/story'
 
 const spots = { a: { x: 0, y: 0, radius: 6 }, b: { x: 100, y: 0, radius: 5 } }, me = (text: string): Line => ({ who: 'domel', text })
@@ -39,7 +39,7 @@ test('lines are said one after another, longer ones stay longer', () => {
 })
 
 test('the real story: campfire, jacket, garage, kick, letter, gate, car, couriers, with a place in the world for each', () => {
-  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage', 'kick', 'letter', 'gate', 'car', 'couriers', 'shootout', 'waybill', 'szelma', 'villa']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
+  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage', 'kick', 'letter', 'gate', 'car', 'couriers', 'shootout', 'waybill', 'szelma', 'villa', 'choice', 'follow', 'hangar']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
   expect(STEPS[0].lines.some(l => l.text === 'He must be in Bukowina by now...' && l.who !== 'domel')).toBe(true); for (const l of STEPS.flatMap(s => s.lines)) if (typeof l.who === 'number') expect(l.who).toBeLessThan(7)
 })
 test('the letter says who it is afraid of, where the car is and what to tell the man', () => {
@@ -81,4 +81,34 @@ test('Szelma asks questions, and his questions still tell what is going on; the 
   for (const k of [/school/i, /Żagań/, /three|3/i, /etap weryfikacji/i, /cash|money/i, /van|courier/i, /power|vote|elect/i]) expect(all).toMatch(k)
   const v = STEPS.find(s => s.id === 'villa')!; expect(v.letter!.join(' ')).toMatch(/school/i)
   const every = JSON.stringify([STEPS, EXTRAS]); expect(every).not.toMatch(new RegExp(String.fromCharCode(107, 114, 117, 103), 'i'))   // the man behind it is never named
+})
+
+const forks: Step[] = [
+  steps[0],
+  { id: 'pick', spot: 'a', label: 'A', goal: 'Choose', prompt: '', hint: 'Choose.', lines: [], auto: true, choice: [{ text: 'Money', branch: 'money', lines: [me('Money.')] }, { text: 'Kamil', branch: 'kamil', lines: [me('Kamil.')] }] },
+  { ...steps[1], branch: 'money' },
+]
+test('a choice splits the story: one way goes on, the other ends for now, and a reload keeps the way taken', () => {
+  const s = new Story(forks, [], spots, []); s.use('story:one'); expect(s.step!.id).toBe('pick'); expect(s.points()[0]).toMatchObject({ id: 'story:pick', quiet: true }); expect(s.use('story:pick')).toBeNull()
+  expect(s.choose(0)).toEqual([me('Money.')]); expect(s.goal).toBe('Find B'); expect(s.choose(1)).toBeNull(); expect(new Story(forks, [], spots, [], s.saved).goal).toBe('Find B')
+  const k = new Story(forks, [], spots, []); k.use('story:one'); expect(k.choose(1)).toEqual([me('Kamil.')]); expect(k.step).toBeNull(); expect(k.branch).toBe('kamil'); const r = new Story(forks, [], spots, [], k.saved); expect(r.step).toBeNull(); expect(r.branch).toBe('kamil')
+})
+test('after the bad end the story goes back to the choice', () => {
+  const s = new Story(forks, [], spots, []); s.use('story:one'); s.choose(0); s.use('story:two'); s.back('pick'); expect(s.step!.id).toBe('pick'); expect(s.branch).toBeNull(); expect(new Story(forks, [], spots, [], s.saved).step!.id).toBe('pick')
+})
+test('the real choice: follow the money with Szelma, or keep looking for Kamil, which ends for now', () => {
+  const c = STEPS.find(s => s.id === 'choice')!; expect(c.auto).toBe(true); expect(c.choice).toHaveLength(2); expect(c.choice!.map(o => o.branch)).toEqual(['money', 'kamil'])
+  expect(c.choice![1].text).toMatch(/Kamil/); expect(STEPS.filter(s => s.branch === 'money').map(s => s.id)).toEqual(['follow', 'hangar']); expect(STEPS.find(s => s.id === 'hangar')!.auto).toBe(true)
+  expect(STEPS.find(s => s.id === 'follow')!.lines.filter(l => l.who === 'szelma').length).toBeGreaterThanOrEqual(3)
+})
+test('the last words: in Polish, with every phrase that was asked for, ending on the verification', () => {
+  const all = MONOLOGUE.map(l => l.text).join(' ')
+  for (const k of ['Wychodzimy tutaj na przeciw', 'Jeżeli chodzi', 'I mamy trzeci konkurs', 'konkurs składania dokumentów', 'Szelma nigdy nie był nawet blisko zrozumienia skali przekrętu', 'To taka bardzo fajna szkoła związana ze środowiskiem lokalnym', 'I tutaj konkurs']) expect(all.toLowerCase()).toContain(k.toLowerCase())
+  expect(MONOLOGUE.at(-1)!.text).toBe('Prawda jest taka, że gra od początku była na etapie weryfikacji.'); expect(MONOLOGUE.at(-1)!.who).toBe('boss')
+  expect(MONOLOGUE.some(l => l.who === 'lizard')).toBe(true); expect(JSON.stringify(MONOLOGUE)).not.toMatch(new RegExp(String.fromCharCode(107, 114, 117, 103), 'i'))
+})
+test('when the next step waits at the spot of an extra talk, the step answers E, not the extra', () => {
+  const back: Step[] = [steps[0], { id: 'again2', spot: 'a', label: 'A', goal: 'Go back to A', prompt: 'Press E to ask about the money', hint: 'West.', lines: [me('Money?')] }]
+  const s = new Story(back, later, spots, []); s.use('story:one'); const at = s.points().filter(p => p.x === 0 && p.y === 0)
+  expect(at.map(p => p.id)).toEqual(['story:again2']); expect(s.use('story:again2')).toEqual([me('Money?')])
 })
