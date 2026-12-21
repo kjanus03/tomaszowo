@@ -34,6 +34,8 @@ import { People, type Person } from './people'
 import { darkModel, peopleModels } from './peopleModel'
 import { bottleModels, crossGeometry, looseModels, rampGeometry } from './propModels'
 import { Camp } from './camp'
+import { Couriers } from './ciuchex'
+import { ciuchexModel } from './ciuchexModel'
 import { campModel } from './campModel'
 import { Campfire } from './strum'
 import { BUZZER, EXTRAS, INTRO, LETTER, STEPS, TAG_LINE, THE_END } from './quests'
@@ -80,6 +82,8 @@ async function start() {
   const playground = new Playground(manifest.playground, world), toys = playgroundModel(playground, world, village.props, village.depth, village.shared); scene.add(toys.group); casters.add(toys.shadow)
   const kit = material(village.shared, VS, PROPS, { signs: { value: await stickers() } }, { side: THREE.DoubleSide }), note = new Letter()
   const fort = new Fort(manifest.fort, world), yard = fortModel(fort, world, kit, village.depth), garage = garageModel(manifest.story.garage, kit, village.depth), car = makeCar(kit, village.depth); const ufos = new Ufos(manifest.ufo, world), wrecks = ufoModel(ufos, world, kit, village.depth); for (const m of [yard, garage, car, wrecks]) { scene.add(m.group); casters.add(m.shadow) }
+  const couriers = new Couriers(manifest.ciuchex, world), yellow = ciuchexModel(couriers, world, kit, village.depth, village.shared, kit.uniforms.signs); scene.add(yellow.group); casters.add(yellow.shadow)
+  const courier = (k: number): Speaker => ({ ...couriers.people[k], look: { height: 1 } })
   const horn = (() => { const [x, y] = fort.at(manifest.fort.gate[1] + 0.3, manifest.fort.fence[1] - 0.2); return { x, y, z: world.ground(x, y) + 0.9, look: { height: 1 } } })()
   const ramps = rampGeometry(manifest.ramps, world); scene.add(new THREE.Mesh(ramps, village.props)); casters.add(new THREE.Mesh(ramps, village.depth))
 
@@ -103,7 +107,7 @@ async function start() {
   /** Doors and gates as the story left them. */
   function doors() { if (story.passed('kick')) garage.kick(true); else garage.shut(); if (story.passed('gate')) fort.open(true); else fort.shut(); dress() }
   tell(); doors(); landing.again(!!kept && story.told); landing.onAgain = () => { story.reset(); speech.clear(); tell(); doors() }
-  const game = { bike, model, world, loose, bottles, people, dark, camp, playground, fort, garage, car, note, story, jacket, ufos, juice, sound, ready: false, governor, village, camera, fps: 0, frozen: false, flying: false, look: null as null | number[] }; window.__game = game
+  const game = { bike, model, world, loose, bottles, people, dark, camp, playground, fort, garage, car, note, story, jacket, ufos, couriers, juice, sound, ready: false, governor, village, camera, fps: 0, frozen: false, flying: false, look: null as null | number[] }; window.__game = game
 
   let last = performance.now(), time = 0, quiet = 0
   function shade(t: number) {
@@ -131,7 +135,7 @@ async function start() {
     const t = { x: camera.position.x + d.x * far, y: camera.position.y + d.y * far, z: bike.z }, r = Math.hypot(t.x - bike.x, t.y - bike.y)
     if (far < 60 && r > 1 ? bottles.throwAt(bike, { ...t, z: world.ground(t.x, t.y) }, clamp(r / 22, 0.35, 1.5)) : bottles.throwFrom(bike, Math.atan2(-d.x, d.y))) swing()
   })
-  const everyone = { struck: (x: number, y: number, z: number) => people.struck(x, y, z) || dark.struck(x, y, z) || camp.struck(x, y, z) || ufos.struck(x, y, z) }
+  const everyone = { struck: (x: number, y: number, z: number) => people.struck(x, y, z) || dark.struck(x, y, z) || camp.struck(x, y, z) || ufos.struck(x, y, z) || couriers.struck(x, y, z) }
   /** Smoke and sparks from the torn side of the fresh one, green light on the ground, and a compass that has had enough. */
   let fume = 0, spark2 = 1
   function haunt(t: number) {
@@ -157,7 +161,7 @@ async function start() {
     if (!who || Math.hypot(bike.vf, bike.vs) > 13 || !over(who)) { speaker = null; say(line, 3.6); if (tin) sound.radio(0.8, line.length); return }
     const near = clamp(1.1 - Math.hypot(who.x - bike.x, who.y - bike.y) / 45, 0, 1); speaker = who; hud.speak(line); tin ? sound.radio(near, line.length) : sound.voice(near)
   }
-  function line(l: Line) { if (l.who === 'domel') say(l.text, Speech.time(l.text), true); else if (l.who === 'man') talk(l.text, horn, true); else talk(l.text, { ...camp.seats[l.who], look: { height: 0.72 } }) }
+  function line(l: Line) { if (l.who === 'domel') say(l.text, Speech.time(l.text), true); else if (l.who === 'man') talk(l.text, horn, true); else if (typeof l.who === 'string') talk(l.text, courier(Number(l.who.slice(1)))); else talk(l.text, { ...camp.seats[l.who], look: { height: 0.72 } }) }
   function ask(id: string) {
     const s = story.step, l = story.use(id); if (!l) return
     const done = s !== story.step ? s : null, after = () => { speech.clear(); speech.add(l, true); if (done) hud.goal(story.goal ?? THE_END); tell() }
@@ -211,7 +215,8 @@ async function start() {
       const v = Math.hypot(bike.vf, bike.vs), l = speech.busy(time) ? null : story.update(time, bike.x, bike.y, v); if (l) speech.add(l)
       const p = story.pass(bike.x, bike.y); if (p === 'crossed') tell(); if (p === 'seen' && !story.crossed.length && !speech.busy(time)) speech.add([TAG_LINE])
       if (!speech.talking(time)) { const k = ufos.remark(bike); if (k) { speech.add([{ who: 'domel', text: WRECKS[k] }]); fort.knows = true } }
-      const n = speech.next(time); if (n) line(n); if (!speech.busy(time)) { const w = tip ? null : fort.say(bike, time); if (w) speech.add([{ who: 'man', text: w }]); if (tip) { tip = false; say('Press C to change between the car and the bike.', 6) } } if (speech.busy(time)) chatter.hush(time)
+      const n = speech.next(time); if (n) line(n); if (!speech.busy(time)) { const w = tip ? null : fort.say(bike, time); if (w) speech.add([{ who: 'man', text: w }]); if (tip) { tip = false; say('Press C to change between the car and the bike.', 6) } }
+      if (!speech.talking(time)) { const k = couriers.say(bike, time); if (k) { talk(k.text, courier(k.who)); chatter.hush(time) } } if (speech.busy(time)) chatter.hush(time)
     }
     const pace = juice.update(bike, world, still ? 0 : dt), t = still ? 0 : dt * pace
     for (let n = parked ? 0 : clock.advance(t); n > 0; n--) {
@@ -219,12 +224,13 @@ async function start() {
       loose.step(world); for (const s of bottles.step(world, loose, everyone)) smash(s)
       const e = dark.step(bike, DT); if (e === 'vanish') vanish()
       if (ufos.step(bike, DT) === 'gone') slip()
+      couriers.step(bike, DT)
       for (const h of people.step(bike, DT)) impact(h, speed)
       const p = playground.step(bike, DT); for (const s of p.smashed) smash(s); if (p.creak) sound.creak(p.creak)
       if (fort.step(bike, DT).clank) { sound.clank(); chase.trauma = Math.min(1, chase.trauma + 0.15) }
       if (camp.step(bike, DT)) { const s = camp.seats[0]; sound.voice(camp.near); talk(CAMPFIRE[Math.floor(Math.random() * CAMPFIRE.length)], { ...s, look: { height: 0.72 } }); chatter.hush(time) }
     }
-    if (parked) { for (let n = clock.advance(dt); n > 0; n--) { people.step(bike, DT); playground.step(bike, DT); fort.step(bike, DT) } }
+    if (parked) { for (let n = clock.advance(dt); n > 0; n--) { people.step(bike, DT); playground.step(bike, DT); fort.step(bike, DT); couriers.step(bike, DT) } }
     loose.items.forEach((i, k) => { if (!i.resting || moving.has(k)) { drawn.place(i, k); if (i.resting) moving.delete(k); else moving.add(k) } })
     for (const q of people.shouts.splice(0)) { const d = Math.hypot(q.x - bike.x, q.y - bike.y); sound.voice(clamp(1 - d / 45, 0, 1)); if (d < 25 && time > quiet) { quiet = time + 5; talk(chatter.about('person', time) ?? COMPLAINTS[Math.floor(Math.random() * COMPLAINTS.length)], q) } }
     if (!halt && !bike.thrown) { const l = chatter.idle(time); if (l) talk(l) }
@@ -232,7 +238,7 @@ async function start() {
     Object.assign(seen, bike); for (const k of blend) seen[k] = lerp(before[k], bike[k], clock.alpha)
     const fx = -Math.sin(seen.heading), fy = Math.cos(seen.heading), slope = Math.atan2(world.floor(seen.x + fx * 0.7, seen.y + fy * 0.7) - world.floor(seen.x - fx * 0.7, seen.y - fy * 0.7), 1.4)
     const bank = Math.atan2(world.floor(seen.x - fy * 0.7, seen.y + fx * 0.7) - world.floor(seen.x + fy * 0.7, seen.y - fx * 0.7), 1.4), eye = game.look ? { x: game.look[0], y: game.look[1] } : seen
-    if (bike.car) car.pose(seen, t, slope, bank, c.steer); else model.pose(seen, t, slope, c.steer); yard.draw(eye, time); garage.draw(eye, t, story.passed('letter')); model.tumble(t, world); glass.draw(bottles.list); toys.draw(eye); crowd.draw(seen, time, t); wrecks.draw(eye, time); shade(t); haunt(t); effects()
+    if (bike.car) car.pose(seen, t, slope, bank, c.steer); else model.pose(seen, t, slope, c.steer); yard.draw(eye, time); garage.draw(eye, t, story.passed('letter')); model.tumble(t, world); glass.draw(bottles.list); toys.draw(eye); crowd.draw(seen, time, t); wrecks.draw(eye, time); yellow.draw(eye, time, t); shade(t); haunt(t); effects()
     { const dx = camp.at.x - seen.x, dy = camp.at.y - seen.y, d = Math.hypot(dx, dy) || 1; campfire.update(halt ? 0 : camp.near, (dx * Math.cos(seen.heading) + dy * Math.sin(seen.heading)) / d, dt); fireside.draw(eye, time, t, campfire.stroke)
       if (d < 70) for (spark += t * 7; spark > 1; spark--) juice.particles.add(EMBER, camp.at.x + (Math.random() - 0.5) * 0.4, camp.at.y + (Math.random() - 0.5) * 0.4, world.ground(camp.at.x, camp.at.y) + 0.5, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, 1 + Math.random(), 1 + Math.random() * 1.2, 0.018) }
     if (!parked) sound.update(bike, c.throttle, world.paved(bike.x, bike.y), dt, still ? 0 : 1)

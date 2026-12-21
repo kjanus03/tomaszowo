@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { BUZZER, EXTRAS, FORT_LINES, INTRO, LETTER, STEPS, TAG_LINE } from '../src/quests'
+import { BUZZER, CIUCHEX, EXTRAS, FORT_LINES, INTRO, LETTER, STEPS, TAG_LINE } from '../src/quests'
 import { Speech, Story, type Line, type Step } from '../src/story'
 
 const spots = { a: { x: 0, y: 0, radius: 6 }, b: { x: 100, y: 0, radius: 5 } }, me = (text: string): Line => ({ who: 'domel', text })
@@ -38,19 +38,30 @@ test('lines are said one after another, longer ones stay longer', () => {
   for (let t = 0; t < 20; t += 0.05) { if (q.next(t)) at.push(t); if (q.busy(t)) end = t } expect(at).toHaveLength(2); expect(at[1]).toBeGreaterThan(1.5); expect(end - at[1]).toBeGreaterThan(at[1] - at[0]); expect(q.busy(19)).toBe(false)
 })
 
-test('the real story: campfire, jacket, garage, kick, letter, gate, car, with a place in the world for each', () => {
-  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage', 'kick', 'letter', 'gate', 'car']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
+test('the real story: campfire, jacket, garage, kick, letter, gate, car, couriers, with a place in the world for each', () => {
+  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage', 'kick', 'letter', 'gate', 'car', 'couriers']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
   expect(STEPS[0].lines.some(l => l.text === 'He must be in Bukowina by now...' && l.who !== 'domel')).toBe(true); for (const l of STEPS.flatMap(s => s.lines)) if (typeof l.who === 'number') expect(l.who).toBeLessThan(7)
 })
 test('the letter says who it is afraid of, where the car is and what to tell the man', () => {
   const t = LETTER.join(' '); expect(t).toMatch(/afraid of Kamil/); expect(t).toMatch(/blue car/); expect(t).toMatch(/cameras/); expect(t).toMatch(/behind the garages/); expect(t).toMatch(/antenna/i)
   const gate = STEPS.find(s => s.id === 'gate')!.lines; expect(gate.some(l => l.who === 'domel' && /antenna/i.test(l.text))).toBe(true); expect(gate.some(l => l.who === 'man')).toBe(true); expect(gate.some(l => l.who === 'domel' && /letter|Kamil/i.test(l.text))).toBe(false)
 })
-test('every line fits on the screen', () => { for (const t of [...INTRO, ...STEPS.flatMap(s => [...s.lines, ...(s.near ? [s.near] : [])]), ...EXTRAS.flatMap(e => e.talks.flat()), ...BUZZER, TAG_LINE, ...Object.values(FORT_LINES).flat().map(text => ({ text }))].map(l => l.text)) expect(t.length).toBeLessThan(60) })
+test('every line fits on the screen', () => { for (const t of [...INTRO, ...STEPS.flatMap(s => [...s.lines, ...(s.near ? [s.near] : [])]), ...EXTRAS.flatMap(e => e.talks.flat()), ...BUZZER, TAG_LINE, ...Object.values(FORT_LINES).flat().map(text => ({ text })), ...Object.values(CIUCHEX).flat().map(text => ({ text }))].map(l => l.text)) expect(t.length).toBeLessThan(60) })
 
 test('a greeting does not block E, a conversation does until its last line is read', () => {
   const s = new Speech(), hi: Line = { who: 1, text: 'Hi.' }, t = Speech.time('Hi.')
   s.add([hi]); s.next(0); expect(s.busy(0.1)).toBe(true); expect(s.talking(0.1)).toBe(false)
   s.clear(); s.add([hi, hi], true); expect(s.talking(0.2)).toBe(true); s.next(0.2); s.next(0.2 + t); expect(s.talking(0.3 + t)).toBe(true); expect(s.talking(0.3 + 2 * t)).toBe(false)
   s.add([hi]); expect(s.talking(0.4 + 2 * t)).toBe(false)
+})
+
+test('the man with the cameras sends Domel to the couriers, and a story saved at the car goes on there', () => {
+  const car = STEPS.find(s => s.id === 'car')!.lines; expect(car.some(l => l.who === 'man' && /courier|yellow van/i.test(l.text))).toBe(true)
+  const s = new Story(STEPS, EXTRAS, {}, [], JSON.stringify({ done: 'car', told: true, crossed: [] })); expect(s.step!.id).toBe('couriers'); expect(s.goal).toMatch(/yellow van/i); expect(s.goal).toMatch(/playground/i)
+})
+test('the couriers: armed, they just robbed old Skinder, they serve the Prezes, and they send Domel up a tree', () => {
+  const c = STEPS.find(s => s.id === 'couriers')!, they = c.lines.filter(l => typeof l.who === 'string' && /^c[0-2]$/.test(l.who)), all = c.lines.map(l => l.text).join(' ')
+  expect(new Set(they.map(l => l.who)).size).toBe(3); expect(they.some(l => /Skinder/.test(l.text))).toBe(true); expect(they.filter(l => /Prezes/.test(l.text)).length).toBeGreaterThanOrEqual(2)
+  expect(they.some(l => /climb a tree/i.test(l.text))).toBe(true); expect(all).toMatch(/hair dryer|pistol|gun/i); expect(c.lines.at(-1)!.who).toBe('domel')
+  expect(EXTRAS.find(e => e.after === 'couriers' && e.spot === 'van')).toBeDefined()
 })

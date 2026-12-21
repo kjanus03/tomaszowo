@@ -27,6 +27,7 @@ export interface FortPlan { x: number; y: number; z: number; a: number; half: XY
 export interface GarageDoor { x: number; y: number; heading: number; left: number; right: number; gap: number; bottom: number; top: number; wall: number }
 /** `from`: where the furrow starts; `hide`: the pine somebody stands behind, x, y and radius of the trunk */
 export interface UfoPlan { field: { x: number; y: number; heading: number; from: [number, number] }; wood: { x: number; y: number; heading: number; hide: [number, number, number] }; cut: number[][]; soil: number[][]; trail: { w: number; p: number[][] }[] }
+import type { CiuchexPlan } from './ciuchex'
 export interface Manifest {
   version: number
   credits: string[]
@@ -39,6 +40,7 @@ export interface Manifest {
   playground: Plan
   fort: FortPlan
   ufo: UfoPlan
+  ciuchex: CiuchexPlan
   story: { spots: Record<string, Spot>; tags: Tag[]; garage: GarageDoor }
   meshes: Record<string, { vertices: number; cut: number; chunks: Chunk[] }>
   trees: { near: number; far: number }

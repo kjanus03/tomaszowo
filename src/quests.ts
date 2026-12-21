@@ -2,6 +2,8 @@
 import type { Extra, Line, Step } from './story'
 
 const domel = (text: string): Line => ({ who: 'domel', text }), man = (text: string): Line => ({ who: 'man', text }), seat = (who: number, text: string): Line => ({ who, text })   // seat 0 plays the guitar
+/** the couriers at the van by the playground: 0 has the bat, 1 counts the money, 2 has something in his belt */
+const c = (n: 0 | 1 | 2, text: string): Line => ({ who: `c${n}`, text })
 
 export const INTRO = [domel('My head. There was a campfire.'), domel('Kamil was there. I am so angry at him.'), domel('Why am I angry at him?')]
 export const STEPS: Step[] = [
@@ -33,7 +35,17 @@ export const STEPS: Step[] = [
   },
   {
     id: 'car', spot: 'car', label: 'Blue car', goal: 'Take the blue car', prompt: 'Press E to take the blue car', hint: 'The gate is open and the car is blue.', sound: 'pocket',
-    lines: [domel('Full tank. And a map of Bukowina on the seat.'), domel('The bike goes in the boot. Do not ask how.'), man('Drive. And do not smile at camera four.')],
+    lines: [domel('Full tank. And a map of Bukowina on the seat.'), domel('The bike goes in the boot. Do not ask how.'), man('Your friend? The couriers saw him that night.'), man('The yellow vans. They see everybody.'), man('Drive. And do not smile at camera four.')],
+  },
+  {
+    id: 'couriers', spot: 'van', label: 'Yellow van', goal: 'Find the yellow van by the playground', prompt: 'Press E to talk to the couriers', hint: 'A yellow van, by the playground. Nobody misses yellow.',
+    near: c(0, 'No parcels today. Keep riding.'),
+    lines: [
+      domel('Ciuchex? You deliver parcels?'), c(0, 'We deliver. Sometimes we also collect.'), c(1, '...forty, fifty. The old man had more under the bed.'), c(0, 'Shut up, Zbychu.'),
+      domel('I am looking for Kamil. You saw him that night.'), c(2, 'That night we were at Skinder\'s. I mean, at work.'), domel('Is that a television in your van?'), c(1, 'It is a parcel. For Skinder. We deliver it away from him.'),
+      c(0, 'The Prezes does not like questions.'), domel('Who is the Prezes?'), c(2, 'The Prezes is everywhere. The Prezes is in every van.'), c(2, 'And this in my belt is not a hair dryer. Clear?'),
+      c(0, 'T-shirt? Soda? No? Then go climb a tree.'), domel('SKINDER on a box. A walking stick in the back.'), domel('Couriers, my foot.'),
+    ],
   },
 ]
 /** What lies on the table in garage 14, one paragraph after another. Nobody signed it. */
@@ -56,6 +68,13 @@ export const EXTRAS: Extra[] = [{
   ],
 }, {
   id: 'reread', after: 'letter', spot: 'garage', label: 'Garage 14', prompt: 'Press E to read the letter again', letter: true, talks: [[domel('Who are you?')], [domel('It was a good door.')]],
+}, {
+  id: 'pester', after: 'couriers', spot: 'van', label: 'Yellow van', prompt: 'Press E to ask about Kamil again',
+  talks: [
+    [domel('Where is Kamil?'), c(0, 'Up a tree. Go and look. Climb.')],
+    [domel('Does Skinder know about his television?'), c(1, 'Skinder is old. Skinder knows nothing.')],
+    [domel('Can I talk to the Prezes?'), c(2, 'Nobody talks to the Prezes. The Prezes talks to you.')],
+  ],
 }]
 /** The man with the cameras, when somebody only rings to see what happens. */
 export const BUZZER = [man('Nobody lives here. Go away.'), man('I paid for the television in 1994. Leave.'), man('The computers stop in January. Then we talk.'), man('No, I do not want the Internet.'), man('Are you the gas company? Show me your hands.')]
@@ -67,6 +86,11 @@ export const FORT_LINES = {
   fence: ['I HEARD THAT.', 'That fence cost more than you.', 'That is one strike. I am counting.', 'WHO TOUCHED THE FENCE?'],
   glass: ['INCOMING!', 'Glass! Good. More glass for the wall.', 'I am writing this down.'],
   yard: ['Do not step on the mines. Joke. Maybe.', 'Hands where camera one can see them.', 'The beans are counted.'],
+}
+/** What the couriers say to anybody who stops near a yellow van, and to whoever throws a bottle at them. */
+export const CIUCHEX = {
+  near: ['Ciuchex. We deliver. Sometimes.', 'Keep riding. The Prezes is watching.', 'T-shirt? One size. Your size.', 'Ciuchex Soda. Your teeth will remember it.', 'No refunds. The Prezes hates refunds.', 'The Prezes sees every van. Every one.', 'This is a normal van. For parcels.', 'You want a parcel? Then go away.'],
+  hit: ['HEY! That is company property!', 'The Prezes will hear about this!', 'Big mistake, kid. Big.'],
 }
 /** the first time his name is seen on a wall */
 export const TAG_LINE = domel('Even the walls talk about Kamil.')

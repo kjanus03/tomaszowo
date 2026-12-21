@@ -1,8 +1,8 @@
 /** A story told in steps, one after another: go to a place, press E, hear what is said. Rules only; the words are in quests.ts. */
 import type { Point, Spot } from './frame'
 
-/** `who`: Domel himself, the man with the cameras, or the number of a seat at the campfire */
-export interface Line { who: 'domel' | 'man' | number; text: string }
+/** `who`: Domel himself, the man with the cameras, the number of a seat at the campfire, or one of the three couriers at the yellow van */
+export interface Line { who: 'domel' | 'man' | number | 'c0' | 'c1' | 'c2'; text: string }
 export interface Step {
   id: string
   /** name of the place in the manifest, and what the map calls it */

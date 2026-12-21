@@ -1,15 +1,16 @@
-/** Everything that is painted, printed or stuck on in the fortress, in garage 14 and on the blue car: one sheet, drawn here. */
+/** Everything that is painted, printed or stuck on in the fortress, in garage 14, on the blue car, the wrecks and the yellow vans: one sheet, drawn here. */
 import * as THREE from 'three'
 import type { Builder } from './shapes'
 import { rng } from './textures'
 
-const W = 2048, H = 1024
+const W = 2048, H = 2048
 /** x, y, width, height on the sheet */
 const AT = {
   nobody: [0, 0, 640, 180], visitors: [640, 0, 420, 250], dog: [1060, 0, 420, 250], y2k: [1480, 0, 420, 340], eye: [0, 180, 640, 300],
   smile: [640, 250, 260, 220], side: [900, 250, 560, 130], water: [900, 380, 280, 110], not: [1180, 380, 280, 110], beans: [0, 480, 260, 160], more: [260, 480, 260, 160], n14: [520, 480, 256, 200],
   paper: [780, 490, 200, 270], map: [980, 490, 320, 300], plate: [1300, 490, 400, 100], honta: [1300, 590, 400, 90], type: [1300, 680, 340, 130], vteg: [1300, 810, 420, 110], team: [0, 640, 420, 130], strip: [0, 770, 900, 110], away: [0, 880, 900, 140],
   balloon: [1720, 350, 328, 240], sale: [900, 800, 390, 110], glyphs: [900, 915, 390, 105],
+  ciuchex: [0, 1024, 1000, 330], soda: [1000, 1024, 760, 1000], skinder: [0, 1360, 380, 150], price: [380, 1360, 380, 240], rear: [0, 1610, 760, 150], can: [760, 1360, 220, 300], vplate: [0, 1770, 400, 100],
 } as const
 export type Sticker = keyof typeof AT
 
@@ -55,5 +56,37 @@ export async function stickers() {
   on('balloon', (w, h) => { board(w, h, '#e8e6dc'); g.fillStyle = '#1b3d7a'; g.fillRect(0, 0, w, 44); g.fillStyle = '#f1f1ee'; text('INSTITUTE OF WEATHER', w / 2, 24, 27, 'Barlow Condensed'); g.fillStyle = INK; text('WEATHER', w / 2, 88, 62); text('BALLOON', w / 2, 150, 62); text('Nothing to see. Ride on.', w / 2, 208, 28, 'Barlow Condensed') })
   on('sale', w => { brush('FOR SALE', w / 2, 34, 62, '#ece9df', 0.5); brush('ONE OWNER', w / 2, 88, 34, '#ece9df', 0.1) })
   on('glyphs', (_, h) => { g.strokeStyle = '#22343a'; g.fillStyle = '#22343a'; g.lineWidth = 7; for (let k = 0; k < 6; k++) { const x = 38 + k * 63, y = h / 2, a = r() * 6, q = 17 + r() * 7; g.beginPath(); g.arc(x, y, q, a, a + 2.4 + r() * 2.4); g.stroke(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 33, y + Math.sin(a) * 33); g.stroke(); g.beginPath(); g.arc(x + Math.cos(a + 3) * 30, y + Math.sin(a + 3) * 30, 6, 0, 7); g.fill() } })
+  // Ciuchex: the logo, its soda on the walls, a can, and what is written on boxes in the vans
+  const chrome = (s: string, x: number, y: number, px: number, red = px * 0.13) => {
+    g.font = `${px}px "Anton", Impact, sans-serif`; const q = g.createLinearGradient(0, y - px * 0.45, 0, y + px * 0.45)
+    for (const [k, col] of [[0, '#ffffff'], [0.38, '#d3d8df'], [0.5, '#5d6570'], [0.56, '#f2f5f8'], [0.8, '#aab2bc'], [1, '#e8ecf0']] as const) q.addColorStop(k, col)
+    g.lineWidth = red * 1.6; g.strokeStyle = '#2a0608'; g.strokeText(s, x, y); g.lineWidth = red; g.strokeStyle = '#d4141c'; g.strokeText(s, x, y); g.fillStyle = q; g.fillText(s, x, y); g.lineWidth = Math.max(1.5, px * 0.012); g.strokeStyle = '#3a3f47'; g.strokeText(s, x, y)
+  }
+  const logo = (w: number, h: number) => {
+    const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#2f6fd6'); q.addColorStop(1, '#173e94'); g.fillStyle = q; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, h * 0.12); g.fill(); g.strokeStyle = '#9cc4ff'; g.lineWidth = h * 0.02; g.beginPath(); g.roundRect(h * 0.05, h * 0.05, w - h * 0.1, h - h * 0.1, h * 0.09); g.stroke()
+    chrome('ciuchex', w / 2, h * 0.43, h * 0.6); g.fillStyle = '#0c2a12'; text('odzież niechciana', w / 2 + 3, h * 0.83 + 3, h * 0.16, 'Barlow Condensed'); g.fillStyle = '#46d13c'; text('odzież niechciana', w / 2, h * 0.83, h * 0.16, 'Barlow Condensed')
+  }
+  const slice = (x: number, y: number, R: number, peel: string, flesh: string) => { g.fillStyle = peel; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); g.fillStyle = '#fbf6d8'; g.beginPath(); g.arc(x, y, R * 0.88, 0, 7); g.fill(); for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; g.fillStyle = flesh; g.beginPath(); g.moveTo(x + Math.cos(a + 0.06) * R * 0.1, y + Math.sin(a + 0.06) * R * 0.1); g.arc(x, y, R * 0.8, a + 0.07, a + Math.PI * 2 / 9 - 0.07); g.closePath(); g.fill() } }
+  const tin = (x: number, y: number, w: number, h: number) => {
+    const q = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); for (const [k, col] of [[0, '#a8860a'], [0.18, '#f4d21c'], [0.32, '#fff7b0'], [0.45, '#f6da2a'], [0.85, '#c9a10e'], [1, '#7d6206']] as const) q.addColorStop(k, col)
+    g.fillStyle = q; g.fillRect(x - w / 2, y - h / 2, w, h); g.fillStyle = '#c9ccd1'; g.beginPath(); g.ellipse(x, y - h / 2, w / 2, w * 0.1, 0, 0, 7); g.fill(); g.fillStyle = '#8d9198'; g.beginPath(); g.ellipse(x, y - h / 2, w * 0.4, w * 0.07, 0, 0, 7); g.fill(); g.fillStyle = q; g.beginPath(); g.ellipse(x, y + h / 2, w / 2, w * 0.1, 0, 0, Math.PI); g.fill()
+    g.fillStyle = '#1c4fb0'; g.fillRect(x - w / 2, y - h * 0.3, w, h * 0.2); chrome('ciuchex', x, y - h * 0.2, w * 0.27); g.fillStyle = '#1a3d10'; text('SODA', x, y + h * 0.02, w * 0.33); slice(x - w * 0.14, y + h * 0.26, w * 0.16, '#f1c40f', '#ffe45c'); slice(x + w * 0.16, y + h * 0.29, w * 0.14, '#3e9b1f', '#9be05a')
+    g.fillStyle = '#d4141c'; text('MOCNY GAZ', x, y + h * 0.44, w * 0.13, 'Barlow Condensed')
+  }
+  on('ciuchex', logo)
+  on('soda', (w, h) => {
+    const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#fff04a'); q.addColorStop(0.6, '#ffd21f'); q.addColorStop(1, '#8fd33a'); g.fillStyle = q; g.fillRect(0, 0, w, h)
+    g.fillStyle = 'rgba(255,255,255,0.35)'; for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; g.beginPath(); g.moveTo(w * 0.5, h * 0.5); g.arc(w * 0.5, h * 0.5, h, a, a + 0.14); g.fill() }
+    g.save(); g.translate(0, 8); logo(w, 230); g.restore(); g.fillStyle = '#1a3d10'; text('SODA', w * 0.5, 300, 120)
+    slice(w * 0.2, h * 0.56, 105, '#f1c40f', '#ffe45c'); slice(w * 0.8, h * 0.62, 90, '#3e9b1f', '#9be05a'); tin(w * 0.5, h * 0.58, 230, 380)
+    g.save(); g.translate(w * 0.82, h * 0.39); g.rotate(0.25); g.fillStyle = '#d4141c'; g.beginPath(); for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, r = k % 2 ? 62 : 84; g.lineTo(Math.cos(a) * r, Math.sin(a) * r) } g.fill(); g.fillStyle = '#fff'; text('MOCNY', 0, -14, 30); text('GAZ', 0, 20, 34); g.restore()
+    g.fillStyle = '#d4141c'; text('SO SOUR IT HURTS.', w / 2 + 4, h * 0.875 + 4, 78, 'Anton', w - 50); g.fillStyle = '#fff'; text('SO SOUR IT HURTS.', w / 2, h * 0.875, 78, 'Anton', w - 50)
+    g.fillStyle = '#1a3d10'; text('Approved by the Prezes.', w / 2, h * 0.95, 32, 'Barlow Condensed')
+    for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '90,70,40'},${0.05 + 0.12 * r()})`; g.fillRect(r() * w, r() * h, 1 + 5 * r(), 1 + 5 * r()) }   // paint that has seen a few winters
+  })
+  on('can', (w, h) => { g.clearRect(0, 0, w, h); tin(w / 2, h / 2, w * 0.98, h * 0.84) })
+  for (const [n, a, b] of [['skinder', 'SKINDER', 'TV + VIDEO'], ['price', 'T-SHIRT 9,99', 'SODA 1,99']] as const) on(n, (w, h) => { g.fillStyle = '#b8935f'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(80,50,20,0.25)'; g.fillRect(0, h * 0.46, w, 5); brush(a, w / 2, h * 0.36, n === 'price' ? 62 : 74, INK, 0.1); g.fillStyle = n === 'price' ? RED : INK; text(b, w / 2, h * 0.78, n === 'price' ? 62 : 36, n === 'price' ? hand : 'Barlow Condensed') })
+  on('vplate', (w, h) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.strokeStyle = INK; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = INK; text('FZG PREZ1', w / 2, h / 2 + 4, 88, 'Barlow Condensed', w - 40) })
+  on('rear', (w, h) => { g.fillStyle = '#173e94'; g.fillRect(0, 0, w, h); chrome('ciuchex', w * 0.27, h * 0.5, h * 0.62); g.fillStyle = '#fff'; g.textAlign = 'left'; text('KURIER EXPRESS 24h', w * 0.52, h * 0.32, h * 0.24, 'Barlow Condensed'); g.fillStyle = '#ffd21f'; text('tel. 0-800 PREZES', w * 0.52, h * 0.7, h * 0.24, 'Barlow Condensed') })
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t
 }
