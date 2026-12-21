@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { spawn, step } from '../src/bike'
 import { Couriers } from '../src/ciuchex'
 import { CIUCHEX } from '../src/quests'
+import { trace } from '../src/gun'
 import { road } from './helpers'
 
 // the first van faces east with its open side to the south, the second one far away
@@ -38,4 +39,30 @@ test('a bottle that hits a courier is answered at once', () => {
 test('back doors that stand open are in the way too, and the way between them is free', () => {
   const { w } = make()
   for (const x of [298.85, 301.15]) expect(w.blocked(x, -3.4, 0.05)).toBe(true); expect(w.blocked(300, -3.4, 0.05)).toBe(false)
+})
+
+test('in a fight the three at the first van turn on the rider and shoot; the van between them is cover; the others keep out of it', () => {
+  const { w, c } = make(), b = spawn(w, 2, -14, 0); c.fight(); let shots = 0; for (let k = 0; k < 600; k++) shots += c.step(b, 1 / 60, 0).length; expect(shots).toBeGreaterThan(3); expect(shots).toBeLessThan(20)
+  for (const q of c.people.slice(0, 3)) expect(Math.cos(q.heading + q.look - Math.atan2(-(b.x - q.x), b.y - q.y))).toBeGreaterThan(0.95)
+  for (const q of c.people.slice(3)) expect(q.state).toBe('stand')
+  const hid = spawn(w, 0, 6, 0); let behind = 0; for (let k = 0; k < 600; k++) behind += c.step(hid, 1 / 60, 0).length; expect(behind).toBe(0)
+  const far = spawn(w, 0, -80, 0); let away = 0; for (let k = 0; k < 600; k++) away += c.step(far, 1 / 60, 0).length; expect(away).toBe(0)
+})
+test('they miss a fast rider more often than one who stands still', () => {
+  const rate = (v: number) => { const { w, c } = make(), b = spawn(w, 2, -14, 0); c.fight(); let n = 0, hit = 0; for (let k = 0; k < 6000; k++) for (const s of c.step(b, 1 / 60, v)) { n++; if (s.hit) hit++ } return hit / n }
+  const still = rate(0), fast = rate(15); expect(still).toBeGreaterThan(0.35); expect(fast).toBeLessThan(still * 0.6)
+})
+test('two bullets put a courier down; with all three down the fight is won; a beating starts it again', () => {
+  const { c } = make(); c.fight(); const [a, b2, d] = c.people
+  expect(c.shot(a.x, a.y, a.z + 3)).toBeNull(); expect(c.shot(a.x, a.y, a.z + 1.2)).toBe('hit'); expect(c.shot(a.x, a.y, a.z + 1.2)).toBe('down'); expect(a.state).toBe('down'); expect(c.shot(a.x, a.y, a.z + 1.2)).toBeNull()
+  for (const q of [b2, d]) { c.shot(q.x, q.y, q.z + 1); c.shot(q.x, q.y, q.z + 1) } expect(c.won).toBe(true)
+  c.again(); expect(c.won).toBe(false); expect(c.people.slice(0, 3).every(q => q.state === 'aim')).toBe(true)
+  c.lieDown(); expect(c.people.slice(0, 3).every(q => q.state === 'down')).toBe(true); expect(c.people[3].state).toBe('stand')
+})
+test('a bullet aimed at a courier finds him, not the ground he stands on, from the open side', () => {
+  const { w, c } = make()
+  for (const q of c.people.slice(0, 3)) for (let a = 3.5; a < 6; a += 0.3) {   // from the open side, away from the van
+    const x0 = q.x + Math.cos(a) * 12, y0 = q.y + Math.sin(a) * 12; if (w.blocked(x0, y0, 0.3) || Math.hypot(x0, y0) < 4) continue
+    const r = trace(w, x0, y0, q.z + 1.3, q.x - x0, q.y - y0, -0.15, 60, (x, y, z) => !!c.shot(x, y, z)); expect(r.hit, `${a}`).toBe('target'); c.calm()
+  }
 })

@@ -110,6 +110,15 @@ export class Sound {
   smash(near: number) { const v = near * near; this.burst(5200, 0.9, 0.16, v * 0.7, 'highpass'); for (let k = 0; k < 6; k++) this.ping(2300 + Math.random() * 4200, 0.09 + Math.random() * 0.2, v * 0.1, 'sine', undefined, this.out, k * 0.018 * Math.random() * 2) }
   /** Dry iron on iron. */
   creak(v: number) { const f = 620 + Math.random() * 90; this.ping(f, 0.34, v * 0.07, 'sawtooth', f * 1.42, this.out); this.ping(f * 2.02, 0.26, v * 0.04, 'triangle', f * 2.7, this.out, 0.04); this.ping(f * 1.5, 0.16, v * 0.03, 'sawtooth', f * 1.2, this.out, 0.36) }
+  /** A shot: `near` 1 next to it, 0 far away. */
+  bang(near = 1) { const v = near * near; this.burst(1700, 0.5, 0.12, v * 0.95, 'lowpass'); this.burst(4400, 0.7, 0.05, v * 0.6, 'highpass'); this.ping(120, 0.16, v * 0.8, 'sine', 38); this.burst(700, 0.6, 0.6, v * 0.3, 'lowpass', this.echoIn) }
+  ricochet(near: number) { const f = 2400 + Math.random() * 1600; this.ping(f, 0.28, near * 0.1, 'sine', f * 0.35) }
+  /** a bullet going past the ear */
+  whiz() { this.burst(3200, 2.5, 0.09, 0.35) }
+  empty() { this.burst(5200, 5, 0.025, 0.35) }
+  reload() { for (const t of [0, 0.5, 1.2]) this.burst(3600 - t * 900, 4, 0.03, 0.3, 'bandpass', this.out, t) }
+  /** hit: a thump in the chest */
+  ouch() { this.ping(80, 0.3, 0.9, 'sine', 40); this.burst(300, 0.8, 0.2, 0.6, 'lowpass') }
   swish() { this.burst(900, 1.2, 0.16, 0.22) }
   /** A short twist of the throttle. */
   blip(gain = 0.3) { this.ping(70, 0.34, gain, 'sawtooth', 190); this.ping(35, 0.34, gain, 'square', 95); this.burst(520, 0.8, 0.26, gain * 0.9) }

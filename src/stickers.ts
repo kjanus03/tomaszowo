@@ -1,9 +1,9 @@
-/** Everything that is painted, printed or stuck on in the fortress, in garage 14, on the blue car, the wrecks and the yellow vans: one sheet, drawn here. */
+/** Everything that is painted, printed or stuck on in the fortress, in garage 14, on the blue car, the wrecks, the yellow vans and in Tomaszowo 2: one sheet, drawn here. */
 import * as THREE from 'three'
 import type { Builder } from './shapes'
 import { rng } from './textures'
 
-const W = 2048, H = 2048
+const W = 2048, H = 2560
 /** x, y, width, height on the sheet */
 const AT = {
   nobody: [0, 0, 640, 180], visitors: [640, 0, 420, 250], dog: [1060, 0, 420, 250], y2k: [1480, 0, 420, 340], eye: [0, 180, 640, 300],
@@ -11,6 +11,7 @@ const AT = {
   paper: [780, 490, 200, 270], map: [980, 490, 320, 300], plate: [1300, 490, 400, 100], honta: [1300, 590, 400, 90], type: [1300, 680, 340, 130], vteg: [1300, 810, 420, 110], team: [0, 640, 420, 130], strip: [0, 770, 900, 110], away: [0, 880, 900, 140],
   balloon: [1720, 350, 328, 240], sale: [900, 800, 390, 110], glyphs: [900, 915, 390, 105],
   ciuchex: [0, 1024, 1000, 330], soda: [1000, 1024, 760, 1000], skinder: [0, 1360, 380, 150], price: [380, 1360, 380, 240], rear: [0, 1610, 760, 150], can: [760, 1360, 220, 300], vplate: [0, 1770, 400, 100],
+  t2: [0, 2048, 1200, 170], etap: [1200, 2048, 848, 170], site: [0, 2218, 640, 342], vote: [640, 2218, 300, 342], skip: [940, 2218, 500, 120], three: [1440, 2218, 200, 240], mesh: [1640, 2218, 256, 256],
 } as const
 export type Sticker = keyof typeof AT
 
@@ -88,5 +89,41 @@ export async function stickers() {
   for (const [n, a, b] of [['skinder', 'SKINDER', 'TV + VIDEO'], ['price', 'T-SHIRT 9,99', 'SODA 1,99']] as const) on(n, (w, h) => { g.fillStyle = '#b8935f'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(80,50,20,0.25)'; g.fillRect(0, h * 0.46, w, 5); brush(a, w / 2, h * 0.36, n === 'price' ? 62 : 74, INK, 0.1); g.fillStyle = n === 'price' ? RED : INK; text(b, w / 2, h * 0.78, n === 'price' ? 62 : 36, n === 'price' ? hand : 'Barlow Condensed') })
   on('vplate', (w, h) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.strokeStyle = INK; g.lineWidth = 6; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = INK; text('FZG PREZ1', w / 2, h / 2 + 4, 88, 'Barlow Condensed', w - 40) })
   on('rear', (w, h) => { g.fillStyle = '#173e94'; g.fillRect(0, 0, w, h); chrome('ciuchex', w * 0.27, h * 0.5, h * 0.62); g.fillStyle = '#fff'; g.textAlign = 'left'; text('KURIER EXPRESS 24h', w * 0.52, h * 0.32, h * 0.24, 'Barlow Condensed'); g.fillStyle = '#ffd21f'; text('tel. 0-800 PREZES', w * 0.52, h * 0.7, h * 0.24, 'Barlow Condensed') })
+  // Tomaszowo 2: the arch, the banner, the site board, a poster with a face and no name, the skip and a painted 3
+  const gold = (s: string, x: number, y: number, px: number, font = 'Anton') => {
+    g.font = `${font === 'Anton' ? '' : '600 '}${px}px "${font}", Impact, sans-serif`; const q = g.createLinearGradient(0, y - px * 0.45, 0, y + px * 0.45)
+    for (const [k, col] of [[0, '#fff3b8'], [0.4, '#e8b93a'], [0.55, '#8a5a12'], [0.7, '#f5d36a'], [1, '#b47e1c']] as const) q.addColorStop(k, col)
+    g.lineWidth = px * 0.08; g.strokeStyle = '#2a1a04'; g.strokeText(s, x, y); g.fillStyle = q; g.fillText(s, x, y)
+  }
+  on('t2', (w, h) => {
+    const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#16233f'); q.addColorStop(1, '#0a1226'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9a83a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20)
+    gold('TOMASZOWO', w * 0.42, h * 0.52, 128); g.fillStyle = '#d9a83a'; g.beginPath(); g.arc(w * 0.84, h * 0.5, 66, 0, 7); g.fill(); g.fillStyle = '#0a1226'; text('2', w * 0.84, h * 0.53, 112)
+    g.fillStyle = '#d9a83a'; for (const x of [w * 0.06, w * 0.95]) text('★', x, h * 0.5, 54, 'Barlow Condensed')
+  })
+  on('etap', (w, h) => {
+    g.fillStyle = '#f1efe8'; g.fillRect(0, 0, w, h); g.fillStyle = '#c8191f'; g.fillRect(0, 0, w, 22); g.fillRect(0, h - 22, w, 22)
+    g.fillStyle = '#c8191f'; text('ETAP WERYFIKACJI', w * 0.42, h * 0.52, 96); g.fillStyle = INK; g.beginPath(); g.arc(w * 0.88, h * 0.5, 58, 0, 7); g.fill(); gold('III', w * 0.88, h * 0.53, 72)
+  })
+  on('site', (w, h) => {
+    g.fillStyle = '#f4f3ee'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d4fa8'; g.fillRect(0, 0, w, 64); g.fillStyle = '#fff'; text('BUILDING SITE · BUDOWA', w / 2, 34, 44, 'Barlow Condensed')
+    g.textAlign = 'left'; g.fillStyle = INK; text('TOMASZOWO 2 · PLOT 3', 24, 98, 40); text('VILLA WITH 3 POOLS', 24, 146, 40)
+    text('Investor:', 24, 200, 34, 'Barlow Condensed'); g.fillRect(160, 184, 300, 32); text('Stage:', 24, 244, 34, 'Barlow Condensed'); text('III of III', 160, 244, 34, 'Barlow Condensed')
+    text('Permit:', 24, 288, 34, 'Barlow Condensed'); g.fillStyle = RED; text('etap weryfikacji', 160, 288, 34, 'Barlow Condensed'); g.fillStyle = INK; g.textAlign = 'center'; text('Unauthorised persons will be verified.', w / 2, 326, 26, 'Barlow Condensed')
+  })
+  on('vote', (w, h) => {
+    const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#3a86d8'); q.addColorStop(1, '#bfe0ff'); g.fillStyle = q; g.fillRect(0, 0, w, h)
+    const cx = w / 2; g.fillStyle = '#20232b'; g.beginPath(); g.moveTo(cx - 120, h); g.lineTo(cx - 105, 232); g.quadraticCurveTo(cx, 206, cx + 105, 232); g.lineTo(cx + 120, h); g.fill()   // the suit
+    g.fillStyle = '#f4f4f4'; g.beginPath(); g.moveTo(cx - 30, 222); g.lineTo(cx, 268); g.lineTo(cx + 30, 222); g.fill(); g.fillStyle = '#c8191f'; g.beginPath(); g.moveTo(cx - 9, 232); g.lineTo(cx + 9, 232); g.lineTo(cx + 13, 290); g.lineTo(cx, 300); g.lineTo(cx - 13, 290); g.fill()
+    g.fillStyle = '#e3b394'; g.fillRect(cx - 24, 176, 48, 50); g.beginPath(); g.moveTo(cx - 54, 110); g.quadraticCurveTo(cx - 58, 196, cx, 206); g.quadraticCurveTo(cx + 58, 196, cx + 54, 110); g.quadraticCurveTo(cx, 60, cx - 54, 110); g.fill()   // a square jaw
+    g.fillStyle = '#2a1c14'; g.beginPath(); g.moveTo(cx - 58, 122); g.quadraticCurveTo(cx - 66, 52, cx - 4, 44); g.quadraticCurveTo(cx + 64, 34, cx + 62, 96); g.quadraticCurveTo(cx + 40, 70, cx - 20, 84); g.quadraticCurveTo(cx - 44, 92, cx - 58, 122); g.fill()   // the quiff
+    g.fillStyle = '#2a1c14'; for (const s of [-1, 1]) { g.fillRect(cx + s * 26 - 14, 116, 28, 6); g.fillStyle = '#20232b'; g.beginPath(); g.ellipse(cx + s * 25, 132, 6, 4, 0, 0, 7); g.fill(); g.fillStyle = '#2a1c14' }
+    g.strokeStyle = '#a77a60'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, 136); g.lineTo(cx - 6, 160); g.lineTo(cx + 3, 162); g.stroke()
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx - 26, 176); g.quadraticCurveTo(cx, 196, cx + 26, 176); g.closePath(); g.fill(); g.strokeStyle = '#7a3c30'; g.lineWidth = 2; g.stroke()   // the smile
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx + 46, 70); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.lineTo(cx + 46 + Math.cos(a) * (k % 2 ? 4 : 12), 70 + Math.sin(a) * (k % 2 ? 4 : 12)) } g.fill()   // the shine on the hair
+    g.fillStyle = '#c8191f'; g.fillRect(0, h - 74, w, 74); g.fillStyle = '#fff'; text('3× WIĘCEJ', w / 2, h - 36, 56); g.fillStyle = '#0d2a5c'; text('LISTA NR 3', w / 2, 24, 30, 'Barlow Condensed')
+  })
+  on('skip', (w, h) => { g.fillStyle = '#e9c22a'; g.fillRect(0, 0, w, h); g.fillStyle = INK; text('GRUZ · REMONT SZKÓŁ', w / 2, 42, 50, 'Barlow Condensed'); text('ŻAGAŃ · ETAP III', w / 2, 92, 40, 'Barlow Condensed') })
+  on('mesh', (w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#9ea3a8'; g.lineWidth = 3; for (let k = 2; k < w; k += 16) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, h); g.stroke() } for (let k = 2; k < h; k += 32) { g.beginPath(); g.moveTo(0, k); g.lineTo(w, k); g.stroke() } g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8) })
+  on('three', (w, h) => { g.clearRect(0, 0, w, h); brush('3', w / 2, h / 2 + 6, 220, '#c8191f', 1) })
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t
 }

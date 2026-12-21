@@ -17,6 +17,8 @@ import { signSheet } from './decals'
 import { makeEffects } from './effects'
 import { clamp, lerp, smooth } from './frame'
 import { Fort } from './fort'
+import { aim, GUN, Gun, Life, trace } from './gun'
+import { tracerModel } from './tracers'
 import { fortModel } from './fortModel'
 import { garageModel } from './garageModel'
 import { Hud } from './hud'
@@ -36,9 +38,11 @@ import { bottleModels, crossGeometry, looseModels, rampGeometry } from './propMo
 import { Camp } from './camp'
 import { Couriers } from './ciuchex'
 import { ciuchexModel } from './ciuchexModel'
+import { Estate } from './tomaszowo2'
+import { estateModel } from './tomaszowo2Model'
 import { campModel } from './campModel'
 import { Campfire } from './strum'
-import { BUZZER, EXTRAS, INTRO, LETTER, STEPS, TAG_LINE, THE_END } from './quests'
+import { BUZZER, EXTRAS, INTRO, STEPS, TAG_LINE, THE_END } from './quests'
 import { Playground } from './playground'
 import { playgroundModel } from './playgroundModel'
 import { Speech, Story, type Line } from './story'
@@ -84,6 +88,9 @@ async function start() {
   const fort = new Fort(manifest.fort, world), yard = fortModel(fort, world, kit, village.depth), garage = garageModel(manifest.story.garage, kit, village.depth), car = makeCar(kit, village.depth); const ufos = new Ufos(manifest.ufo, world), wrecks = ufoModel(ufos, world, kit, village.depth); for (const m of [yard, garage, car, wrecks]) { scene.add(m.group); casters.add(m.shadow) }
   const couriers = new Couriers(manifest.ciuchex, world), yellow = ciuchexModel(couriers, world, kit, village.depth, village.shared, kit.uniforms.signs); scene.add(yellow.group); casters.add(yellow.shadow)
   const courier = (k: number): Speaker => ({ ...couriers.people[k], look: { height: 1 } })
+  const estate = new Estate(manifest.tomaszowo2, world), t2 = estateModel(estate, world, kit, village.depth, village.shared, kit.uniforms.signs); scene.add(t2.group); casters.add(t2.shadow)
+  const szelma: Speaker = { ...estate.szelma, look: { height: 0.76 } }
+  const gun = new Gun(), life = new Life(), bullets = tracerModel(); scene.add(bullets.mesh); let told = false, loading = false
   const horn = (() => { const [x, y] = fort.at(manifest.fort.gate[1] + 0.3, manifest.fort.fence[1] - 0.2); return { x, y, z: world.ground(x, y) + 0.9, look: { height: 1 } } })()
   const ramps = rampGeometry(manifest.ramps, world); scene.add(new THREE.Mesh(ramps, village.props)); casters.add(new THREE.Mesh(ramps, village.depth))
 
@@ -96,7 +103,7 @@ async function start() {
   function tell() {
     const now = story.points().reverse(); places.points = map.points = [...manifest.points.filter(p => !now.some(q => Math.hypot(p.x - q.x, p.y - q.y) < 15)), ...now];   // a place of the story hides the ordinary one next to it
     map.goal = story.goal ?? THE_END
-    jacket.visible = jacketShade.visible = story.passed('campfire') && !story.passed('jacket'); roll.visible = story.passed('jacket'); document.getElementById('swap')!.hidden = !story.passed('car'); walls.cross(story.crossed); try { localStorage.setItem(KEPT, story.saved) } catch { /* private window */ }
+    jacket.visible = jacketShade.visible = story.passed('campfire') && !story.passed('jacket'); roll.visible = story.passed('jacket'); document.getElementById('swap')!.hidden = !story.passed('car'); document.getElementById('shoot')!.hidden = !story.passed('couriers'); walls.cross(story.crossed); try { localStorage.setItem(KEPT, story.saved) } catch { /* private window */ }
   }
   /** Shows what is being driven. Until Domel has it, the car waits in the yard. */
   function dress() {
@@ -105,9 +112,9 @@ async function start() {
     const [x, y] = fort.at(...manifest.fort.car); car.park(x, y, world.floor(x, y), fort.south)
   }
   /** Doors and gates as the story left them. */
-  function doors() { if (story.passed('kick')) garage.kick(true); else garage.shut(); if (story.passed('gate')) fort.open(true); else fort.shut(); dress() }
+  function doors() { if (story.passed('shootout')) couriers.lieDown(); else couriers.calm(); if (story.passed('kick')) garage.kick(true); else garage.shut(); if (story.passed('gate')) fort.open(true); else fort.shut(); dress() }
   tell(); doors(); landing.again(!!kept && story.told); landing.onAgain = () => { story.reset(); speech.clear(); tell(); doors() }
-  const game = { bike, model, world, loose, bottles, people, dark, camp, playground, fort, garage, car, note, story, jacket, ufos, couriers, juice, sound, ready: false, governor, village, camera, fps: 0, frozen: false, flying: false, look: null as null | number[] }; window.__game = game
+  const game = { bike, model, world, loose, bottles, people, dark, camp, playground, fort, garage, car, note, story, jacket, ufos, couriers, estate, gun, life, juice, sound, ready: false, governor, village, camera, fps: 0, frozen: false, flying: false, look: null as null | number[] }; window.__game = game
 
   let last = performance.now(), time = 0, quiet = 0
   function shade(t: number) {
@@ -161,17 +168,36 @@ async function start() {
     if (!who || Math.hypot(bike.vf, bike.vs) > 13 || !over(who)) { speaker = null; say(line, 3.6); if (tin) sound.radio(0.8, line.length); return }
     const near = clamp(1.1 - Math.hypot(who.x - bike.x, who.y - bike.y) / 45, 0, 1); speaker = who; hud.speak(line); tin ? sound.radio(near, line.length) : sound.voice(near)
   }
-  function line(l: Line) { if (l.who === 'domel') say(l.text, Speech.time(l.text), true); else if (l.who === 'man') talk(l.text, horn, true); else if (typeof l.who === 'string') talk(l.text, courier(Number(l.who.slice(1)))); else talk(l.text, { ...camp.seats[l.who], look: { height: 0.72 } }) }
+  function line(l: Line) { if (l.who === 'domel') say(l.text, Speech.time(l.text), true); else if (l.who === 'man') talk(l.text, horn, true); else if (l.who === 'szelma') talk(l.text, szelma); else if (typeof l.who === 'string') talk(l.text, courier(Number(l.who.slice(1)))); else talk(l.text, { ...camp.seats[l.who], look: { height: 0.72 } }) }
   function ask(id: string) {
     const s = story.step, l = story.use(id); if (!l) return
     const done = s !== story.step ? s : null, after = () => { speech.clear(); speech.add(l, true); if (done) hud.goal(story.goal ?? THE_END); tell() }
     if (done?.sound) sound[done.sound]()
-    if (done?.letter || EXTRAS.some(e => e.letter && 'story:' + e.id === id)) { if (!done) sound.paper(); map.locked = true; note.show(LETTER, () => { map.locked = false; input.forget(); after(); canvas.focus({ preventScroll: true }) }); return }
+    const paper = done ? done.letter : EXTRAS.find(e => 'story:' + e.id === id)?.letter
+    if (paper) { if (!done) sound.paper(); map.locked = true; note.show(paper, () => { map.locked = false; input.forget(); after(); canvas.focus({ preventScroll: true }) }); return }
     if (done?.id === 'kick') { const g = manifest.story.garage, n = [-Math.sin(g.heading), Math.cos(g.heading)]; garage.kick(); chase.trauma = Math.min(1, chase.trauma + 0.7); juice.freeze(70); juice.particles.burst(DUST, 26, g.x, g.y, g.bottom + 0.9, n[0] * 1.4, n[1] * 1.4, 0.5, 2, 1.3, 0.6); juice.particles.burst(SPARK, 14, g.x, g.y, g.bottom + 1.1, n[0] * 2, n[1] * 2, 1.2, 3, 0.5, 0.03); scare(g.x, g.y, 20) }
     if (done?.id === 'car') hud.fade(() => { const [x, y] = fort.at(...manifest.fort.car); Object.assign(bike, spawn(world, x, y, fort.south, true)); Object.assign(before, bike); chase.snap(bike); dress(); sound.swap(true); tip = true })
     after()
   }
   let tip = false
+  /** F: one shot, helped a little toward whoever is in front. Nobody bleeds: they fall over and get up, or stay down. */
+  function shoot() {
+    if (!story.passed('couriers') || bike.thrown) return
+    if (!gun.pull()) { if (!gun.loading) sound.empty(); return }
+    const s = Math.sin(bike.heading), c = Math.cos(bike.heading), side = bike.car ? 0.55 : 0.42, x0 = bike.x - s * 0.5 + c * side, y0 = bike.y + c * 0.5 + s * side, z0 = bike.z + (bike.car ? 1.05 : 1.3)
+    const targets = [...couriers.people.filter(q => q.state !== 'down').map(q => ({ x: q.x, y: q.y, z: q.z + 1.15 })), ...people.list.filter(q => q.state !== 'down').map(q => ({ x: q.x, y: q.y, z: q.z + 1.1 * q.look.height }))], k = aim(bike, targets), t = k === null ? { x: x0 - s * 60, y: y0 + c * 60, z: z0 } : targets[k]
+    let down = false; const r = trace(world, x0, y0, z0, t.x - x0, t.y - y0, t.z - z0, GUN.range, (x, y, z) => { const h = couriers.shot(x, y, z); if (h) { down = h === 'down'; return true } return people.shot(x, y, z) || dark.struck(x, y, z) || ufos.struck(x, y, z) })
+    sound.bang(1); chase.trauma = Math.min(1, chase.trauma + 0.16); bullets.add(x0, y0, z0, r.x, r.y, r.z); juice.particles.burst(EMBER, 7, x0 - s * 0.25, y0 + c * 0.25, z0, -s * 3, c * 3, 0.3, 0.8, 0.1, 0.05); juice.particles.burst(SMOKE, 3, x0 - s * 0.3, y0 + c * 0.3, z0, -s, c, 0.4, 0.3, 0.5, 0.18); scare(x0, y0, 28)
+    if (r.hit === 'wall' || r.hit === 'ground') { juice.particles.burst(SPARK, 9, r.x, r.y, r.z, 0, 0, 1.2, 2.2, 0.35, 0.03); juice.particles.burst(DUST, 4, r.x, r.y, r.z, 0, 0, 0.5, 0.8, 0.7, 0.25); sound.ricochet(clamp(1 - Math.hypot(r.x - bike.x, r.y - bike.y) / 60, 0.2, 1)) }
+    if (r.hit === 'target') { juice.freeze(down ? 90 : 45); juice.particles.burst(DUST, 10, r.x, r.y, r.z, 0, 0, 0.8, 1.4, 0.6, 0.2); if (down) { juice.particles.burst(SPARK, 16, r.x, r.y, r.z + 0.6, 0, 0, 1.6, 1.4, 0.6, 0.04); chase.trauma = Math.min(1, chase.trauma + 0.2) } }
+  }
+  /** One of theirs: a streak, a bang, and maybe Domel. */
+  function incoming(q: { x0: number; y0: number; z0: number; x: number; y: number; z: number; hit: boolean }) {
+    const d = Math.hypot(q.x0 - bike.x, q.y0 - bike.y); bullets.add(q.x0, q.y0, q.z0, q.x, q.y, q.z); sound.bang(clamp(1.1 - d / 70, 0.15, 0.9)); juice.particles.burst(EMBER, 5, q.x0, q.y0, q.z0, 0, 0, 0.3, 1.2, 0.1, 0.05)
+    if (!q.hit) { if (Math.hypot(q.x - bike.x, q.y - bike.y) < 3) sound.whiz(); juice.particles.burst(SPARK, 5, q.x, q.y, Math.max(q.z, world.floor(q.x, q.y)), 0, 0, 1, 1.6, 0.3, 0.025); return }
+    const h = life.hit(time); if (!h) return; sound.ouch(); chase.trauma = Math.min(1, chase.trauma + 0.55); juice.flash = Math.max(juice.flash, 0.7); juice.freeze(60)
+    if (h === 'beaten') hud.fade(() => { const w = manifest.ciuchex.wake; Object.assign(bike, spawn(world, w.x, w.y, w.heading, bike.car)); Object.assign(before, bike); chase.snap(bike); dress(); life.heal(); couriers.calm(); speech.clear(); speech.add([{ who: 'domel', text: 'Ow. Everything hurts. Again, then.' }]) })
+  }
   /** C: from the bike into the car and back, at any time once he has it. */
   function change() {
     if (!story.passed('car') || bike.thrown) return
@@ -209,6 +235,8 @@ async function start() {
     if (input.pressed('KeyN') && !note.open) toggleNight(1.5)
     if (input.pressed('KeyC') && !halt) change()
     if (input.pressed('KeyQ') && !halt && bottles.throwFrom(bike)) swing()
+    if (input.pressed('KeyF') && !halt && !speech.talking(time)) shoot()
+    if (!halt) { gun.step(dt); if (gun.loading && !loading) sound.reload(); loading = gun.loading }
     if (story.passed('gate') && !fort.opened && !speech.talking(time)) { fort.open(); sound.motor(2.8) }
     const near = places.update(bike.x, bike.y, input.pressed('KeyE'), halt || speech.talking(time), time); hud.prompt(near.prompt); if (near.fire) near.fire in actions ? actions[near.fire](context) : ask(near.fire)
     if (!halt && !bike.thrown) {
@@ -216,7 +244,9 @@ async function start() {
       const p = story.pass(bike.x, bike.y); if (p === 'crossed') tell(); if (p === 'seen' && !story.crossed.length && !speech.busy(time)) speech.add([TAG_LINE])
       if (!speech.talking(time)) { const k = ufos.remark(bike); if (k) { speech.add([{ who: 'domel', text: WRECKS[k] }]); fort.knows = true } }
       const n = speech.next(time); if (n) line(n); if (!speech.busy(time)) { const w = tip ? null : fort.say(bike, time); if (w) speech.add([{ who: 'man', text: w }]); if (tip) { tip = false; say('Press C to change between the car and the bike.', 6) } }
-      if (!speech.talking(time)) { const k = couriers.say(bike, time); if (k) { talk(k.text, courier(k.who)); chatter.hush(time) } } if (speech.busy(time)) chatter.hush(time)
+      if (!speech.talking(time)) { const k = couriers.say(bike, time); if (k) { talk(k.text, courier(k.who)); chatter.hush(time) } }
+      const van = couriers.vans[0]; if (story.step?.id === 'shootout' && !couriers.fighting && !speech.talking(time) && Math.hypot(van.x - bike.x, van.y - bike.y) < 45) { couriers.fight(); if (!told) { told = true; speech.add([{ who: 'domel', text: 'Good thing the car had a gun in the glovebox.' }]); window.setTimeout(() => say('Press F to shoot.', 6), 3000) } }
+      if (story.step?.id === 'shootout' && couriers.won) { const l = story.finish('shootout')!; couriers.lieDown(); life.heal(); speech.clear(); speech.add(l, true); hud.goal(story.goal ?? THE_END); tell() } if (speech.busy(time)) chatter.hush(time)
     }
     const pace = juice.update(bike, world, still ? 0 : dt), t = still ? 0 : dt * pace
     for (let n = parked ? 0 : clock.advance(t); n > 0; n--) {
@@ -224,13 +254,14 @@ async function start() {
       loose.step(world); for (const s of bottles.step(world, loose, everyone)) smash(s)
       const e = dark.step(bike, DT); if (e === 'vanish') vanish()
       if (ufos.step(bike, DT) === 'gone') slip()
-      couriers.step(bike, DT)
+      for (const q of couriers.step(bike, DT, Math.hypot(bike.vf, bike.vs))) incoming(q)
+      estate.step(bike, DT)
       for (const h of people.step(bike, DT)) impact(h, speed)
       const p = playground.step(bike, DT); for (const s of p.smashed) smash(s); if (p.creak) sound.creak(p.creak)
       if (fort.step(bike, DT).clank) { sound.clank(); chase.trauma = Math.min(1, chase.trauma + 0.15) }
       if (camp.step(bike, DT)) { const s = camp.seats[0]; sound.voice(camp.near); talk(CAMPFIRE[Math.floor(Math.random() * CAMPFIRE.length)], { ...s, look: { height: 0.72 } }); chatter.hush(time) }
     }
-    if (parked) { for (let n = clock.advance(dt); n > 0; n--) { people.step(bike, DT); playground.step(bike, DT); fort.step(bike, DT); couriers.step(bike, DT) } }
+    if (parked) { for (let n = clock.advance(dt); n > 0; n--) { people.step(bike, DT); playground.step(bike, DT); fort.step(bike, DT); couriers.step(bike, DT); estate.step(bike, DT) } }
     loose.items.forEach((i, k) => { if (!i.resting || moving.has(k)) { drawn.place(i, k); if (i.resting) moving.delete(k); else moving.add(k) } })
     for (const q of people.shouts.splice(0)) { const d = Math.hypot(q.x - bike.x, q.y - bike.y); sound.voice(clamp(1 - d / 45, 0, 1)); if (d < 25 && time > quiet) { quiet = time + 5; talk(chatter.about('person', time) ?? COMPLAINTS[Math.floor(Math.random() * COMPLAINTS.length)], q) } }
     if (!halt && !bike.thrown) { const l = chatter.idle(time); if (l) talk(l) }
@@ -238,7 +269,7 @@ async function start() {
     Object.assign(seen, bike); for (const k of blend) seen[k] = lerp(before[k], bike[k], clock.alpha)
     const fx = -Math.sin(seen.heading), fy = Math.cos(seen.heading), slope = Math.atan2(world.floor(seen.x + fx * 0.7, seen.y + fy * 0.7) - world.floor(seen.x - fx * 0.7, seen.y - fy * 0.7), 1.4)
     const bank = Math.atan2(world.floor(seen.x - fy * 0.7, seen.y + fx * 0.7) - world.floor(seen.x + fy * 0.7, seen.y - fx * 0.7), 1.4), eye = game.look ? { x: game.look[0], y: game.look[1] } : seen
-    if (bike.car) car.pose(seen, t, slope, bank, c.steer); else model.pose(seen, t, slope, c.steer); yard.draw(eye, time); garage.draw(eye, t, story.passed('letter')); model.tumble(t, world); glass.draw(bottles.list); toys.draw(eye); crowd.draw(seen, time, t); wrecks.draw(eye, time); yellow.draw(eye, time, t); shade(t); haunt(t); effects()
+    if (bike.car) car.pose(seen, t, slope, bank, c.steer); else model.pose(seen, t, slope, c.steer); yard.draw(eye, time); garage.draw(eye, t, story.passed('letter')); model.tumble(t, world); glass.draw(bottles.list); toys.draw(eye); crowd.draw(seen, time, t); wrecks.draw(eye, time); yellow.draw(eye, time, t); t2.draw(eye, time); bullets.update(dt); shade(t); haunt(t); effects()
     { const dx = camp.at.x - seen.x, dy = camp.at.y - seen.y, d = Math.hypot(dx, dy) || 1; campfire.update(halt ? 0 : camp.near, (dx * Math.cos(seen.heading) + dy * Math.sin(seen.heading)) / d, dt); fireside.draw(eye, time, t, campfire.stroke)
       if (d < 70) for (spark += t * 7; spark > 1; spark--) juice.particles.add(EMBER, camp.at.x + (Math.random() - 0.5) * 0.4, camp.at.y + (Math.random() - 0.5) * 0.4, world.ground(camp.at.x, camp.at.y) + 0.5, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, 1 + Math.random(), 1 + Math.random() * 1.2, 0.018) }
     if (!parked) sound.update(bike, c.throttle, world.paved(bike.x, bike.y), dt, still ? 0 : 1)
@@ -253,6 +284,7 @@ async function start() {
     village.update(camera, time, game.look ? { x: camera.position.x, y: camera.position.y, z: camera.position.z - 1.7 } : seen)
     const [vx, vy] = velocity(seen), v = Math.hypot(vx, vy), blur = reduced || !LEVELS[governor.level].blur || game.look ? 0 : smooth(0.46 * TUNE.drive.top, TUNE.drive.top, v)
     post.render(scene, camera, blur, reduced ? 0 : juice.flash, v > 1 ? [vx / v, vy / v] : [fx, fy], dark.aura, time, style); if (!parked) map.update(ufos.hum > 0.15 ? { ...seen, heading: seen.heading + ufos.hum * (1.3 * Math.sin(time * 2.1) + 0.9 * Math.sin(time * 5.3)) } : seen, time)
+    hud.gun(story.passed('couriers') && mode === 'ride' ? { hearts: life.hearts, ammo: gun.ammo, mag: GUN.mag, loading: gun.loading } : null)
     if (!game.ready) { game.ready = true; canvas.classList.add('on'); if (parked) landing.ready() }
   }
   requestAnimationFrame(frame)

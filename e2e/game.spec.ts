@@ -96,13 +96,24 @@ test('the story goes on: kick the door, read the letter, talk to the man with th
   const a = await page.evaluate(() => [window.__game.bike.x, window.__game.bike.y]); await page.waitForTimeout(800); await page.keyboard.down('KeyW'); await page.waitForTimeout(1800); await page.keyboard.up('KeyW'); const b = await page.evaluate(() => [window.__game.bike.x, window.__game.bike.y]); expect(Math.hypot(b[0] - a[0], b[1] - a[1])).toBeGreaterThan(5)
   await page.keyboard.press('KeyC'); await expect.poll(car).toEqual([false, true, false]); await ride(page); await expect(goal).toHaveText('Find the yellow van by the playground'); await page.keyboard.press('KeyC'); await expect.poll(car).toEqual([true, false, true]); expect(errors).toEqual([])
 })
-test('the couriers by the yellow van: they talk of Skinder and the Prezes, send Domel up a tree, and shout at a bottle', async ({ page }) => {
+test('the couriers by the yellow van: they talk of Skinder and the Prezes, send Domel up a tree, then reach for their guns', async ({ page }) => {
   test.setTimeout(120_000); const errors = watch(page); await page.addInitScript(() => { if (!localStorage.getItem('tomaszowo.story')) localStorage.setItem('tomaszowo.story', JSON.stringify({ done: 'car', told: true, crossed: [] })) }); await ride(page)
   const goal = page.locator('#goal'), said = page.locator('#bubble, #caption'); await expect(goal).toHaveText('Find the yellow van by the playground'); expect(await page.evaluate(() => window.__game.couriers.vans.length)).toBe(2)
   await place(page, -20.5, 24, 0); await expect(page.locator('#prompt')).toHaveText('Press E to talk to the couriers', { timeout: 30_000 }); await expect(page.locator('#prompt')).toHaveClass(/on/, { timeout: 30_000 }); await page.keyboard.press('KeyE')
-  await expect(said.filter({ hasText: 'Skinder' })).toHaveCount(1, { timeout: 30_000 }); await expect(goal).toHaveText('To be continued'); await expect(said.filter({ hasText: 'go climb a tree' })).toHaveCount(1, { timeout: 60_000 })
-  await page.waitForTimeout(6000); await page.evaluate(() => { const q = window.__game.couriers.people[1], b = window.__game.bike; window.__game.bottles.throwAt(b, { x: q.x, y: q.y, z: q.z + 1.1 }, 0.6) })
-  await expect(said.filter({ hasText: /company property|Prezes will hear|Big mistake/ })).toHaveCount(1, { timeout: 8000 }); expect(errors).toEqual([])
+  await expect(said.filter({ hasText: 'Skinder' })).toHaveCount(1, { timeout: 30_000 }); await expect(goal).toHaveText('Knock out the couriers'); await expect(said.filter({ hasText: 'go climb a tree' })).toHaveCount(1, { timeout: 60_000 })
+  await page.waitForFunction(() => window.__game.couriers.fighting, null, { timeout: 60_000 }); await expect(page.locator('#gun')).toBeVisible(); await expect(page.locator('#shoot')).not.toHaveAttribute('hidden'); expect(errors).toEqual([])
+})
+test('F knocks the three out; a paper from a pocket leads to Szelma in a hedge and the board of plot 3', async ({ page }) => {
+  test.setTimeout(240_000); const errors = watch(page); await page.addInitScript(() => { if (!localStorage.getItem('tomaszowo.story')) localStorage.setItem('tomaszowo.story', JSON.stringify({ done: 'couriers', told: true, crossed: [] })) }); await ride(page)
+  const goal = page.locator('#goal'), prompt = page.locator('#prompt'), said = page.locator('#bubble, #caption'), letter = page.locator('#letter'), press = async (text: string, timeout = 30_000) => { await expect(prompt).toHaveText(text, { timeout }); await expect(prompt).toHaveClass(/on/, { timeout }); await page.keyboard.press('KeyE') }
+  await expect(goal).toHaveText('Knock out the couriers'); await place(page, -20.5, 17, 0); await page.waitForFunction(() => window.__game.couriers.fighting, null, { timeout: 30_000 })
+  for (let k = 0; k < 120 && !(await page.evaluate(() => window.__game.story.passed('shootout'))); k++) { await page.evaluate(() => { window.__game.life.hearts = 3 }); await page.keyboard.press('KeyF'); await page.waitForTimeout(300) }
+  await expect(goal).toHaveText('Take what fell out of his jacket'); expect(await page.evaluate(() => window.__game.couriers.people.filter(q => q.van === 0).every(q => q.state === 'down'))).toBe(true)
+  await place(page, -20.8, 24.6, 0); await press('Press E to pick up the paper', 60_000); await expect(letter).toBeVisible(); await expect(letter).toContainText('TOMASZOWO 2'); await page.waitForTimeout(600); await page.keyboard.press('Escape'); await expect(letter).toBeHidden()
+  await expect(goal).toHaveText('Find Tomaszowo 2'); await place(page, 487.5, 266.5, Math.PI); await press('Press E to talk to the man in the hedge', 60_000)
+  await expect(said.filter({ hasText: 'Dariusz Szelma' })).toHaveCount(1, { timeout: 30_000 }); await expect(goal).toHaveText('Look at plot 3')
+  await place(page, 492.6, 273.4, 0); await press('Press E to read the site board', 150_000); await expect(letter).toContainText('three pools'); await page.waitForTimeout(600); await page.keyboard.press('Escape'); await expect(goal).toHaveText('To be continued')
+  expect(await page.evaluate(() => JSON.stringify(window.__game.story))).not.toMatch(new RegExp(String.fromCharCode(107, 114, 117, 103), 'i')); expect(errors).toEqual([])
 })
 test('the playground: empty bottles under a swing break under the wheels', async ({ page }) => {
   const errors = watch(page); await ride(page); const s = await page.evaluate(() => { const s = window.__game.playground.seats[1]; return { x: s.x, y: s.y, a: s.a } })

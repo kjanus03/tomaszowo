@@ -129,11 +129,14 @@ export function ciuchexModel(c: Couriers, world: World, mat: THREE.Material, dep
   }
   const ads = new Builder(); for (const t of c.plan.ads) mural(ads, t, world); group.add(new THREE.Mesh(ads.build(), mat))
   const people = c.people.map((_, k) => { const p = new Puppet(courierFigure(k).build(), shared, signs, [1, [1.04, 0.98, 1.0, 1.02, 1.03][k % 5]]); group.add(p.group); shadow.add(p.shadow); return p })
+  // the pistols come out only in a fight: held in the right hand, along the forearm
+  const gun = new Builder(), H = [-0.005, 0.075, -0.25]; gun.box([H[0], H[1] + 0.012, H[2] - 0.1], [0.016, 0.022, 0.085], [22, 22, 24], METAL).box([H[0], H[1] - 0.03, H[2] - 0.035], [0.014, 0.032, 0.02], [36, 30, 26], MATTE)
+  const pistol = gun.build(), pistols = c.people.map(() => { const m = new THREE.Mesh(pistol, mat); m.matrixAutoUpdate = false; m.visible = false; group.add(m); return m })
   return {
     group, shadow,
     draw(eye: { x: number; y: number }, t: number, dt: number) {
       c.vans.forEach((v, k) => { const d = Math.hypot(v.x - eye.x, v.y - eye.y); vans[k][0].visible = d < 320; vans[k][1].visible = d < 110 })
-      c.people.forEach((q, k) => { const p = people[k], d = Math.hypot(q.x - eye.x, q.y - eye.y); p.group.visible = d < 170; p.shadow.visible = d < 70; if (!p.group.visible) return; p.group.position.set(q.x, q.y, q.z); p.group.rotation.z = q.heading; p.pose({ state: 'stand', t: t + k * 1.7, phase: k, stride: 0, squat: false, look: q.look, timer: 0 }, dt) })
+      c.people.forEach((q, k) => { const p = people[k], d = Math.hypot(q.x - eye.x, q.y - eye.y); p.group.visible = d < 170; p.shadow.visible = d < 70; pistols[k].visible = false; if (!p.group.visible) return; p.group.position.set(q.x, q.y, q.z); p.group.rotation.z = q.heading; p.pose({ state: q.state, t: t + k * 1.7, phase: k, stride: 0, squat: false, look: q.look, timer: 0 }, dt); const g = pistols[k]; g.visible = q.state === 'aim'; if (g.visible) g.matrix.multiplyMatrices(p.group.matrixWorld, p.bone(9)) })
     },
   }
 }

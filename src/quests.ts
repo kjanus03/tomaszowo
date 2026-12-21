@@ -3,9 +3,40 @@ import type { Extra, Line, Step } from './story'
 
 const domel = (text: string): Line => ({ who: 'domel', text }), man = (text: string): Line => ({ who: 'man', text }), seat = (who: number, text: string): Line => ({ who, text })   // seat 0 plays the guitar
 /** the couriers at the van by the playground: 0 has the bat, 1 counts the money, 2 has something in his belt */
-const c = (n: 0 | 1 | 2, text: string): Line => ({ who: `c${n}`, text })
+const c = (n: 0 | 1 | 2, text: string): Line => ({ who: `c${n}`, text }), sz = (text: string): Line => ({ who: 'szelma', text })
 
 export const INTRO = [domel('My head. There was a campfire.'), domel('Kamil was there. I am so angry at him.'), domel('Why am I angry at him?')]
+/** What lies on the table in garage 14, one paragraph after another. Nobody signed it. */
+export const LETTER = [
+  'Domel,',
+  'If you are reading this, you kicked my door. That is fine. It was never a good door.',
+  'I am leaving before it gets dark. I am not afraid of you. I am afraid of Kamil.',
+  'You don\'t remember last night and nobody will tell you. They will say he is in Bukowina. Ask them who saw him go.',
+  'Take the blue car, I can\'t be seen in it any more. It is behind the garages, in the yard with the cameras and the barbed wire. The man there trusts nobody. Press the buzzer and say "antenna".',
+  'Don\'t call me. He listens.',
+  'Burn this.',
+]
+/** What fell out of a courier's jacket. */
+export const WAYBILL = [
+  'CIUCHEX KURIER EXPRESS 24h. Waybill no. 333/III.',
+  'From: —',
+  'To: III. Into his own hands only.',
+  'Address: TOMASZOWO 2, plot 3. Osiedle Słoneczne, past the school.',
+  'Contents: documents. Cash. Documents.',
+  'Note: etap weryfikacji. Do not ask. Do not count. Do not open.',
+  'Driver: Zbychu',
+]
+/** The board at the gate of the building site on plot 3. */
+export const BOARD = [
+  'BUILDING SITE. TOMASZOWO 2, PLOT 3.',
+  'Works: a villa with three pools. Stage III of III.',
+  'Investor: ████████████',
+  'Site manager: ████████',
+  'Building permit: etap weryfikacji',
+  'Paid for by: the renovation of schools in Żagań (roofs, windows, roofs again)',
+  'Ready: once verified.',
+  'Unauthorised persons will be verified.',
+]
 export const STEPS: Step[] = [
   {
     id: 'campfire', spot: 'campfire', label: 'Campfire', goal: 'Find the campfire', prompt: 'Press E to ask about Kamil', hint: 'Smoke, behind the forest in the west.',
@@ -26,7 +57,7 @@ export const STEPS: Step[] = [
     lines: [domel('Hello?'), domel('Nobody. The back window is open.'), domel('Somebody left a letter. With my name on it.')],
   },
   {
-    id: 'letter', spot: 'garage', label: 'Garage 14', goal: 'Read the letter in garage 14', prompt: 'Press E to read the letter', hint: 'The letter is still on the table in garage 14.', sound: 'paper', letter: true,
+    id: 'letter', spot: 'garage', label: 'Garage 14', goal: 'Read the letter in garage 14', prompt: 'Press E to read the letter', hint: 'The letter is still on the table in garage 14.', sound: 'paper', letter: LETTER,
     lines: [domel('Afraid of Kamil? Of Kamil?'), domel('He cries at cartoons.'), domel('Fine. Cameras and barbed wire, behind the garages.')],
   },
   {
@@ -44,19 +75,31 @@ export const STEPS: Step[] = [
       domel('Ciuchex? You deliver parcels?'), c(0, 'We deliver. Sometimes we also collect.'), c(1, '...forty, fifty. The old man had more under the bed.'), c(0, 'Shut up, Zbychu.'),
       domel('I am looking for Kamil. You saw him that night.'), c(2, 'That night we were at Skinder\'s. I mean, at work.'), domel('Is that a television in your van?'), c(1, 'It is a parcel. For Skinder. We deliver it away from him.'),
       c(0, 'The Prezes does not like questions.'), domel('Who is the Prezes?'), c(2, 'The Prezes is everywhere. The Prezes is in every van.'), c(2, 'And this in my belt is not a hair dryer. Clear?'),
-      c(0, 'T-shirt? Soda? No? Then go climb a tree.'), domel('SKINDER on a box. A walking stick in the back.'), domel('Couriers, my foot.'),
+      c(0, 'T-shirt? Soda? No? Then go climb a tree.'), domel('SKINDER on a box. A walking stick in the back.'), domel('Couriers, my foot.'), c(2, 'He saw the box.'), c(0, 'Get him!'),
     ],
   },
-]
-/** What lies on the table in garage 14, one paragraph after another. Nobody signed it. */
-export const LETTER = [
-  'Domel,',
-  'If you are reading this, you kicked my door. That is fine. It was never a good door.',
-  'I am leaving before it gets dark. I am not afraid of you. I am afraid of Kamil.',
-  'You don\'t remember last night and nobody will tell you. They will say he is in Bukowina. Ask them who saw him go.',
-  'Take the blue car, I can\'t be seen in it any more. It is behind the garages, in the yard with the cameras and the barbed wire. The man there trusts nobody. Press the buzzer and say "antenna".',
-  'Don\'t call me. He listens.',
-  'Burn this.',
+  {
+    id: 'shootout', spot: 'van', label: 'Yellow van', goal: 'Knock out the couriers', prompt: '', auto: true, hint: 'F shoots. Keep moving: they cannot hit what is fast.',
+    lines: [c(1, 'Ugh... the Prezes... will verify you...'), domel('Something fell out of his jacket.')],
+  },
+  {
+    id: 'waybill', spot: 'waybill', label: 'Yellow van', goal: 'Take what fell out of his jacket', prompt: 'Press E to pick up the paper', hint: 'A paper by the yellow van, next to the couriers.', sound: 'paper', letter: WAYBILL,
+    lines: [domel('Tomaszowo 2? There is only one Tomaszowo.'), domel('Osiedle Słoneczne. Plot 3. Past the school.')],
+  },
+  {
+    id: 'szelma', spot: 'szelma', label: 'Tomaszowo 2', goal: 'Find Tomaszowo 2', prompt: 'Press E to talk to the man in the hedge', hint: 'Osiedle Słoneczne. North-east, past the school.',
+    near: sz('Psst! In the hedge. Did they shoot at you too?'),
+    lines: [
+      sz('Dariusz Szelma. Who else would ask the questions?'), domel('Who are you hiding from?'), sz('Did you know Żagań fixed its school roofs this year?'), sz('Three times. Same roofs. Who pays three times for one?'),
+      sz('And where does the extra money go? Into yellow vans?'), sz('Cash in parcels, every night, by courier. To here.'), domel('What is this place?'), sz('Tomaszowo 2. A new town, a better one. Better for whom?'),
+      sz('Who is behind it? A handsome man. No name. Why no name?'), sz('He thinks three moves ahead. First a town. Then votes?'), sz('And then? Żagań? The county? Warsaw? Who stops him?'),
+      sz('Every question gets the same answer: etap weryfikacji.'), sz('Who verifies the verifier, Domel? Who?'), domel('How do you know my name?'), sz('Why did Kamil run? What did he see that night?'), sz('Why don\'t you go and look at plot 3?'),
+    ],
+  },
+  {
+    id: 'villa', spot: 'villa', label: 'Plot 3', goal: 'Look at plot 3', prompt: 'Press E to read the site board', hint: 'Plot 3 is the building site by the road into Tomaszowo 2.', sound: 'paper', letter: BOARD,
+    lines: [domel('School money. Courier cash. A villa with three pools.'), domel('And Kamil saw something he should not have.')],
+  },
 ]
 /** Places that still have something to say later: one answer at a time, going round. */
 export const EXTRAS: Extra[] = [{
@@ -67,13 +110,20 @@ export const EXTRAS: Extra[] = [{
     [domel('Is he back?'), seat(1, 'Still not here. Sit down, have an orange soda.')],
   ],
 }, {
-  id: 'reread', after: 'letter', spot: 'garage', label: 'Garage 14', prompt: 'Press E to read the letter again', letter: true, talks: [[domel('Who are you?')], [domel('It was a good door.')]],
+  id: 'reread', after: 'letter', spot: 'garage', label: 'Garage 14', prompt: 'Press E to read the letter again', letter: LETTER, talks: [[domel('Who are you?')], [domel('It was a good door.')]],
 }, {
-  id: 'pester', after: 'couriers', spot: 'van', label: 'Yellow van', prompt: 'Press E to ask about Kamil again',
+  id: 'pester', after: 'waybill', spot: 'van', label: 'Yellow van', prompt: 'Press E to ask about Kamil again',
   talks: [
-    [domel('Where is Kamil?'), c(0, 'Up a tree. Go and look. Climb.')],
-    [domel('Does Skinder know about his television?'), c(1, 'Skinder is old. Skinder knows nothing.')],
-    [domel('Can I talk to the Prezes?'), c(2, 'Nobody talks to the Prezes. The Prezes talks to you.')],
+    [domel('Where is Kamil?'), c(0, 'Ugh... up a tree... go and climb...')],
+    [domel('Does Skinder get his television back?'), c(1, 'Mmmh... Skinder knows nothing...')],
+    [domel('Who is the Prezes?'), c(2, 'You will... find out... kid...')],
+  ],
+}, {
+  id: 'hedge', after: 'szelma', spot: 'szelma', label: 'Tomaszowo 2', prompt: 'Press E to ask the man in the hedge',
+  talks: [
+    [domel('Who is he?'), sz('Would I sit in a hedge if I knew?')],
+    [domel('Why a hedge?'), sz('Where else do you hear everything?')],
+    [domel('What do I do now?'), sz('What would Kamil do? Hm? What would he do?')],
   ],
 }]
 /** The man with the cameras, when somebody only rings to see what happens. */
@@ -91,6 +141,8 @@ export const FORT_LINES = {
 export const CIUCHEX = {
   near: ['Ciuchex. We deliver. Sometimes.', 'Keep riding. The Prezes is watching.', 'T-shirt? One size. Your size.', 'Ciuchex Soda. Your teeth will remember it.', 'No refunds. The Prezes hates refunds.', 'The Prezes sees every van. Every one.', 'This is a normal van. For parcels.', 'You want a parcel? Then go away.'],
   hit: ['HEY! That is company property!', 'The Prezes will hear about this!', 'Big mistake, kid. Big.'],
+  /** when they shoot */
+  fight: ['Get him!', 'Hold still, kid!', 'For the Prezes!', 'Reload! RELOAD!', 'Who taught him to shoot?!', 'Shoot the tyres!'],
 }
 /** the first time his name is seen on a wall */
 export const TAG_LINE = domel('Even the walls talk about Kamil.')

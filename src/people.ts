@@ -64,6 +64,8 @@ export class People {
   scare(x: number, y: number, radius: number) { for (const q of this.list) if ((q.state === 'walk' || q.state === 'stand') && Math.hypot(q.x - x, q.y - y) < radius) this.jump(q, q.x - x, q.y - y, 3) }
   /** A bottle meets someone. It makes them angry, nothing worse. */
   struck(x: number, y: number, z: number) { const q = this.list.find(q => q.state !== 'down' && Math.hypot(q.x - x, q.y - y) < 0.4 && z > q.z && z < q.z + 1.8 * q.look.height); if (q) this.mad(q); return !!q }
+  /** A bullet at x, y, z knocks the one it meets off their feet for a while. */
+  shot(x: number, y: number, z: number) { const q = this.list.find(q => q.state !== 'down' && Math.hypot(q.x - x, q.y - y) < 0.4 && z > q.z && z < q.z + 1.8 * q.look.height); if (!q) return false; Object.assign(q, { state: 'down', timer: T.down, vx: 0, vy: 0, vz: 1.2 }); return true }
   private mad(q: Person) { q.state = 'angry'; q.timer = T.angry; if (this.shouts.length < 8) this.shouts.push(q) }
 
   private jump(q: Person, dx: number, dy: number, v: number) {

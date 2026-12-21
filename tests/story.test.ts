@@ -39,7 +39,7 @@ test('lines are said one after another, longer ones stay longer', () => {
 })
 
 test('the real story: campfire, jacket, garage, kick, letter, gate, car, couriers, with a place in the world for each', () => {
-  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage', 'kick', 'letter', 'gate', 'car', 'couriers']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
+  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage', 'kick', 'letter', 'gate', 'car', 'couriers', 'shootout', 'waybill', 'szelma', 'villa']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
   expect(STEPS[0].lines.some(l => l.text === 'He must be in Bukowina by now...' && l.who !== 'domel')).toBe(true); for (const l of STEPS.flatMap(s => s.lines)) if (typeof l.who === 'number') expect(l.who).toBeLessThan(7)
 })
 test('the letter says who it is afraid of, where the car is and what to tell the man', () => {
@@ -62,6 +62,23 @@ test('the man with the cameras sends Domel to the couriers, and a story saved at
 test('the couriers: armed, they just robbed old Skinder, they serve the Prezes, and they send Domel up a tree', () => {
   const c = STEPS.find(s => s.id === 'couriers')!, they = c.lines.filter(l => typeof l.who === 'string' && /^c[0-2]$/.test(l.who)), all = c.lines.map(l => l.text).join(' ')
   expect(new Set(they.map(l => l.who)).size).toBe(3); expect(they.some(l => /Skinder/.test(l.text))).toBe(true); expect(they.filter(l => /Prezes/.test(l.text)).length).toBeGreaterThanOrEqual(2)
-  expect(they.some(l => /climb a tree/i.test(l.text))).toBe(true); expect(all).toMatch(/hair dryer|pistol|gun/i); expect(c.lines.at(-1)!.who).toBe('domel')
-  expect(EXTRAS.find(e => e.after === 'couriers' && e.spot === 'van')).toBeDefined()
+  expect(they.some(l => /climb a tree/i.test(l.text))).toBe(true); expect(all).toMatch(/hair dryer|pistol|gun/i); expect(c.lines.some(l => l.who === 'domel' && /Couriers, my foot/.test(l.text))).toBe(true)
+  expect(EXTRAS.find(e => e.after === 'waybill' && e.spot === 'van')).toBeDefined()
+})
+
+test('a step that is done by what happens, not by E: on the map, deaf to E, finished from outside', () => {
+  const s = new Story([steps[0], { ...steps[1], auto: true }], [], spots, []); s.use('story:one')
+  expect(s.points()).toEqual([{ id: 'story:two', x: 100, y: 0, radius: 5, label: 'B', prompt: 'Press E to take', quiet: true }]); expect(s.use('story:two')).toBeNull(); expect(s.finish('one')).toBeNull(); expect(s.finish('two')).toEqual(steps[1].lines); expect(s.goal).toBeNull()
+})
+test('after the talk the couriers shoot, and a paper from a pocket leads to Tomaszowo 2', () => {
+  const at = (id: string) => STEPS.find(s => s.id === id)!
+  expect(at('couriers').lines.slice(-2).every(l => typeof l.who === 'string' && l.who.startsWith('c'))).toBe(true); expect(at('shootout').auto).toBe(true); expect(at('shootout').goal).toMatch(/courier/i)
+  const w = at('waybill'); expect(w.letter!.join(' ')).toMatch(/Tomaszowo 2/i); expect(w.letter!.join(' ')).toMatch(/etap weryfikacji/i); expect(w.letter!.join(' ')).toMatch(/III|3/)
+})
+test('Szelma asks questions, and his questions still tell what is going on; the man behind it has no name', () => {
+  const s = STEPS.find(s => s.id === 'szelma')!, his = s.lines.filter(l => l.who === 'szelma'), all = his.map(l => l.text).join(' ')
+  expect(s.near!.who).toBe('szelma'); expect(his.length).toBeGreaterThanOrEqual(7); expect(his.filter(l => /\?$/.test(l.text)).length / his.length).toBeGreaterThan(0.6)
+  for (const k of [/school/i, /Żagań/, /three|3/i, /etap weryfikacji/i, /cash|money/i, /van|courier/i, /power|vote|elect/i]) expect(all).toMatch(k)
+  const v = STEPS.find(s => s.id === 'villa')!; expect(v.letter!.join(' ')).toMatch(/school/i)
+  const every = JSON.stringify([STEPS, EXTRAS]); expect(every).not.toMatch(new RegExp(String.fromCharCode(107, 114, 117, 103), 'i'))   // the man behind it is never named
 })

@@ -5,7 +5,7 @@ const PAUSE = 2
 
 export function nearest(points: Point[], x: number, y: number): Point | null {
   let best: Point | null = null, d = Infinity
-  for (const p of points) { const q = Math.hypot(p.x - x, p.y - y); if (q <= p.radius && q < d) { best = p; d = q } }
+  for (const p of points) { if (p.quiet) continue; const q = Math.hypot(p.x - x, p.y - y); if (q <= p.radius && q < d) { best = p; d = q } }
   return best
 }
 

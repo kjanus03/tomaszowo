@@ -115,7 +115,7 @@ export function darkFigure(b = new Figure()) {
   arms(b, H, pale, { wide: 0.96 }); legs(b, [16, 16, 19], [22, 22, 24], { wide: 0.9 }); return b
 }
 
-type Pose = { state: Person['state'] | 'dark'; t: number; phase: number; stride: number; squat: boolean; look: number; timer: number }
+type Pose = { state: Person['state'] | 'dark' | 'aim'; t: number; phase: number; stride: number; squat: boolean; look: number; timer: number }
 const ease = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x) }
 
 export class Puppet {
@@ -132,10 +132,10 @@ export class Puppet {
   pose(p: Pose, dt: number) {
     // a: smoothed joint angles, so that every change of state flows
     const a = this.a, s = Math.sin(p.phase), c = Math.cos(p.phase), k = p.stride, want = (i: number, v: number, tc = 0.09) => { a[i] += (v - a[i]) * (1 - Math.exp(-dt / tc)) }, squat = p.squat && p.state === 'stand' ? 1 : 0, sway = Math.sin(p.t * 1.7 + p.phase) * 0.03
-    const leap = p.state === 'dodge' ? 1 : 0, mad = p.state === 'angry' ? 1 : 0, fall = p.state === 'down' ? 1 : 0, flail = Math.sin(p.t * 17)
+    const leap = p.state === 'dodge' ? 1 : 0, mad = p.state === 'angry' ? 1 : 0, fall = p.state === 'down' ? 1 : 0, flail = Math.sin(p.t * 17), aim = p.state === 'aim'
     want(0, HIP - squat * 0.5 - Math.abs(s) * 0.025 * k - leap * 0.12); want(1, squat * -0.42 - 0.04 * k - leap * 0.35 + mad * -0.06 + sway * 0.3); want(2, p.look, 0.25)
-    want(3, squat ? 0.95 : leap ? 2.5 : fall ? 1.2 + flail * 0.2 : -s * 0.55 * k + sway); want(4, squat ? 0.95 : leap ? 2.2 : fall ? 1.5 - flail * 0.2 : mad ? 2.55 + Math.sin(p.t * 13) * 0.28 : s * 0.55 * k - sway, 0.06)
-    want(5, squat ? 2.0 : leap ? 0.9 : fall ? 0.5 : s * 0.52 * k); want(6, squat ? -2.35 : leap ? -0.9 : fall ? -0.4 : -Math.max(0, c) * 0.85 * k); want(7, squat ? 1.9 : leap ? -0.5 : fall ? 0.2 : -s * 0.52 * k); want(8, squat ? -2.3 : leap ? -0.7 : fall ? -0.2 : -Math.max(0, -c) * 0.85 * k)
+    want(3, squat ? 0.95 : leap ? 2.5 : fall ? 1.2 + flail * 0.2 : -s * 0.55 * k + sway); want(4, aim ? 1.52 : squat ? 0.95 : leap ? 2.2 : fall ? 1.5 - flail * 0.2 : mad ? 2.55 + Math.sin(p.t * 13) * 0.28 : s * 0.55 * k - sway, 0.06)
+    want(5, squat ? 2.0 : leap ? 0.9 : fall ? 0.5 : s * 0.52 * k); want(6, squat ? -2.35 : leap ? -0.9 : fall ? -0.4 : -Math.max(0, c) * 0.85 * k); want(7, squat ? 1.9 : leap ? -0.5 : fall ? 0.2 : -s * 0.52 * k); want(8, aim ? 0 : squat ? -2.3 : leap ? -0.7 : fall ? -0.2 : -Math.max(0, -c) * 0.85 * k)
     want(9, leap * 0.5 + fall * 0.5 + (p.state === 'dark' ? -0.02 : 0.06)); want(10, squat ? 0.32 : fall * 0.2)
     this.down += (fall ? 1 : -1) * dt / (fall ? 0.28 : 0.7); this.down = Math.min(1, Math.max(0, this.down)); const d = ease(this.down)
     this.set(0, -1, 0, 0, a[0] * (1 - d) + 0.16 * d, a[1] + d * 1.5); this.set(1, 0, 0, 0, 0.56, -a[1] * 0.8 - d * 0.25, 0, a[2])
@@ -143,6 +143,8 @@ export class Puppet {
     this.set(4, 0, -0.095, 0, 0, a[5] - a[1], a[10], 0); this.set(5, 4, 0, 0, -KNEE, a[6]); this.set(6, 0, 0.095, 0, 0, a[7] - a[1], -a[10], 0); this.set(7, 6, 0, 0, -KNEE, a[8])
     this.bend(0, 0); this.done()
   }
+  /** Where joint `k` is, in the frame of the figure (before its own place and size). */
+  bone(k: number) { return this.bones[k] }
   private bend(l: number, r: number) { for (const [k, s, e] of [[8, -1, l], [9, 1, r]] as const) this.set(k, k - 6, ...ARM(s).upper, e) }
   private done() {
     this.group.updateMatrixWorld(); this.shadow.matrix.copy(this.group.matrixWorld); this.shadow.matrixWorldNeedsUpdate = true

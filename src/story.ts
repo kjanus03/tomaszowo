@@ -1,8 +1,8 @@
 /** A story told in steps, one after another: go to a place, press E, hear what is said. Rules only; the words are in quests.ts. */
 import type { Point, Spot } from './frame'
 
-/** `who`: Domel himself, the man with the cameras, the number of a seat at the campfire, or one of the three couriers at the yellow van */
-export interface Line { who: 'domel' | 'man' | number | 'c0' | 'c1' | 'c2'; text: string }
+/** `who`: Domel himself, the man with the cameras, the number of a seat at the campfire, one of the three couriers at the yellow van, or the man in the hedge */
+export interface Line { who: 'domel' | 'man' | number | 'c0' | 'c1' | 'c2' | 'szelma'; text: string }
 export interface Step {
   id: string
   /** name of the place in the manifest, and what the map calls it */
@@ -16,11 +16,13 @@ export interface Step {
   hint: string
   lines: Line[]
   sound?: 'pocket' | 'lock' | 'kick' | 'paper' | 'buzz'
-  /** the letter is on the screen first, `lines` come when it is put away */
-  letter?: boolean
+  /** a paper on the screen first, these paragraphs; `lines` come when it is put away */
+  letter?: string[]
+  /** done by what happens, not by E: on the map, but `finish` ends it */
+  auto?: boolean
 }
 /** A place that keeps talking once the step `after` is done; its talks come in turn. */
-export interface Extra { id: string; after: string; spot: string; label: string; prompt: string; talks: Line[][]; letter?: boolean }
+export interface Extra { id: string; after: string; spot: string; label: string; prompt: string; talks: Line[][]; letter?: string[] }
 
 const PRE = 'story:', FIRST_HINT = 90, NEXT_HINT = 120, GREET = 8, SLOW = 9, SEEN = 14, GONE = 48
 /** The first version ended here and saved only 'end' instead of the last step done. */
@@ -49,16 +51,19 @@ export class Story {
   /** Places that answer to E now and belong on the map. */
   points(): Point[] {
     const s = this.step, at = (q: { id: string; spot: string; label: string; prompt: string }): Point => { const { x, y, radius } = this.spots[q.spot]; return { id: PRE + q.id, x, y, radius, label: q.label, prompt: q.prompt } }
-    return [...(s ? [at(s)] : []), ...this.extras.filter(e => this.passed(e.after)).map(at)]
+    return [...(s ? [s.auto ? { ...at(s), quiet: true } : at(s)] : []), ...this.extras.filter(e => this.passed(e.after)).map(at)]
   }
 
   /** E was pressed at one of `points()`. */
   use(id: string): Line[] | null {
     const s = this.step, e = this.extras.find(e => PRE + e.id === id && this.passed(e.after))
-    if (s && id === PRE + s.id) { this.at++; this.greeted = false; this.hintAt = null; return s.lines }
+    if (s && !s.auto && id === PRE + s.id) { this.at++; this.greeted = false; this.hintAt = null; return s.lines }
     if (!e) return null
     const n = this.turn[e.id] ?? 0; this.turn[e.id] = n + 1; return e.talks[n % e.talks.length]
   }
+
+  /** What happened ends the step `id`, if it is the one being done: its lines, or null. */
+  finish(id: string): Line[] | null { const s = this.step; if (!s?.auto || s.id !== id) return null; this.at++; this.greeted = false; this.hintAt = null; return s.lines }
 
   /** `now` in seconds, `v` speed of the bike. */
   update(now: number, x: number, y: number, v: number): Line[] | null {

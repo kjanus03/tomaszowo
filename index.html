@@ -26,7 +26,7 @@
   <button id="again" type="button" hidden>Start the story again</button>
   <p id="wrong" role="alert" hidden></p>
   <ul id="keys">
-    <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</li><li><kbd>Space</kbd> slide</li><li><kbd>Q</kbd> or click: throw a bottle</li><li><kbd>E</kbd> do something</li><li id="swap" hidden><kbd>C</kbd> car or bike</li><li><kbd>M</kbd> map</li><li><kbd>N</kbd> night</li><li><kbd>V</kbd> <span id="sound" role="status">sound</span></li>
+    <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</li><li><kbd>Space</kbd> slide</li><li><kbd>Q</kbd> or click: throw a bottle</li><li><kbd>E</kbd> do something</li><li id="swap" hidden><kbd>C</kbd> car or bike</li><li id="shoot" hidden><kbd>F</kbd> shoot</li><li><kbd>M</kbd> map</li><li><kbd>N</kbd> night</li><li><kbd>V</kbd> <span id="sound" role="status">sound</span></li>
   </ul>
   <p id="credits">Map data: GUGiK (geoportal.gov.pl), © OpenStreetMap contributors, Powiat żagański</p>
 </form>
@@ -35,6 +35,7 @@
   <p id="caption" role="status"></p>
   <p id="goal" role="status"></p>
   <p id="prompt" role="status"></p>
+  <p id="gun" hidden><span id="hearts" aria-label="lives"></span><span id="rounds" aria-label="rounds"></span></p>
 </div>
 <section id="letter" role="dialog" aria-modal="true" aria-label="A letter" hidden><article><div></div><button type="button">Put it away</button></article></section>
 <button id="map" type="button" hidden aria-expanded="false" aria-label="Open the map"><canvas></canvas></button>

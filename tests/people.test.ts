@@ -38,3 +38,6 @@ test('a bottle thrown at a person breaks on them and makes them angry, not fall'
   for (let t = 0; t < 1; t += DT) for (const s of l.step(w, undefined, p)) on = s.on
   expect(on).toBe('person'); expect(q.state).toBe('angry')
 })
+test('a bullet puts a villager down for a while, and only one at a time', () => {
+  const q = ahead({ sleepy: 0 }); b.vf = 0; expect(p.shot(q.x, q.y, q.z + 3)).toBe(false); expect(p.shot(q.x, q.y, q.z + 1)).toBe(true); expect(q.state).toBe('down'); expect(p.shot(q.x, q.y, q.z + 1)).toBe(false)
+})

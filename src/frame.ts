@@ -1,7 +1,8 @@
 /** Game logic and drawing share one frame: local metres, x east, y north, z up; heading 0 = north, counter-clockwise. */
 
 export interface Ramp { x: number; y: number; heading: number; w: number; l: number; h: number }
-export interface Point { id: string; x: number; y: number; radius: number; label: string; prompt: string }
+/** `quiet`: on the map only, E does nothing there */
+export interface Point { id: string; x: number; y: number; radius: number; label: string; prompt: string; quiet?: boolean }
 export interface Chunk { start: number; count: number; center: [number, number, number]; radius: number }
 /** `w` across, `l` along the heading, `h` high */
 export interface Rock { x: number; y: number; heading: number; w: number; l: number; h: number }
@@ -28,6 +29,7 @@ export interface GarageDoor { x: number; y: number; heading: number; left: numbe
 /** `from`: where the furrow starts; `hide`: the pine somebody stands behind, x, y and radius of the trunk */
 export interface UfoPlan { field: { x: number; y: number; heading: number; from: [number, number] }; wood: { x: number; y: number; heading: number; hide: [number, number, number] }; cut: number[][]; soil: number[][]; trail: { w: number; p: number[][] }[] }
 import type { CiuchexPlan } from './ciuchex'
+import type { EstatePlan } from './tomaszowo2'
 export interface Manifest {
   version: number
   credits: string[]
@@ -41,6 +43,7 @@ export interface Manifest {
   fort: FortPlan
   ufo: UfoPlan
   ciuchex: CiuchexPlan
+  tomaszowo2: EstatePlan
   story: { spots: Record<string, Spot>; tags: Tag[]; garage: GarageDoor }
   meshes: Record<string, { vertices: number; cut: number; chunks: Chunk[] }>
   trees: { near: number; far: number }

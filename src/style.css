@@ -76,3 +76,7 @@ body { background: linear-gradient(#2b1746, #8d2a5c 38%, #ee6a3a 68%, #ffc45a); 
 @keyframes drop { from { transform: rotate(5deg) translateY(-40px); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) { #prompt, #caption, #goal { transition-duration: .01s; } #map, #letter article { animation: none; } #landing, #landing * { transition: none; } }
+#gun { position: absolute; right: 30px; top: 30px; margin: 0; padding: .25em .7em .3em; background: var(--ink); transform: skewX(-8deg); display: flex; gap: .7em; align-items: center; }
+#hearts { color: #ff4fa0; font-size: 26px; letter-spacing: .08em; } #hearts.hit { animation: hurt .35s; }
+#rounds { display: flex; gap: 4px; } #rounds i { width: 7px; height: 20px; border-radius: 3px 3px 1px 1px; background: #f2c22b; } #rounds i.spent { background: #fff3; } #rounds.loading i { animation: blink .5s infinite alternate; }
+@keyframes hurt { 30% { transform: scale(1.5); color: #fff; } } @keyframes blink { to { opacity: .3; } }

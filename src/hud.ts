@@ -4,6 +4,14 @@ const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as
 export class Hud {
   private shown: string | null = null; private timer = 0
   show() { el('hud').hidden = false }
+  private arms = ''
+  /** The gun in the corner: lives and rounds; null hides it. */
+  gun(o: { hearts: number; ammo: number; mag: number; loading: boolean } | null) {
+    const key = o ? `${o.hearts}/${o.ammo}/${o.loading}` : ''; if (key === this.arms) return
+    const h = el('hearts'), was = this.arms.split('/')[0]; this.arms = key; el('gun').hidden = !o; if (!o) return
+    h.textContent = '♥'.repeat(o.hearts) + '♡'.repeat(3 - o.hearts); if (was && Number(was) > o.hearts) { h.classList.remove('hit'); void h.offsetWidth; h.classList.add('hit') }
+    const r = el('rounds'); r.classList.toggle('loading', o.loading); r.replaceChildren(...Array.from({ length: o.mag }, (_, k) => Object.assign(document.createElement('i'), { className: k < o.ammo ? '' : 'spent' })))
+  }
   prompt(text: string | null) {
     if (text === this.shown) return
     this.shown = text; const p = el('prompt'); p.classList.toggle('on', !!text); if (!text) return
