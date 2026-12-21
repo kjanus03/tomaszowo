@@ -119,14 +119,17 @@ export const STEPS: Step[] = [
 const boss = (text: string): Line => ({ who: 'boss', text }), lizard = (text: string): Line => ({ who: 'lizard', text })
 /** The bad end at the warehouse: the man with no name, in Polish, then one shot. Nobody can do anything about it. */
 export const MONOLOGUE: Line[] = [
-  boss('Dobry wieczór, Domel. Wychodzimy tutaj na przeciw...'), boss('...na przeciw ludziom. Na przeciw tobie. Z rewolwerem.'),
-  boss('Jeżeli chodzi o szkoły... jeżeli chodzi o dachy... jeżeli chodzi o ciebie...'), boss('Dach raz. Dach dwa. I mamy trzeci konkurs.'),
-  lizard('Konkurs składania dokumentów, szefie. Wszystkie złożone. Ssss.'), boss('Ja nie kradnę, Domel. Ja weryfikuję. Trzy razy.'),
-  boss('Szelma nigdy nie był nawet blisko zrozumienia skali przekrętu.'), boss('Szelma ma pytania. Ja mam trzy baseny odpowiedzi! Ha. Ha. Ha.'),
-  boss('A szkoła? To taka bardzo fajna szkoła związana ze środowiskiem lokalnym.'), boss('Lokalnym! Beton, Tomaszowo 2, kadencja, kadencja, kadencja.'),
-  lizard('Szefie... chłopak złożył dokumenty?'), boss('Nie złożył. I tutaj konkurs.'),
+  boss('Brawo. Brawo. Brawo. Trzy razy, Domel. Zawsze trzy razy.'), boss('Wychodzimy tutaj na przeciw... ludziom, którzy zadają pytania.'),
+  boss('A wiesz, jak im odpowiadamy? Basenem. Bramą. Złotem.'), boss('Jeżeli chodzi o dachy, przeciekają. Jeżeli chodzi o pieniądze, też.'),
+  lizard('Przeciekają do nas, szefie. Kropla po kropli. Ssss.'), boss('Pierwszy dach. Drugi dach. I mamy trzeci konkurs!'),
+  lizard('Konkurs składania dokumentów. Termin minął wczoraj. Twój wniosek nie wpłynął.'), boss('Szkoła? To taka bardzo fajna szkoła związana ze środowiskiem lokalnym!'),
+  boss('Lokalnym. Lokalnym! Lo-kal-nym! Ha... ha... ha...'), boss('Szelma nigdy nie był nawet blisko zrozumienia skali przekrętu. Ty też nie.'),
+  boss('Wiesz, ile kosztuje cisza w Tomaszowie? Trzy złote. I jedna kula.'), boss('Liczę do trzech. Raz.'),
+  lizard('Dwa... Ssss.'), boss('Trzy to ja, Domel. I tutaj konkurs.'),
   boss('Prawda jest taka, że gra od początku była na etapie weryfikacji.'),
 ]
+/** the revolver comes up when he starts to count */
+export const AIM_FROM = MONOLOGUE.findIndex(l => l.text.startsWith('Liczę do trzech'))
 /** Places that still have something to say later: one answer at a time, going round. */
 export const EXTRAS: Extra[] = [{
   id: 'again', after: 'campfire', spot: 'campfire', label: 'Campfire', prompt: 'Press E to ask again',

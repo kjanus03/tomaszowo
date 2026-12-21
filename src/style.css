@@ -104,3 +104,4 @@ body.cinema #hud, body.cinema #map { visibility: hidden; }
 #pause button { padding: .35em 1em .4em; border: 2px solid var(--paper); background: none; color: var(--paper); font: 600 22px/1.2 var(--text); cursor: pointer; }
 #pause button:hover, #pause button:focus-visible { background: var(--paper); color: #000; outline: none; }
 #pause button kbd { display: inline-grid; place-items: center; min-width: 1.5em; margin-right: .3em; padding: .05em .3em; border: 2px solid currentColor; border-radius: 4px; font: 600 .8em/1.2 var(--text); }
+.who { font-weight: 700; letter-spacing: .03em; }

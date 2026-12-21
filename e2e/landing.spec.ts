@@ -1,4 +1,5 @@
 import { test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { brightness, expect, ride, watch } from './helpers'
 
 const go = (page: any) => page.getByRole('button', { name: 'Ride' })
@@ -46,4 +47,11 @@ test('Escape pauses the ride and shows the controls over the main theme; Escape 
   await page.keyboard.press('Escape'); await expect(pause).toBeHidden(); await expect.poll(juke).toBe(song)
   await page.keyboard.press('KeyM'); await expect(page.locator('#map')).toHaveAttribute('aria-expanded', 'true'); await page.keyboard.press('Escape'); await expect(page.locator('#map')).toHaveAttribute('aria-expanded', 'false'); await page.waitForTimeout(300); await expect(pause).toBeHidden()
   await page.keyboard.press('Escape'); await expect(pause).toBeVisible(); await pause.getByRole('button', { name: /Back to the ride/ }).click(); await expect(pause).toBeHidden(); expect(errors).toEqual([])
+})
+test('the page itself starts the world download, and every file is asked for only once', async ({ page }) => {
+  const asked: string[] = []; page.on('request', r => { if (r.url().includes('/world/')) asked.push(r.url().split('/world/')[1]) })
+  await page.goto('/'); await expect(go(page)).toBeEnabled({ timeout: 60_000 })
+  const files = ['manifest.json', ...Object.keys(JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).files)]
+  for (const f of files) expect(asked.filter(a => a === f), f).toHaveLength(1)
+  expect(await page.evaluate(() => (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).find(e => e.name.endsWith('/world/landmarks.bin.gz'))!.initiatorType)).toBe('link')
 })

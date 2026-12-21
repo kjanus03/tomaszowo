@@ -65,7 +65,7 @@ test('the ride is silent while the map is open', async ({ page }) => {
 test('somebody asks about Kamil or complains about Domel, over a head when a villager is near', async ({ page }) => {
   const errors = watch(page); await ride(page, '/?ride&seed=3')
   await page.evaluate(() => { const g = window.__game, q = g.people.list[0], s = Math.sin(g.bike.heading), c = Math.cos(g.bike.heading); Object.assign(q, { x: g.bike.x - s * 9 + c * 2, y: g.bike.y + c * 9 + s * 2, state: 'stand', timer: 60 }) })
-  await expect(page.locator('#bubble')).toContainText(/Kamil|Domel/, { timeout: 15_000 }); await expect(page.locator('#bubble')).toHaveClass(/on/)
+  await expect(page.locator('#bubble')).toContainText(/^[A-Z ]+: .*(Kamil|Domel)/, { timeout: 15_000 }); await expect(page.locator('#bubble')).toHaveClass(/on/)
   const box = (await page.locator('#bubble').boundingBox())!, view = page.viewportSize()!; expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(view.width); expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThan(view.height * 0.8); expect(errors).toEqual([])
 })
 test('seven people sit round the campfire, and they shout at a fast pass', async ({ page }) => {
@@ -100,7 +100,7 @@ test('the couriers by the yellow van: they talk of Skinder and the Prezes, send 
   test.setTimeout(120_000); const errors = watch(page); await page.addInitScript(() => { if (!localStorage.getItem('tomaszowo.story')) localStorage.setItem('tomaszowo.story', JSON.stringify({ done: 'car', told: true, crossed: [] })) }); await ride(page)
   const goal = page.locator('#goal'), said = page.locator('#bubble, #caption'); await expect(goal).toHaveText('Find the yellow van by the playground'); expect(await page.evaluate(() => window.__game.couriers.vans.length)).toBe(2)
   await place(page, -20.5, 24, 0); await expect(page.locator('#prompt')).toHaveText('Press E to talk to the couriers', { timeout: 30_000 }); await expect(page.locator('#prompt')).toHaveClass(/on/, { timeout: 30_000 }); await page.keyboard.press('KeyE')
-  await expect(said.filter({ hasText: 'Skinder' })).toHaveCount(1, { timeout: 30_000 }); await expect(goal).toHaveText('Knock out the couriers'); await expect(said.filter({ hasText: 'go climb a tree' })).toHaveCount(1, { timeout: 60_000 })
+  await expect(said.filter({ hasText: 'Skinder' })).toHaveCount(1, { timeout: 30_000 }); await expect(said.filter({ hasText: /^WALDEK: That night we were at Skinder/ })).toHaveCount(1); await expect(goal).toHaveText('Knock out the couriers'); await expect(said.filter({ hasText: 'go climb a tree' })).toHaveCount(1, { timeout: 60_000 })
   await page.waitForFunction(() => window.__game.couriers.fighting, null, { timeout: 60_000 }); await expect(page.locator('#gun')).toBeVisible(); await expect(page.locator('#shoot')).not.toHaveAttribute('hidden'); expect(errors).toEqual([])
 })
 test('F knocks the three out; a paper from a pocket leads to Szelma in a hedge and the board of plot 3', async ({ page }) => {
@@ -126,7 +126,7 @@ test('following the money: Szelma sends Domel to the warehouse, a man in a check
   await expect(choice).toBeVisible({ timeout: 30_000 }); await page.keyboard.press('Digit1'); await expect(goal).toHaveText('Go back to Szelma')
   await place(page, 487.5, 266.5, Math.PI); await expect(prompt).toHaveText('Press E to ask Szelma about the money', { timeout: 60_000 }); await expect(prompt).toHaveClass(/on/, { timeout: 30_000 }); await page.keyboard.press('KeyE')
   await expect(goal).toHaveText('Look at the warehouse by the airfield', { timeout: 60_000 }); await place(page, 502.6, 513, 0)
-  await expect(page.locator('body')).toHaveClass(/cinema/, { timeout: 30_000 }); await expect(sub).toContainText('Wychodzimy tutaj na przeciw', { timeout: 30_000 })
+  await expect(page.locator('body')).toHaveClass(/cinema/, { timeout: 30_000 }); await expect(sub).toContainText('SZEF: Brawo. Brawo. Brawo.', { timeout: 30_000 })
   const still = await page.evaluate(() => [window.__game.bike.x, window.__game.bike.y]); await page.keyboard.press('KeyF'); await page.keyboard.press('KeyQ'); await page.keyboard.down('KeyW'); await page.waitForTimeout(600); await page.keyboard.up('KeyW'); expect(await page.evaluate(() => [window.__game.bike.x, window.__game.bike.y, window.__game.bottles.list.length])).toEqual([...still, 0])
   await page.evaluate(() => { const s = window.__game.sound, f = s.fatal.bind(s), w = window as any; w.fatal = 0; s.fatal = () => { w.fatal++; f() } }); await page.evaluate(() => { const e = window.__game.ending!; e.t = e.bang - 2.5 }); await expect(sub).toContainText('na etapie weryfikacji', { timeout: 10_000 })
   await expect(over).toBeVisible({ timeout: 15_000 }); expect(await page.evaluate(() => (window as any).fatal)).toBe(1); await expect(over).toContainText('KONIEC GRY'); await page.waitForTimeout(800); await page.keyboard.press('KeyE')
@@ -141,5 +141,5 @@ test('two wrecks: one can be jumped over, by the other somebody small runs off',
   const errors = watch(page); await ride(page); await place(page, 435, 486, -0.2); await page.evaluate(() => { window.__game.bike.vf = 14 }); await page.keyboard.down('KeyW')
   await page.waitForFunction(() => { const g = window.__game, b = g.bike; return b.airborne && b.z - g.world.ground(b.x, b.y) > 1 }, null, { timeout: 6000 }); await page.keyboard.up('KeyW'); await expect(page.locator('#caption')).toContainText('not a weather balloon', { timeout: 4000 })
   await place(page, -337, -110, -1.6); await page.waitForTimeout(300); expect(await page.evaluate(() => window.__game.ufos.small.here)).toBe(true); await place(page, -326, -108, -1.6); await page.waitForFunction(() => !window.__game.ufos.small.here, null, { timeout: 3000 })
-  await expect(page.locator('#caption')).toContainText('never drinking again', { timeout: 12_000 }); expect(errors).toEqual([])
+  await expect(page.locator('#caption')).toContainText('DOMEL: I am never drinking again', { timeout: 12_000 }); expect(errors).toEqual([])
 })

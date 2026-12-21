@@ -35,6 +35,8 @@ export class Post {
     const q = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'in vec3 position; out vec2 uv; void main(){uv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, uniforms: this.u, depthTest: false, depthWrite: false })); q.frustumCulled = false; this.scene.add(q)
   }
 
+  /** Compiles the full-screen shader ahead of the first frame. */
+  compile() { return this.r.compileAsync(this.scene, this.flat) }
   /** `blur` and `flash` 0 to 1; `dir` is the direction of travel, the blur streams out of it; `style` 1 is painted, 0 plain. */
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, blur: number, flash: number, dir: [number, number], dark = 0, time = 0, style = 0) {
     const r = this.r

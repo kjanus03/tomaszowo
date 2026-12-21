@@ -1,5 +1,7 @@
 /** Text over the picture: prompt, subtitle and the black screen. */
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+/** "NAME: words", the name in bold */
+export const said = (p: HTMLElement, text: string, name?: string) => p.replaceChildren(...(name ? [Object.assign(document.createElement('b'), { className: 'who', textContent: name + ':' }), ' '] : []), text)
 
 export class Hud {
   private shown: string | null = null; private timer = 0
@@ -18,10 +20,10 @@ export class Hud {
     const [a, b] = text.split(/Press E /); p.replaceChildren(...(b === undefined ? [a] : ['Press ', Object.assign(document.createElement('kbd'), { textContent: 'E' }), ' ' + b]))
   }
   /** `own`: Domel says it himself. */
-  say(text: string, seconds = 3.2, own = false) { const p = el('caption'); p.textContent = text; p.classList.toggle('own', own); p.classList.add('on'); clearTimeout(this.timer); this.timer = window.setTimeout(() => p.classList.remove('on'), seconds * 1000) }
+  say(text: string, seconds = 3.2, own = false, name?: string) { const p = el('caption'); said(p, text, name); p.classList.toggle('own', own); p.classList.add('on'); clearTimeout(this.timer); this.timer = window.setTimeout(() => p.classList.remove('on'), seconds * 1000) }
   private spoken = 0
   /** A speech bubble; `place` keeps it over somebody's head. */
-  speak(text: string, seconds = 3.6) { el('bubble').textContent = text; this.spoken = performance.now() + seconds * 1000 }
+  speak(text: string, seconds = 3.6, name?: string) { said(el('bubble'), text, name); this.spoken = performance.now() + seconds * 1000 }
   get speaking() { return performance.now() < this.spoken }
   /** Window pixels of the top of the head, or null when out of view. */
   place(at: { x: number; y: number } | null) {

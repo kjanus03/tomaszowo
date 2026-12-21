@@ -1,4 +1,6 @@
 /** What sits over the picture: the pause screen with the controls, and in the last part of the story a choice of two ways, subtitles for the cutscene, and the screen after the bad end. */
+import { said } from './hud'
+
 const el = (id: string) => document.getElementById(id) as HTMLElement
 
 /** Two or more ways to go on, as buttons; 1, 2, ... pick one too. The game waits meanwhile. */
@@ -18,7 +20,7 @@ export class Choice {
 export class Cinema {
   private sub = el('subtitle')
   on(yes: boolean) { document.body.classList.toggle('cinema', yes); if (!yes) this.say(null) }
-  say(text: string | null) { this.sub.hidden = !text; this.sub.textContent = text ?? '' }
+  say(text: string | null, name?: string) { this.sub.hidden = !text; said(this.sub, text ?? '', text ? name : undefined) }
 }
 
 /** Black, the end, and a way back to the choice. */

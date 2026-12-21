@@ -31,8 +31,9 @@ import { loadWorld } from './load'
 import { Loose } from './loose'
 import { Minimap } from './minimap'
 import { Jukebox } from './jukebox'
+import { COURIERS, PEOPLE, SEATS, SOMEBODY, speaker as nameOf } from './names'
 import { Post } from './post'
-import { People, type Person } from './people'
+import { People, type Kind, type Person } from './people'
 import { darkModel, peopleModels } from './peopleModel'
 import { bottleModels, crossGeometry, looseModels, rampGeometry } from './propModels'
 import { Camp } from './camp'
@@ -46,7 +47,7 @@ import { Ending } from './ending'
 import { Choice, Cinema, GameOver, Pause } from './cinema'
 import { campModel } from './campModel'
 import { Campfire } from './strum'
-import { BUZZER, EXTRAS, INTRO, MONOLOGUE, STEPS, TAG_LINE, THE_END } from './quests'
+import { AIM_FROM, BUZZER, EXTRAS, INTRO, MONOLOGUE, STEPS, TAG_LINE, THE_END } from './quests'
 import { Playground } from './playground'
 import { playgroundModel } from './playgroundModel'
 import { Speech, Story, type Line } from './story'
@@ -62,7 +63,7 @@ import { flight, open, PLACES, showroom } from './showroom'
 import { Sound } from './sound'
 import { TUNE } from './tune'
 
-type Speaker = Pick<Person, 'x' | 'y' | 'z'> & { look: { height: number } }
+type Speaker = Pick<Person, 'x' | 'y' | 'z'> & { look: { height: number; kind?: Kind }; name?: string }
 const KEPT = 'tomaszowo.story'
 const FLIGHT = 1.1, STAY = 6
 
@@ -70,11 +71,12 @@ async function start() {
   const hud = new Hud(), say = (t: string, seconds?: number, own?: boolean) => hud.say(t, seconds, own)
   const landing = new Landing(), sound = new Sound(), jukebox = new Jukebox(sound, import.meta.env.BASE_URL + 'music/'), query = new URLSearchParams(location.search), canvas = document.getElementById('view') as HTMLCanvasElement
   if (!document.createElement('canvas').getContext('webgl2')) return landing.fail('This game needs WebGL 2. Try a current Chrome, Firefox or Edge, with hardware acceleration on.')
+  // While the world downloads: the GL context and the sticker sheet (which waits for its fonts) need nothing from it
+  const sheet = stickers(), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace
   let mode: 'landing' | 'ride' = 'landing'
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { sound.start(); jukebox.wake() })
   landing.sound(!sound.muted); addEventListener('keydown', e => { if (e.code !== 'KeyV' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; sound.mute(); landing.sound(!sound.muted); if (mode === 'ride') say(sound.muted ? 'Sound off' : 'Sound on') })
-  const data = await landing.load(p => loadWorld(import.meta.env.BASE_URL + 'world/', p)), { world, manifest } = data; landing.credits(manifest.credits)
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace
+  const data = await landing.load(p => loadWorld(import.meta.env.BASE_URL + 'world/', p)), { world, manifest } = data; landing.credits(manifest.credits); performance.mark('world')
   const village = buildScene(data, renderer, await signSheet(data.images.signs)), { scene, casters } = village, camera = new THREE.PerspectiveCamera(62, 1, 0.3, 3500); camera.up.set(0, 0, 1)
 
   const s = manifest.spawn, bike = spawn(world, s.x, s.y, s.heading), before: Bike = { ...bike }, seen: Bike = { ...bike }
@@ -88,19 +90,19 @@ async function start() {
   const kept = (() => { try { return localStorage.getItem(KEPT) } catch { return null } })(), story = new Story(STEPS, EXTRAS, manifest.story.spots, manifest.story.tags, kept), speech = new Speech(), walls = wallModels(manifest.story.tags, world, village.shared); scene.add(walls.group)
   const J = manifest.story.spots.jacket, lying = jacketGeometry(), jacket = new THREE.Mesh(lying, village.props), jacketShade = new THREE.Mesh(lying, village.depth); for (const m of [jacket, jacketShade]) { m.position.set(J.x, J.y, world.floor(J.x, J.y)); m.rotation.z = J.heading ?? 0 } scene.add(jacket); casters.add(jacketShade); const roll = model.load(rollGeometry())
   const playground = new Playground(manifest.playground, world), toys = playgroundModel(playground, world, village.props, village.depth, village.shared); scene.add(toys.group); casters.add(toys.shadow)
-  const kit = material(village.shared, VS, PROPS, { signs: { value: await stickers() } }, { side: THREE.DoubleSide }), note = new Letter()
+  const kit = material(village.shared, VS, PROPS, { signs: { value: await sheet } }, { side: THREE.DoubleSide }), note = new Letter()
   const fort = new Fort(manifest.fort, world), yard = fortModel(fort, world, kit, village.depth), garage = garageModel(manifest.story.garage, kit, village.depth), car = makeCar(kit, village.depth); const ufos = new Ufos(manifest.ufo, world), wrecks = ufoModel(ufos, world, kit, village.depth); for (const m of [yard, garage, car, wrecks]) { scene.add(m.group); casters.add(m.shadow) }
   const couriers = new Couriers(manifest.ciuchex, world), yellow = ciuchexModel(couriers, world, kit, village.depth, village.shared, kit.uniforms.signs); scene.add(yellow.group); casters.add(yellow.shadow)
-  const courier = (k: number): Speaker => ({ ...couriers.people[k], look: { height: 1 } })
+  const courier = (k: number): Speaker => ({ ...couriers.people[k], look: { height: 1 }, name: COURIERS[k] })
   const estate = new Estate(manifest.tomaszowo2, world), t2 = estateModel(estate, world, kit, village.depth, village.shared, kit.uniforms.signs); scene.add(t2.group); casters.add(t2.shadow)
-  const szelma: Speaker = { ...estate.szelma, look: { height: 0.76 } }
+  const szelma: Speaker = { ...estate.szelma, look: { height: 0.76 }, name: nameOf('szelma') }
   const warehouse = new Warehouse(manifest.hangar, world), den = hangarModel(warehouse, world, kit, village.depth, village.shared, kit.uniforms.signs); scene.add(den.group); casters.add(den.shadow)
   const pick = new Choice(), cinema = new Cinema(), gameOver = new GameOver(), pause = new Pause()
   // Escape pauses, unless it closes the letter or the map: decided in the capture phase, before the map hears the key
   addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat && mode === 'ride' && !note.open && !map.open && !pick.open && !gameOver.open && !ending) pause.show(!pause.open) }, true)
   pause.onChange = on => { jukebox.pause(on); input.forget(); if (!on) canvas.focus({ preventScroll: true }) }; let ending: Ending | null = null; const campLight = new THREE.Vector3()
   const gun = new Gun(), life = new Life(), bullets = tracerModel(); scene.add(bullets.mesh); let told = false, loading = false
-  const horn = (() => { const [x, y] = fort.at(manifest.fort.gate[1] + 0.3, manifest.fort.fence[1] - 0.2); return { x, y, z: world.ground(x, y) + 0.9, look: { height: 1 } } })()
+  const horn = (() => { const [x, y] = fort.at(manifest.fort.gate[1] + 0.3, manifest.fort.fence[1] - 0.2); return { x, y, z: world.ground(x, y) + 0.9, look: { height: 1 }, name: nameOf('man') } })()
   const ramps = rampGeometry(manifest.ramps, world); scene.add(new THREE.Mesh(ramps, village.props)); casters.add(new THREE.Mesh(ramps, village.depth))
 
   const input = new Input(window), clock = new Clock(), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, chase = new ChaseCamera({ reduced }), governor = new Governor(), juice = new Juice({ reduced }), effects = makeEffects(juice, village.shared, scene), post = new Post(renderer)
@@ -174,10 +176,11 @@ async function start() {
   function over(q: Speaker) { head.set(q.x, q.y, q.z + 1.95 * q.look.height); const d = Math.hypot(q.x - bike.x, q.y - bike.y); head.project(camera); return d < 45 && head.z < 1 && Math.abs(head.x) < 1.05 && Math.abs(head.y) < 1.1 ? { x: (head.x * 0.5 + 0.5) * innerWidth, y: (0.5 - head.y * 0.5) * innerHeight, d } : null }
   function talk(line: string, who?: Speaker, tin = false) {
     if (!who) { let best = 26; for (const q of people.list) { const at = q.state !== 'down' ? over(q) : null; if (at && at.d < best && Math.abs(head.x) < 0.85) { best = at.d; who = q } } }
-    if (!who || Math.hypot(bike.vf, bike.vs) > 13 || !over(who)) { speaker = null; say(line, 3.6); if (tin) sound.radio(0.8, line.length); return }
-    const near = clamp(1.1 - Math.hypot(who.x - bike.x, who.y - bike.y) / 45, 0, 1); speaker = who; hud.speak(line); tin ? sound.radio(near, line.length) : sound.voice(near)
+    const name = who?.name ?? (who?.look.kind ? PEOPLE[who.look.kind] : SOMEBODY)
+    if (!who || Math.hypot(bike.vf, bike.vs) > 13 || !over(who)) { speaker = null; hud.say(line, 3.6, false, name); if (tin) sound.radio(0.8, line.length); return }
+    const near = clamp(1.1 - Math.hypot(who.x - bike.x, who.y - bike.y) / 45, 0, 1); speaker = who; hud.speak(line, undefined, name); tin ? sound.radio(near, line.length) : sound.voice(near)
   }
-  function line(l: Line) { if (l.who === 'domel') say(l.text, Speech.time(l.text), true); else if (l.who === 'man') talk(l.text, horn, true); else if (l.who === 'szelma') talk(l.text, szelma); else if (typeof l.who === 'string') talk(l.text, courier(Number(l.who.slice(1)))); else talk(l.text, { ...camp.seats[l.who], look: { height: 0.72 } }) }
+  function line(l: Line) { if (l.who === 'domel') hud.say(l.text, Speech.time(l.text), true, nameOf(l.who)); else if (l.who === 'man') talk(l.text, horn, true); else if (l.who === 'szelma') talk(l.text, szelma); else if (typeof l.who === 'string') talk(l.text, courier(Number(l.who.slice(1)))); else talk(l.text, { ...camp.seats[l.who], look: { height: 0.72 }, name: nameOf(l.who) }) }
   function ask(id: string) {
     const s = story.step, l = story.use(id); if (!l) return
     const done = s !== story.step ? s : null, after = () => { speech.clear(); speech.add(l, true); if (done) hud.goal(story.goal ?? THE_END); tell() }
@@ -191,7 +194,7 @@ async function start() {
   let tip = false
   /** The bad end begins: night falls at once, Domel stops in the yard, the black bars come down. */
   function badEnd() {
-    story.finish('hangar'); story.back('choice'); tell(); ending = new Ending(MONOLOGUE); jukebox.set('quiet'); speech.clear(); input.forget()
+    story.finish('hangar'); story.back('choice'); tell(); ending = new Ending(MONOLOGUE, AIM_FROM); jukebox.set('quiet'); speech.clear(); input.forget()
     hud.fade(() => {
       const s = warehouse.stop; Object.assign(bike, spawn(world, s.x, s.y, s.heading, bike.car)); Object.assign(before, bike); chase.snap(bike); dress(); village.setNight(1, 0); cinema.on(true)
       const f = village.shared.fire.value as THREE.Vector4, [x, y] = warehouse.at(...YARD.barrel); campLight.set(f.x, f.y, f.z); f.set(x, y, world.ground(x, y) + 1, f.w)
@@ -213,7 +216,7 @@ async function start() {
   /** One frame of the cutscene: words, the fire in the barrel, the shot, the black. */
   function film(dt: number) {
     const e = ending!, r = e.step(dt), [x, y] = warehouse.at(...YARD.barrel), zb = world.ground(x, y) + 0.95
-    if (r.line) { cinema.say(r.line.text); sound.voice(0.8) }
+    if (r.line) { cinema.say(r.line.text, nameOf(r.line.who)); sound.voice(0.8); if (r.line.text.startsWith('Brawo')) for (let k = 0; k < 3; k++) { sound.burst(1300, 0.8, 0.1, 0.6, 'bandpass', undefined, 0.15 + k * 0.75); sound.burst(1300, 0.8, 0.3, 0.25, 'bandpass', sound.echo(), 0.15 + k * 0.75) } }   // three slow claps
     if (Math.random() < dt * 22) juice.particles.add(EMBER, x + (Math.random() - 0.5) * 0.4, y + (Math.random() - 0.5) * 0.4, zb, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, 1 + Math.random(), 1 + Math.random(), 0.02)
     if (Math.random() < dt * 6) juice.particles.add(SMOKE, x, y, zb + 0.3, 0.1, 0.1, 0.8, 2.5, 0.5)
     if (Math.random() < dt * 14) juice.particles.add(GLOW, x + (Math.random() - 0.5) * 0.3, y + (Math.random() - 0.5) * 0.3, zb, 0, 0, 0.9 + Math.random() * 0.6, 0.45, 0.16)
@@ -306,7 +309,7 @@ async function start() {
       for (const h of people.step(bike, DT)) impact(h, speed)
       const p = playground.step(bike, DT); for (const s of p.smashed) smash(s); if (p.creak) sound.creak(p.creak)
       if (fort.step(bike, DT).clank) { sound.clank(); chase.trauma = Math.min(1, chase.trauma + 0.15) }
-      if (camp.step(bike, DT)) { const s = camp.seats[0]; sound.voice(camp.near); talk(CAMPFIRE[Math.floor(Math.random() * CAMPFIRE.length)], { ...s, look: { height: 0.72 } }); chatter.hush(time) }
+      if (camp.step(bike, DT)) { const s = camp.seats[0]; sound.voice(camp.near); talk(CAMPFIRE[Math.floor(Math.random() * CAMPFIRE.length)], { ...s, look: { height: 0.72 }, name: SEATS[0] }); chatter.hush(time) }
     }
     if (ending) film(dt)
     if (parked) { for (let n = clock.advance(dt); n > 0; n--) { people.step(bike, DT); playground.step(bike, DT); fort.step(bike, DT); couriers.step(bike, DT); estate.step(bike, DT) } }
@@ -334,8 +337,10 @@ async function start() {
     const [vx, vy] = velocity(seen), v = Math.hypot(vx, vy), blur = reduced || !LEVELS[governor.level].blur || game.look ? 0 : smooth(0.46 * TUNE.drive.top, TUNE.drive.top, v)
     post.render(scene, camera, blur, reduced ? 0 : juice.flash, v > 1 ? [vx / v, vy / v] : [fx, fy], dark.aura, time, style); if (!parked) map.update(ufos.hum > 0.15 ? { ...seen, heading: seen.heading + ufos.hum * (1.3 * Math.sin(time * 2.1) + 0.9 * Math.sin(time * 5.3)) } : seen, time)
     hud.gun(story.passed('couriers') && mode === 'ride' ? { hearts: life.hearts, ammo: gun.ammo, mag: GUN.mag, loading: gun.loading } : null)
-    if (!game.ready) { game.ready = true; canvas.classList.add('on'); if (parked) landing.ready() }
+    if (!game.ready) { game.ready = true; performance.mark('ready'); canvas.classList.add('on'); if (parked) landing.ready() }
   }
+  // Every shader now, side by side where the browser can (KHR_parallel_shader_compile), instead of one after another in the first frame
+  performance.mark('built'); await Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(casters, camera), post.compile()]); performance.mark('compiled')
   requestAnimationFrame(frame)
 }
 const trouble = (e: unknown) => { console.error(e); new Landing().fail('Something broke while starting. Reload the page.') }

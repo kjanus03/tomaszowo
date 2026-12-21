@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
 import { Ending, INTRO } from '../src/ending'
 import { Warehouse, YARD } from '../src/hangar'
-import { MONOLOGUE } from '../src/quests'
+import { AIM_FROM, MONOLOGUE } from '../src/quests'
 import { makeWorld } from './helpers'
 
 const run = () => {
-  const e = new Ending(MONOLOGUE), said: { t: number; text: string; shot: string; aim: boolean }[] = [], bangs: number[] = [], overs: number[] = []
+  const e = new Ending(MONOLOGUE, AIM_FROM), said: { t: number; text: string; shot: string; aim: boolean }[] = [], bangs: number[] = [], overs: number[] = []
   for (let k = 0; k < 60 * 120; k++) { const r = e.step(1 / 60); if (r.line) said.push({ t: e.t, text: r.line.text, shot: e.shot, aim: e.aim }); if (r.bang) bangs.push(e.t); if (r.over) overs.push(e.t) }
   return { e, said, bangs, overs }
 }
@@ -15,8 +15,9 @@ test('the cutscene says every line once, in order, after a quiet wide shot', () 
   for (let k = 1; k < said.length; k++) expect(said[k].t - said[k - 1].t).toBeGreaterThan(2.4)
   expect(said.at(-1)!.t).toBeLessThan(70)
 })
-test('he raises the revolver before the last words, fires once after them, and then it is over', () => {
-  const { said, bangs, overs } = run(); expect(said.at(-1)!.aim).toBe(true); expect(said.slice(0, -3).every(s => !s.aim)).toBe(true)
+test('he raises the revolver when he starts to count, fires once after the last words, and then it is over', () => {
+  const { said, bangs, overs } = run(), from = MONOLOGUE.findIndex(l => l.text.startsWith('Liczę do trzech')); expect(from).toBeGreaterThan(5)
+  expect(said.slice(from).every(s => s.aim)).toBe(true); expect(said.slice(0, from).every(s => !s.aim)).toBe(true)
   expect(bangs).toHaveLength(1); expect(bangs[0]).toBeGreaterThan(said.at(-1)!.t + 2); expect(overs).toHaveLength(1); expect(overs[0]).toBeGreaterThan(bangs[0] + 1)
 })
 test('the camera looks at whoever speaks, and the last words are said straight into it', () => {
@@ -31,4 +32,8 @@ test('nobody can ride through the warehouse, the van, the barrel or the two of t
   expect(w.blocked(h.stop.x, h.stop.y, 0.6)).toBe(false); expect(w.blocked(...h.at(YARD.stop[0], YARD.stop[1] + 4), 0.5)).toBe(false)
   const f = [-Math.sin(h.boss.heading), Math.cos(h.boss.heading)]; expect(f[0] * (h.stop.x - h.boss.x) + f[1] * (h.stop.y - h.boss.y)).toBeGreaterThan(7)   // he faces Domel
   expect(Math.cos(h.stop.heading - h.boss.heading)).toBeLessThan(-0.99)
+})
+test('the count to three is filmed close, and the lizard says two', () => {
+  const { said } = run(), k = MONOLOGUE.findIndex(l => l.text.startsWith('Liczę do trzech'))
+  expect(said[k].shot).toBe('close'); expect(MONOLOGUE[k + 1]).toMatchObject({ who: 'lizard' }); expect(MONOLOGUE[k + 1].text).toMatch(/^Dwa/); expect(said[k + 2].shot).toBe('close'); expect(MONOLOGUE[k + 2].text).toMatch(/^Trzy to ja/)
 })

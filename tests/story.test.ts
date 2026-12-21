@@ -105,6 +105,7 @@ test('the last words: in Polish, with every phrase that was asked for, ending on
   const all = MONOLOGUE.map(l => l.text).join(' ')
   for (const k of ['Wychodzimy tutaj na przeciw', 'Jeżeli chodzi', 'I mamy trzeci konkurs', 'konkurs składania dokumentów', 'Szelma nigdy nie był nawet blisko zrozumienia skali przekrętu', 'To taka bardzo fajna szkoła związana ze środowiskiem lokalnym', 'I tutaj konkurs']) expect(all.toLowerCase()).toContain(k.toLowerCase())
   expect(MONOLOGUE.at(-1)!.text).toBe('Prawda jest taka, że gra od początku była na etapie weryfikacji.'); expect(MONOLOGUE.at(-1)!.who).toBe('boss')
+  expect(MONOLOGUE[0].text).toBe('Brawo. Brawo. Brawo. Trzy razy, Domel. Zawsze trzy razy.'); expect(all).toContain('Wiesz, ile kosztuje cisza w Tomaszowie? Trzy złote. I jedna kula.')
   expect(MONOLOGUE.some(l => l.who === 'lizard')).toBe(true); expect(JSON.stringify(MONOLOGUE)).not.toMatch(new RegExp(String.fromCharCode(107, 114, 117, 103), 'i'))
 })
 test('when the next step waits at the spot of an extra talk, the step answers E, not the extra', () => {
