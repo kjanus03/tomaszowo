@@ -2,8 +2,10 @@
 import type { Sound } from './sound'
 
 /** dB that bring each file to about -16 LUFS (measured with ffmpeg ebur128) */
-export const TRACKS = { theme: -7.6, radio1: 6.1, song1: -1, song2: -7.3, song3: -4.3, song4: -6.5 }
+export const TRACKS = { theme: -7.6, radio1: 6.1, song1: -0.6, song2: -7.2, song3: -4.2, song4: -6.5 }
 export type Name = keyof typeof TRACKS
+/** the songs are Opus at about 20 kbps, to stay under 0.7 MB a file */
+export const FILES: Record<Name, string> = { theme: 'theme.m4a', radio1: 'radio1.m4a', song1: 'song1.webm', song2: 'song2.webm', song3: 'song3.webm', song4: 'song4.webm' }
 export const SONGS: Name[] = ['song1', 'song2', 'song3', 'song4']
 export type Scene = 'landing' | 'pause' | 'ride' | 'radio' | 'quiet'
 /** how loud the music is in each scene; under the ride it stays in the background */
@@ -46,7 +48,7 @@ export class Jukebox {
 
   private deck(n: Name): Deck {
     let d = this.decks.get(n); if (d) return d
-    const c = this.sound.context!, el = new Audio(this.url + n + '.m4a'), gain = c.createGain()
+    const c = this.sound.context!, el = new Audio(this.url + FILES[n]), gain = c.createGain()
     el.preload = n === 'theme' ? 'auto' : 'none'; el.loop = n === 'theme'; gain.gain.value = 0; c.createMediaElementSource(el).connect(gain).connect(this.bus!)
     el.addEventListener('ended', () => this.ended(n)); this.decks.set(n, d = { el, gain }); return d
   }

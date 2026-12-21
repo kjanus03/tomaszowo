@@ -1,5 +1,6 @@
+import { readdirSync, statSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { LEVEL, SONGS, Shuffle, TRACKS, track } from '../src/jukebox'
+import { FILES, LEVEL, SONGS, Shuffle, TRACKS, track } from '../src/jukebox'
 
 test('the shuffle plays every song once per round and never the same song twice in a row', () => {
   let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -18,6 +19,10 @@ test('the songs stay quiet under the game; the theme is louder when nothing else
 })
 test('every track is evened out to about the same loudness', () => {
   // measured integrated loudness (ffmpeg ebur128), LUFS
-  const measured = { theme: -8.4, radio1: -22.1, song1: -15.0, song2: -8.7, song3: -11.7, song4: -9.5 }
+  const measured = { theme: -8.4, radio1: -22.1, song1: -15.4, song2: -8.8, song3: -11.8, song4: -9.5 }
   for (const [k, l] of Object.entries(measured)) expect(Math.abs(l + TRACKS[k as keyof typeof TRACKS] + 16)).toBeLessThan(0.3)
+})
+test('every track has its file, and no file is over 0.7 MB', () => {
+  const dir = 'public/music/', have = readdirSync(dir).sort()
+  expect(have).toEqual(Object.values(FILES).sort()); for (const f of have) expect(statSync(dir + f).size).toBeLessThanOrEqual(700_000)
 })
