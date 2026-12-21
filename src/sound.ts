@@ -1,4 +1,4 @@
-/** All sound is made here from oscillators and noise; there are no audio files. */
+/** All sound effects are made here from oscillators and noise; the songs are files, played by `jukebox.ts`. */
 import type { Bike, Hit } from './bike'
 import { clamp, lerp } from './frame'
 import { feel } from './juice'
@@ -88,6 +88,21 @@ export class Sound {
     const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + time); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0005, t + time); o.connect(g).connect(into); o.start(t); o.stop(t + time + 0.05)
   }
   echo() { return this.echoIn as AudioNode }
+  /** The shot at the very end: a dry crack, a deep boom in the chest, the yard throwing it back, then the ears ring. Loud on purpose, so it skips the master compressor and gets a limiter of its own. */
+  fatal() {
+    const c = this.c; if (!c || this.muted) return
+    const t = c.currentTime, lim = c.createDynamicsCompressor(), drive = c.createWaveShaper(), curve = new Float32Array(257); for (let k = 0; k < 257; k++) curve[k] = Math.tanh((k / 128 - 1) * 3.5)
+    drive.curve = curve; lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.25; drive.connect(lim).connect(c.destination)
+    const noise = (type: BiquadFilterType, f: number, q: number, gain: number, time: number, into: AudioNode, at = 0) => {
+      const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), t0 = t + at; s.buffer = this.noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q
+      g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.0005, t0 + time); s.connect(b).connect(g).connect(into); s.start(t0, Math.random()); s.stop(t0 + time + 0.05)
+    }
+    noise('highpass', 2200, 0.7, 1.4, 0.07, drive); noise('lowpass', 1400, 0.6, 1.6, 0.35, drive)   // crack and body
+    this.ping(170, 0.7, 1.8, 'sine', 30, drive); this.ping(90, 1.3, 1.2, 'sine', 22, drive); this.ping(55, 0.5, 0.9, 'triangle', 26, drive, 0.01)   // the boom
+    noise('lowpass', 700, 0.5, 0.7, 2.6, this.echoIn, 0.05); noise('bandpass', 380, 0.8, 0.5, 1.8, lim, 0.32)   // the yard and the hall throw it back
+    const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 3950; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.35); g.gain.exponentialRampToValueAtTime(0.0005, t + 4.5); o.connect(g).connect(lim); o.start(t); o.stop(t + 4.6)   // the ears ring
+    window.setTimeout(() => { drive.disconnect(); lim.disconnect() }, 5200)
+  }
 
   private metal(f: number, gain: number, time = 0.5) { for (const [k, r] of [1, 1.83, 2.71, 4.13].entries()) this.ping(f * r * (0.98 + Math.random() * 0.04), time / (1 + k * 0.5), gain / (1 + k * 0.6), 'sine') }
 

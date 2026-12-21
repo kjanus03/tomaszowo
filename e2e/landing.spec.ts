@@ -33,3 +33,17 @@ test('V silences the landing screen and stays off', async ({ page }) => {
   await expect(page.locator('#sound')).toHaveText('sound is off'); expect(await page.evaluate(() => window.__game.sound.muted)).toBe(true)
   await page.reload(); await expect(page.locator('#sound')).toHaveText('sound is off'); await page.keyboard.press('KeyV'); await expect(page.locator('#sound')).toHaveText('sound')
 })
+test('the main theme plays on the first screen, then the songs take over quietly when the ride starts', async ({ page }) => {
+  const errors = watch(page); await page.goto('/'); await expect(go(page)).toBeEnabled({ timeout: 60_000 }); await page.locator('#tag').click()
+  const juke = () => page.evaluate(() => [window.__game.jukebox.now, window.__game.jukebox.playing]); await expect.poll(juke, { timeout: 10_000 }).toEqual(['theme', true])
+  await go(page).click(); await expect.poll(juke, { timeout: 10_000 }).toEqual([expect.stringMatching(/^song[1-4]$/), true]); expect(errors).toEqual([])
+})
+test('Escape pauses the ride and shows the controls over the main theme; Escape again goes back', async ({ page }) => {
+  const errors = watch(page); await ride(page); await page.locator('#view').click({ position: { x: 5, y: 5 }, button: 'right' }); const pause = page.locator('#pause'), juke = () => page.evaluate(() => window.__game.jukebox.now)
+  await expect.poll(juke, { timeout: 10_000 }).toMatch(/^song[1-4]$/); const song = await juke()
+  await page.keyboard.press('Escape'); await expect(pause).toBeVisible(); await expect(pause).toContainText('throw a bottle'); await expect(pause.locator('kbd', { hasText: /^W$/ })).toBeVisible(); await expect.poll(juke).toBe('theme')
+  const at = () => page.evaluate(() => [window.__game.bike.x, window.__game.bike.y]), a = await at(); await page.keyboard.down('KeyW'); await page.waitForTimeout(700); await page.keyboard.up('KeyW'); expect(await at()).toEqual(a)
+  await page.keyboard.press('Escape'); await expect(pause).toBeHidden(); await expect.poll(juke).toBe(song)
+  await page.keyboard.press('KeyM'); await expect(page.locator('#map')).toHaveAttribute('aria-expanded', 'true'); await page.keyboard.press('Escape'); await expect(page.locator('#map')).toHaveAttribute('aria-expanded', 'false'); await page.waitForTimeout(300); await expect(pause).toBeHidden()
+  await page.keyboard.press('Escape'); await expect(pause).toBeVisible(); await pause.getByRole('button', { name: /Back to the ride/ }).click(); await expect(pause).toBeHidden(); expect(errors).toEqual([])
+})

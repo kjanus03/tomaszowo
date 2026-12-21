@@ -1,6 +1,8 @@
 /** A slow campfire song on an acoustic guitar. The strings are computed once (Karplus-Strong); there are no audio files. */
-import { missed } from './music'
 import type { Sound } from './sound'
+
+/** Steps that went by while the page was blocked. */
+export const missed = (next: number, now: number, length: number) => next >= now ? 0 : Math.ceil((now - next) / length - 1e-9)
 
 const EIGHTH = 60 / 92 / 2
 /** MIDI notes from the lowest string up */

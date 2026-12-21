@@ -30,7 +30,7 @@ import { Letter } from './letter'
 import { loadWorld } from './load'
 import { Loose } from './loose'
 import { Minimap } from './minimap'
-import { Riff } from './music'
+import { Jukebox } from './jukebox'
 import { Post } from './post'
 import { People, type Person } from './people'
 import { darkModel, peopleModels } from './peopleModel'
@@ -43,7 +43,7 @@ import { estateModel } from './tomaszowo2Model'
 import { Warehouse, YARD } from './hangar'
 import { hangarModel } from './hangarModel'
 import { Ending } from './ending'
-import { Choice, Cinema, GameOver } from './cinema'
+import { Choice, Cinema, GameOver, Pause } from './cinema'
 import { campModel } from './campModel'
 import { Campfire } from './strum'
 import { BUZZER, EXTRAS, INTRO, MONOLOGUE, STEPS, TAG_LINE, THE_END } from './quests'
@@ -68,10 +68,10 @@ const FLIGHT = 1.1, STAY = 6
 
 async function start() {
   const hud = new Hud(), say = (t: string, seconds?: number, own?: boolean) => hud.say(t, seconds, own)
-  const landing = new Landing(), sound = new Sound(), riff = new Riff(sound), query = new URLSearchParams(location.search), canvas = document.getElementById('view') as HTMLCanvasElement
+  const landing = new Landing(), sound = new Sound(), jukebox = new Jukebox(sound, import.meta.env.BASE_URL + 'music/'), query = new URLSearchParams(location.search), canvas = document.getElementById('view') as HTMLCanvasElement
   if (!document.createElement('canvas').getContext('webgl2')) return landing.fail('This game needs WebGL 2. Try a current Chrome, Firefox or Edge, with hardware acceleration on.')
   let mode: 'landing' | 'ride' = 'landing'
-  for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { sound.start(); if (mode === 'landing') riff.start() })
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { sound.start(); jukebox.wake() })
   landing.sound(!sound.muted); addEventListener('keydown', e => { if (e.code !== 'KeyV' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; sound.mute(); landing.sound(!sound.muted); if (mode === 'ride') say(sound.muted ? 'Sound off' : 'Sound on') })
   const data = await landing.load(p => loadWorld(import.meta.env.BASE_URL + 'world/', p)), { world, manifest } = data; landing.credits(manifest.credits)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace
@@ -95,13 +95,16 @@ async function start() {
   const estate = new Estate(manifest.tomaszowo2, world), t2 = estateModel(estate, world, kit, village.depth, village.shared, kit.uniforms.signs); scene.add(t2.group); casters.add(t2.shadow)
   const szelma: Speaker = { ...estate.szelma, look: { height: 0.76 } }
   const warehouse = new Warehouse(manifest.hangar, world), den = hangarModel(warehouse, world, kit, village.depth, village.shared, kit.uniforms.signs); scene.add(den.group); casters.add(den.shadow)
-  const pick = new Choice(), cinema = new Cinema(), gameOver = new GameOver(); let ending: Ending | null = null; const campLight = new THREE.Vector3()
+  const pick = new Choice(), cinema = new Cinema(), gameOver = new GameOver(), pause = new Pause()
+  // Escape pauses, unless it closes the letter or the map: decided in the capture phase, before the map hears the key
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat && mode === 'ride' && !note.open && !map.open && !pick.open && !gameOver.open && !ending) pause.show(!pause.open) }, true)
+  pause.onChange = on => { jukebox.pause(on); input.forget(); if (!on) canvas.focus({ preventScroll: true }) }; let ending: Ending | null = null; const campLight = new THREE.Vector3()
   const gun = new Gun(), life = new Life(), bullets = tracerModel(); scene.add(bullets.mesh); let told = false, loading = false
   const horn = (() => { const [x, y] = fort.at(manifest.fort.gate[1] + 0.3, manifest.fort.fence[1] - 0.2); return { x, y, z: world.ground(x, y) + 0.9, look: { height: 1 } } })()
   const ramps = rampGeometry(manifest.ramps, world); scene.add(new THREE.Mesh(ramps, village.props)); casters.add(new THREE.Mesh(ramps, village.depth))
 
   const input = new Input(window), clock = new Clock(), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, chase = new ChaseCamera({ reduced }), governor = new Governor(), juice = new Juice({ reduced }), effects = makeEffects(juice, village.shared, scene), post = new Post(renderer)
-  document.addEventListener('visibilitychange', () => sound.pause(document.hidden))
+  document.addEventListener('visibilitychange', () => { sound.pause(document.hidden); jukebox.hide(document.hidden) })
   const fit = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * LEVELS[governor.level].ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }
   addEventListener('resize', fit); fit()
   const map = new Minimap(data.map, manifest.points), places = new Interactions(manifest.points)
@@ -120,7 +123,7 @@ async function start() {
   /** Doors and gates as the story left them. */
   function doors() { if (story.passed('shootout')) couriers.lieDown(); else couriers.calm(); if (story.passed('kick')) garage.kick(true); else garage.shut(); if (story.passed('gate')) fort.open(true); else fort.shut(); dress() }
   tell(); doors(); landing.again(!!kept && story.told); landing.onAgain = () => { story.reset(); speech.clear(); tell(); doors() }
-  const game = { bike, model, world, loose, bottles, people, dark, camp, playground, fort, garage, car, note, story, jacket, ufos, couriers, estate, warehouse, pick, get ending() { return ending }, gun, life, juice, sound, ready: false, governor, village, camera, fps: 0, frozen: false, flying: false, look: null as null | number[] }; window.__game = game
+  const game = { bike, model, world, loose, bottles, people, dark, camp, playground, fort, garage, car, note, story, jacket, ufos, couriers, estate, warehouse, pick, pause, jukebox, get ending() { return ending }, gun, life, juice, sound, ready: false, governor, village, camera, fps: 0, frozen: false, flying: false, look: null as null | number[] }; window.__game = game
 
   let last = performance.now(), time = 0, quiet = 0
   function shade(t: number) {
@@ -182,13 +185,13 @@ async function start() {
     const paper = done ? done.letter : EXTRAS.find(e => 'story:' + e.id === id)?.letter
     if (paper) { if (!done) sound.paper(); map.locked = true; note.show(paper, () => { map.locked = false; input.forget(); after(); canvas.focus({ preventScroll: true }) }); return }
     if (done?.id === 'kick') { const g = manifest.story.garage, n = [-Math.sin(g.heading), Math.cos(g.heading)]; garage.kick(); chase.trauma = Math.min(1, chase.trauma + 0.7); juice.freeze(70); juice.particles.burst(DUST, 26, g.x, g.y, g.bottom + 0.9, n[0] * 1.4, n[1] * 1.4, 0.5, 2, 1.3, 0.6); juice.particles.burst(SPARK, 14, g.x, g.y, g.bottom + 1.1, n[0] * 2, n[1] * 2, 1.2, 3, 0.5, 0.03); scare(g.x, g.y, 20) }
-    if (done?.id === 'car') hud.fade(() => { const [x, y] = fort.at(...manifest.fort.car); Object.assign(bike, spawn(world, x, y, fort.south, true)); Object.assign(before, bike); chase.snap(bike); dress(); sound.swap(true); tip = true })
+    if (done?.id === 'car') hud.fade(() => { const [x, y] = fort.at(...manifest.fort.car); Object.assign(bike, spawn(world, x, y, fort.south, true)); Object.assign(before, bike); chase.snap(bike); dress(); sound.swap(true); jukebox.set('radio'); tip = true })
     after()
   }
   let tip = false
   /** The bad end begins: night falls at once, Domel stops in the yard, the black bars come down. */
   function badEnd() {
-    story.finish('hangar'); story.back('choice'); tell(); ending = new Ending(MONOLOGUE); speech.clear(); input.forget()
+    story.finish('hangar'); story.back('choice'); tell(); ending = new Ending(MONOLOGUE); jukebox.set('quiet'); speech.clear(); input.forget()
     hud.fade(() => {
       const s = warehouse.stop; Object.assign(bike, spawn(world, s.x, s.y, s.heading, bike.car)); Object.assign(before, bike); chase.snap(bike); dress(); village.setNight(1, 0); cinema.on(true)
       const f = village.shared.fire.value as THREE.Vector4, [x, y] = warehouse.at(...YARD.barrel); campLight.set(f.x, f.y, f.z); f.set(x, y, world.ground(x, y) + 1, f.w)
@@ -214,12 +217,12 @@ async function start() {
     if (Math.random() < dt * 22) juice.particles.add(EMBER, x + (Math.random() - 0.5) * 0.4, y + (Math.random() - 0.5) * 0.4, zb, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, 1 + Math.random(), 1 + Math.random(), 0.02)
     if (Math.random() < dt * 6) juice.particles.add(SMOKE, x, y, zb + 0.3, 0.1, 0.1, 0.8, 2.5, 0.5)
     if (Math.random() < dt * 14) juice.particles.add(GLOW, x + (Math.random() - 0.5) * 0.3, y + (Math.random() - 0.5) * 0.3, zb, 0, 0, 0.9 + Math.random() * 0.6, 0.45, 0.16)
-    if (r.bang) { const b = warehouse.boss; sound.bang(1); juice.flash = 1; chase.trauma = 1; cinema.say(null); juice.particles.burst(EMBER, 12, b.x, b.y, b.z + 1.5, 0, 0, 1, 2, 0.15, 0.05) }
+    if (r.bang) { const b = warehouse.boss; sound.fatal(); juice.flash = 1; chase.trauma = 1; cinema.say(null); juice.particles.burst(EMBER, 12, b.x, b.y, b.z + 1.5, 0, 0, 1, 2, 0.15, 0.05) }
     if (r.over) gameOver.show(retry)
   }
   /** Back to plot 3 in the morning, with the choice still to make. */
   function retry() {
-    ending = null; cinema.on(false); den.moon.visible = false; (village.shared.fire.value as THREE.Vector4).setX(campLight.x).setY(campLight.y).setZ(campLight.z); village.setNight(0, 0)
+    ending = null; jukebox.set('ride'); cinema.on(false); den.moon.visible = false; (village.shared.fire.value as THREE.Vector4).setX(campLight.x).setY(campLight.y).setZ(campLight.z); village.setNight(0, 0)
     const v = manifest.story.spots.villa; Object.assign(bike, spawn(world, v.x, v.y - 4, 0, bike.car)); Object.assign(before, bike); chase.snap(bike); dress(); juice.flash = 0; tell(); hud.goal(story.goal ?? THE_END); input.forget(); canvas.focus({ preventScroll: true })
   }
   /** F: one shot, helped a little toward whoever is in front. Nobody bleeds: they fall over and get up, or stay down. */
@@ -260,12 +263,12 @@ async function start() {
   function park(k: number) { place = k; cut = time; const p = PLACES[k]; Object.assign(bike, spawn(world, p.x, p.y, p.heading)); Object.assign(before, bike); chase.snap(bike); dress() }
   function begin() {
     if (mode === 'ride') return
-    mode = 'ride'; left = reduced ? 0 : time - cut; air = reduced ? 0.01 : FLIGHT; landing.hide(); riff.stop(); sound.blip(0.45); input.forget(); hud.show(); map.show(); village.setLight('morning', 1.6); canvas.focus({ preventScroll: true })
+    mode = 'ride'; left = reduced ? 0 : time - cut; air = reduced ? 0.01 : FLIGHT; landing.hide(); jukebox.set('ride'); sound.blip(0.45); input.forget(); hud.show(); map.show(); village.setLight('morning', 1.6); canvas.focus({ preventScroll: true })
     window.setTimeout(() => say('Hold W. And bring it back in one piece.'), 1300)
     window.setTimeout(() => { hud.goal(story.goal ?? THE_END); if (!story.told) { story.told = true; speech.add(INTRO); tell() } }, 4600)
   }
   landing.onColour = c => { model.paint(c, 0.35); sound.blip() }; landing.onRide = begin
-  if (query.has('ride')) { mode = 'ride'; landing.hide(); hud.show(); map.show(); hud.goal(story.goal ?? THE_END) } else { village.setLight('sunset'); park(Number(query.get('place')) % PLACES.length || 0) }
+  if (query.has('ride')) { mode = 'ride'; jukebox.set('ride'); landing.hide(); hud.show(); map.show(); hud.goal(story.goal ?? THE_END) } else { village.setLight('sunset'); park(Number(query.get('place')) % PLACES.length || 0) }
 
   const blend = ['x', 'y', 'z', 'heading', 'lean', 'pitch', 'squash', 'vf', 'vs', 'thrown'] as const
   function frame(now: number) {
@@ -273,8 +276,8 @@ async function start() {
     const parked = mode === 'landing'; if (parked) { input.forget(); if (time - cut > STAY) park((place + 1) % PLACES.length) }
     if (!parked && governor.update(dt)) { village.setQuality(LEVELS[governor.level]); fit() }
     if (note.open && [input.pressed('KeyE'), input.pressed('Escape')].some(Boolean)) { note.close(); input.forget() }
-    const still = map.open || note.open || pick.open || gameOver.open, halt = still || parked || !!ending, c = halt ? { throttle: 0, steer: 0, slide: false } : input.controls()
-    if (input.pressed('KeyN') && !note.open) toggleNight(1.5)
+    const still = map.open || note.open || pick.open || gameOver.open || pause.open, halt = still || parked || !!ending, c = halt ? { throttle: 0, steer: 0, slide: false } : input.controls()
+    if (input.pressed('KeyN') && !note.open && !pause.open) toggleNight(1.5)
     if (input.pressed('KeyC') && !halt) change()
     if (input.pressed('KeyQ') && !halt && bottles.throwFrom(bike)) swing()
     if (input.pressed('KeyF') && !halt && !speech.talking(time)) shoot()

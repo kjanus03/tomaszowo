@@ -1,4 +1,4 @@
-/** What sits over the picture in the last part of the story: a choice of two ways, subtitles for the cutscene, and the screen after the bad end. */
+/** What sits over the picture: the pause screen with the controls, and in the last part of the story a choice of two ways, subtitles for the cutscene, and the screen after the bad end. */
 const el = (id: string) => document.getElementById(id) as HTMLElement
 
 /** Two or more ways to go on, as buttons; 1, 2, ... pick one too. The game waits meanwhile. */
@@ -28,4 +28,17 @@ export class GameOver {
   constructor() { this.box.querySelector('button')!.addEventListener('click', () => this.close()); addEventListener('keydown', e => { if (this.open && ['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); this.close() } }) }
   show(again: () => void) { this.again = again; this.open = true; this.box.hidden = false; this.box.querySelector('button')!.focus({ preventScroll: true }) }
   private close() { if (!this.open) return; this.open = false; this.box.hidden = true; this.again() }
+}
+
+/** Escape: the game stops and shows the controls; Escape or the button goes back. */
+export class Pause {
+  open = false
+  onChange: (open: boolean) => void = () => {}
+  private box = el('pause')
+  constructor() { this.box.querySelector('button')!.addEventListener('click', () => this.show(false)) }
+  show(on: boolean) {
+    if (on === this.open) return; this.open = on; this.box.hidden = !on
+    if (on) { this.box.querySelector('div')!.append(el('keys')); this.box.querySelector('button')!.focus({ preventScroll: true }) }   // the list from the first screen, which is gone by now
+    this.onChange(on)
+  }
 }
