@@ -1,7 +1,7 @@
 import type { Chunk, Lamp, LooseItem, Manifest, MapData } from './frame'
 import { GRID, World } from './world'
 
-export class LoadError extends Error { constructor(readonly file: string) { super(`Could not load ${file}`) } }
+export class LoadError extends Error { constructor(readonly file: string) { super(`Nie udało się wczytać: ${file}`) } }
 export interface MeshData { position: Float32Array; normal: Int8Array; uv: Float32Array; color: Uint8Array; info: Float32Array; index: Uint32Array; chunks: Chunk[] }
 /** species: 0 broadleaf, 1 pine, 2 birch, 3 spruce */
 export interface Tree { x: number; y: number; z: number; h: number; r: number; base: number; species: number }

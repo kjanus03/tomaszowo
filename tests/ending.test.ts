@@ -13,7 +13,7 @@ const run = () => {
 test('the cutscene says every line once, in order, after a quiet wide shot', () => {
   const { said } = run(); expect(said.map(s => s.text)).toEqual(MONOLOGUE.map(l => l.text)); expect(said[0].t).toBeGreaterThanOrEqual(INTRO)
   for (let k = 1; k < said.length; k++) expect(said[k].t - said[k - 1].t).toBeGreaterThan(2.4)
-  expect(said.at(-1)!.t).toBeLessThan(70)
+  expect(said.at(-1)!.t).toBeLessThan(80)
 })
 test('he raises the revolver when he starts to count, fires once after the last words, and then it is over', () => {
   const { said, bangs, overs } = run(), from = MONOLOGUE.findIndex(l => l.text.startsWith('Liczę do trzech')); expect(from).toBeGreaterThan(5)

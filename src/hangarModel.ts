@@ -44,8 +44,8 @@ function yard() {
 }
 
 /** A short revolver, the barrel along the fingers. */
-function revolverGeometry() { return new Builder().tube([0, 0.04, -0.05], [0, 0.04, -0.21], 0.010, 0.010, [206, 210, 216], METAL, 10).box([0, 0.026, -0.12], [0.005, 0.006, 0.07], [190, 194, 200], METAL).tube([0, 0.032, -0.035], [0, 0.032, -0.085], 0.021, 0.021, [176, 180, 186], METAL, 12).box([0, 0.032, -0.015], [0.011, 0.018, 0.022], [190, 194, 200], METAL).box([0, -0.012, 0.004], [0.012, 0.040, 0.017], [84, 46, 28], [0, 0.6, -1, 0]).build() }
-const BOSS: Dye = { hair: [98, 72, 56], skin: [255, 240, 224] }, LIZARD: Dye = { top: [38, 84, 58], bottom: [70, 74, 80], hair: [206, 206, 204], skin: [186, 216, 164] }
+export function revolverGeometry() { return new Builder().tube([0, 0.04, -0.05], [0, 0.04, -0.21], 0.010, 0.010, [206, 210, 216], METAL, 10).box([0, 0.026, -0.12], [0.005, 0.006, 0.07], [190, 194, 200], METAL).tube([0, 0.032, -0.035], [0, 0.032, -0.085], 0.021, 0.021, [176, 180, 186], METAL, 12).box([0, 0.032, -0.015], [0.011, 0.018, 0.022], [190, 194, 200], METAL).box([0, -0.012, 0.004], [0.012, 0.040, 0.017], [84, 46, 28], [0, 0.6, -1, 0]).build() }
+export const BOSS: Dye = { hair: [98, 72, 56], skin: [255, 240, 224] }, LIZARD: Dye = { top: [38, 84, 58], bottom: [70, 74, 80], hair: [206, 206, 204], skin: [186, 216, 164] }
 
 export function hangarModel(h: Warehouse, world: World, mat: THREE.Material, depth: THREE.Material, shared: Uniforms) {
   const P = h.plan, z0 = world.ground(P.x, P.y), group = new THREE.Group(), shadow = new THREE.Group(), all = new Builder()

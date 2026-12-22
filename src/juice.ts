@@ -12,7 +12,7 @@ export function feel(h: Hit, o: { reduced?: boolean } = {}): Feel {
   return { stop: o.reduced ? 0 : at(f.stop), trauma: o.reduced ? 0 : at(f.trauma), volume: at(f.volume) }
 }
 
-export const SPARK = 0, DUST = 1, SMOKE = 2, GLASS = 3, SOOT = 4, EMBER = 5, GLOW = 6, LEAF = 7, FLAME = 8
+export const SPARK = 0, DUST = 1, SMOKE = 2, GLASS = 3, SOOT = 4, EMBER = 5, GLOW = 6, LEAF = 7, FLAME = 8, PEPPER = 9, SODA = 10
 export class Particles {
   static readonly MAX = 600
   alive = 0
@@ -31,7 +31,7 @@ export class Particles {
       this.age[k] += dt
       if (this.age[k] >= this.life[k]) { const l = --this.alive, c = k * 3, e = l * 3; if (k !== l) { this.p.copyWithin(c, e, e + 3); this.v.copyWithin(c, e, e + 3); for (const a of [this.age, this.life, this.size, this.kind]) a[k] = a[l] } k--; continue }
       const i = k * 3, t = this.kind[k], soft = t === DUST || t === SMOKE || t >= SOOT, drag = Math.exp(-dt * (t === LEAF ? 1.9 : soft ? 2.6 : 0.5))
-      this.v[i] *= drag; this.v[i + 1] *= drag; this.v[i + 2] = soft ? this.v[i + 2] * drag + (t === SMOKE ? 0.9 : t === SOOT ? 1.5 : t === EMBER ? 3.2 : t === LEAF ? -2.6 : 0.15) * dt : this.v[i + 2] - 12 * dt
+      this.v[i] *= drag; this.v[i + 1] *= drag; this.v[i + 2] = soft ? this.v[i + 2] * drag + (t === SMOKE ? 0.9 : t === SOOT ? 1.5 : t === EMBER ? 3.2 : t === LEAF ? -2.6 : t === PEPPER ? -1.7 : t === SODA ? -9 : 0.15) * dt : this.v[i + 2] - 12 * dt
       if (t === LEAF) { this.v[i] += Math.sin(this.age[k] * 9 + k) * 5 * dt; this.v[i + 1] += Math.cos(this.age[k] * 7 + k * 2) * 5 * dt }
       for (let c = 0; c < 3; c++) this.p[i + c] += this.v[i + c] * dt
       if (!soft) { const f = floor(this.p[i], this.p[i + 1]) + 0.02; if (this.p[i + 2] < f) { this.p[i + 2] = f; this.v[i + 2] = Math.abs(this.v[i + 2]) * 0.35; this.v[i] *= 0.6; this.v[i + 1] *= 0.6 } }

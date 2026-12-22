@@ -7,7 +7,7 @@ import { type NightPlan, Pack } from './night'
 import type { Uniforms } from './scene'
 import { Actor, type Stage } from './stage'
 import { Rain } from './weather'
-import { BICYCLE, bicycleGeometry, cameraGeometry, cloudGeometry, cottageGeometry, crankGeometry, pyreGeometry } from './witnessModels'
+import { BICYCLE, bicycleGeometry, cameraGeometry, cloudGeometry, cottageGeometry, crankGeometry } from './witnessModels'
 import type { World } from './world'
 
 type XY = [number, number]
@@ -18,12 +18,13 @@ export class Witnesses {
   readonly jurek: Actor; readonly rockyta: Actor; readonly skinder: Actor; readonly kids: Actor[]; readonly men: Actor[]; readonly ghosts: Actor[]; readonly pack: Pack; readonly bikes: Bicycle[]
   /** seconds left of the light of his camera */ flash = 0
   /** the hens stand still */ calm = false
+  /** the dogs: how far up their noses go (down when it is less than 0), and seconds of sneezing left */ nose = 0; sneeze = 0
   readonly hens: { x: number; y: number; heading: number; v: number; age: number; peck: number; body: Creature | null }[]; dogs: Creature[] = []; readonly storm: Rain; readonly drip: Rain
   private things: THREE.Object3D[] = []; private cam: THREE.Mesh; private cloud: THREE.Mesh; private ready = false; private at: Record<string, XY>; private next = 6
-  constructor(readonly plan: NightPlan, stage: Stage, private world: World, shared: Uniforms, scene: THREE.Object3D, casters: THREE.Object3D, kit: THREE.Material, depth: THREE.Material, hill: { x: number; y: number }, spots: Record<string, { x: number; y: number }>) {
+  constructor(readonly plan: NightPlan, stage: Stage, private world: World, shared: Uniforms, scene: THREE.Object3D, casters: THREE.Object3D, kit: THREE.Material, depth: THREE.Material, spots: Record<string, { x: number; y: number }>) {
     const many = (n: number) => Array.from({ length: n }, () => stage.make()); [this.jurek, this.rockyta, this.skinder] = many(3); this.kids = many(3); this.men = many(3); this.ghosts = many(6); this.at = Object.fromEntries(Object.entries(spots).map(([k, s]) => [k, [s.x, s.y]]))
     const put = (g: THREE.BufferGeometry, x: number, y: number, h = 0, still = true) => [[kit, scene], [depth, casters]].map(([m, to]) => { const q = new THREE.Mesh(g, m as THREE.Material); q.position.set(x, y, world.ground(x, y)); q.rotation.z = h; if (still) this.things.push(q); (to as THREE.Object3D).add(q); return q })
-    const S = plan.skinder, [hx, hy] = S.house; put(cottageGeometry(), hx, hy, S.heading); for (let u = -3; u <= 3; u += 0.3) for (let v = -2.4; v <= 2.4; v += 0.3) world.block(hx + u, hy + v, 0.3); for (const [u, v] of [[-2.7, 3.5], [-1.9, 3.5], [-2.3, 5.25]]) world.block(hx + u, hy + v, 0.25); put(pyreGeometry(), hill.x, hill.y)
+    const S = plan.skinder, [hx, hy] = S.house; put(cottageGeometry(), hx, hy, S.heading); for (let u = -3; u <= 3; u += 0.3) for (let v = -2.4; v <= 2.4; v += 0.3) world.block(hx + u, hy + v, 0.3); for (const [u, v] of [[-2.7, 3.5], [-1.9, 3.5], [-2.3, 5.25]]) world.block(hx + u, hy + v, 0.25)
     this.bikes = [[52, 150, 92], [206, 58, 120], [58, 96, 190]].map(col => { const frame = put(bicycleGeometry(col), 0, 0, 0, false), crank = put(crankGeometry(), 0, 0, 0, false); for (const m of [...frame, ...crank]) { m.rotation.order = 'ZYX'; m.matrixAutoUpdate = true } return { x: 0, y: 0, heading: 0, v: 0, lean: 0, ridden: false, turn: 0, on: true, frame, crank } })
     this.cam = new THREE.Mesh(cameraGeometry(), kit); this.cam.matrixAutoUpdate = false; this.cloud = new THREE.Mesh(cloudGeometry(), kit); scene.add(this.cam, this.cloud)
     this.pack = new Pack(plan.rockyta.dogs, world); const [cx, cy] = plan.jurek.hens; this.hens = Array.from({ length: 7 }, (_, k) => { const a = k * 2.4, r = 0.4 + 0.42 * k; return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, heading: a * 3, v: 0, age: k * 1.37, peck: 0, body: null } })
@@ -48,7 +49,7 @@ export class Witnesses {
   mount(k: number, x: number, y: number, heading: number, v: number) { Object.assign(this.bikes[k], { x, y, heading, v, lean: 0, ridden: true, on: true }); this.kids[k].put({ x, y, heading }) }
 
   draw(t: number, dt: number, eye: THREE.Vector3, visitor: { x: number; y: number }, busy: boolean) {
-    const w = this.world, near = (x: number, y: number) => Math.hypot(x - eye.x, y - eye.y) < FAR; this.flash = Math.max(0, this.flash - dt); for (const m of this.things) m.visible = Math.hypot(m.position.x - eye.x, m.position.y - eye.y) < 340
+    const w = this.world, near = (x: number, y: number) => Math.hypot(x - eye.x, y - eye.y) < FAR; this.flash = Math.max(0, this.flash - dt); this.sneeze = Math.max(0, this.sneeze - dt); for (const m of this.things) m.visible = Math.hypot(m.position.x - eye.x, m.position.y - eye.y) < 340
     // by day they look at whoever comes, and Jurek takes a picture now and then
     if (!busy) { for (const a of [this.rockyta, this.skinder, ...this.kids]) a.look = Math.hypot(visitor.x - a.x, visitor.y - a.y) < 16 ? visitor : null; if (near(this.jurek.x, this.jurek.y) && (this.next -= dt) < 0) { this.next = 5 + Math.random() * 6; this.flash = 0.12 } }
     const hidden = (a: Actor) => !near(a.x, a.y); for (const a of [this.jurek, this.rockyta, ...this.men, ...this.ghosts]) { if (hidden(a)) { a.body.show(false); continue } a.draw(t, dt, w, eye) } this.ghosts.forEach((g, k) => { if (g.here) g.body.haunt(0.75 + 0.25 * Math.sin(t * 1.3 + k)) })
@@ -60,7 +61,7 @@ export class Witnesses {
       const b = a.body, V = (p: number[]) => new THREE.Vector3(...p as [number, number, number]), turn = q.turn, foot = (n: number) => V([n * 0.085, BICYCLE.crank[1] - Math.sin(turn) * n * BICYCLE.arm + 0.02, BICYCLE.crank[2] + Math.cos(turn) * n * BICYCLE.arm + 0.09]); b.show(true); b.group.position.set(q.x + s * 0.17, q.y - c * 0.17, z + BICYCLE.seat); b.group.rotation.set(0, wob, q.heading); b.detail(eye.distanceTo(b.group.position) - 4); b.live(dt); b.rig.ride({ hold: BICYCLE.grips.map(V), rest: [foot(-1), foot(1)], tuck: 0.15, side: 0, look: 0, air: 0, swing: 0, free: 0, t }, dt); b.done()
     })
     if (busy) { /* the dogs are led by the part that is being played */ } else if (near(this.rockyta.x, this.rockyta.y)) this.pack.step(this.rockyta, dt)
-    this.pack.dogs.forEach((d, k) => { const c = this.dogs[k]; if (!c) return; const on = near(d.x, d.y) && (this.rockyta.here || busy && this.packOn); c.show(on); if (on) c.draw(d.x, d.y, w.floor(d.x, d.y), d.heading, d.v, t + k, dt, { glad: d.calm ? 1 : 0.15, sit: d.calm, bark: d.calm ? 0 : Math.max(0, Math.sin(t * 9 + k * 2)) ** 6 }) })
+    this.pack.dogs.forEach((d, k) => { const c = this.dogs[k]; if (!c) return; const on = near(d.x, d.y) && (this.rockyta.here || busy && this.packOn); c.show(on); if (on) c.draw(d.x, d.y, w.floor(d.x, d.y), d.heading, d.v, t + k, dt, { glad: d.calm ? 1 : 0.15, sit: d.calm && !this.nose, bark: this.sneeze > 0 ? 1.1 * Math.max(0, Math.sin(this.sneeze * 7 + k * 2.1)) ** 4 : this.nose ? this.nose + 0.12 * Math.sin(t * 8 + k * 2) : d.calm ? 0 : Math.max(0, Math.sin(t * 9 + k * 2)) ** 6 }) })
     const [cx, cy] = this.plan.jurek.hens; for (const h of this.hens) {
       const on = near(h.x, h.y), body = h.body; if (!body) continue; body.show(on); if (!on) continue; h.age += dt; const c = (h.age * 0.21) % 1, walk = !this.calm && c < 0.30, back = Math.hypot(h.x - cx, h.y - cy) > 3.2; if (walk) { const want = back ? look(h.x, h.y, { x: cx, y: cy }) : h.heading + Math.sin(h.age * 1.7) * 0.8, d = want - h.heading; h.heading += Math.max(-2.5 * dt, Math.min(2.5 * dt, Math.atan2(Math.sin(d), Math.cos(d)))) } h.v += ((walk ? 0.45 : 0) - h.v) * (1 - Math.exp(-dt / 0.12)); h.x -= Math.sin(h.heading) * h.v * dt; h.y += Math.cos(h.heading) * h.v * dt
       h.peck += ((!walk && !this.calm && Math.sin(h.age * 6.5) > 0.2 && c > 0.4 ? 1 : 0) - h.peck) * (1 - Math.exp(-dt / 0.05)); body.draw(h.x, h.y, w.ground(h.x, h.y), h.heading, h.v, t, dt, { peck: h.peck, look: 0.5 * Math.sign(Math.sin(h.age * 2.3)) * (this.calm ? 0.3 : 1) })

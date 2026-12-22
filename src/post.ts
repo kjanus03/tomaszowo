@@ -28,7 +28,7 @@ const UP = HEAD + `uniform sampler2D tex,big; uniform vec2 px; void main(){vec3 
 /** Shafts of light: how much open sky lies between a pixel and the sun. */
 const RAYS = HEAD + `uniform sampler2D depth; uniform vec2 sun; void main(){vec2 d=(sun-uv)/22.; float s=0.,w=1.,t=0.; vec2 p=uv+d*ign(gl_FragCoord.xy); for(int i=0;i<22;i++){float in1=step(0.,p.x)*step(p.x,1.)*step(0.,p.y)*step(p.y,1.); s+=w*mix(.35,step(.99999,texture(depth,p).r),in1); t+=w; w*=.965; p+=d;} o=vec4(vec3(s/t),1.);}`
 const ADAPT = HEAD + `uniform sampler2D tex,was; uniform float k; void main(){float s=0.; for(int i=0;i<4;i++)for(int j=0;j<3;j++){vec3 c=texture(tex,vec2(.14+.24*float(i),.18+.28*float(j))).rgb; s+=log(dot(c,vec3(.25,.65,.1))+.0008);} float l=exp(s/12.),w=texture(was,vec2(.5)).r; o=vec4(w>0.?mix(w,l,k):l,0.,0.,1.);}`
-const GRADE = HEAD + DEPTH + `uniform sampler2D tex,glow,ao,rays,lum; uniform vec2 mid,sun; uniform vec3 beam; uniform float blur,flash,aspect,dark,time,sharp,shade,night,punch,tv,eyes,past,pulse; uniform vec2 px;
+const GRADE = HEAD + DEPTH + `uniform sampler2D tex,glow,ao,rays,lum; uniform vec2 mid,sun; uniform vec3 beam; uniform float blur,flash,aspect,dark,time,sharp,shade,night,punch,tv,eyes,past,print,pulse; uniform vec2 px;
 vec3 curve(vec3 c){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2));}
 void main(){vec2 q=uv; float mask=1.;
  if(eyes>.01){vec2 e=(uv-.5)*vec2(aspect,1.); float a=length(vec2(abs(e.x)-.30,e.y)); mask=mix(1.,smoothstep(.435,.405,a),eyes); q=.5+(uv-.5)*(1.-.05*eyes*(1.-a*2.));}
@@ -50,6 +50,7 @@ void main(){vec2 q=uv; float mask=1.;
  if(dark>.01){float w=dot(c,vec3(.3,.59,.11)),b=.5+.5*sin(time*5.2)*sin(time*2.1),v=smoothstep(.15,.95,length((uv-.5)*vec2(1.25,1.15))+.06*b); c=mix(c,vec3(w*1.02,w*.86,w*.84),dark*.72*(1.-smoothstep(.2,.5,c.r-max(c.g,c.b)))); c=mix(c,c*vec3(.75,.10,.08),v*dark*.62); c+=dark*.05*(h(gl_FragCoord.xy+time)-.5);}
  if(past>.01){float w=dot(c,vec3(.3,.59,.11)); c=mix(c,mix(vec3(w)*vec3(1.12,.94,.74),c,.55),past); c*=1.-past*.85*smoothstep(.30,.80,length((uv-.5)*vec2(1.2,1.05)));}
  if(tv>.01){float w=dot(c,vec3(.3,.59,.11)); w=mix(w,1.-exp(-w*3.2),night*.9); vec3 g=vec3(.62,1.02,.80)*(w*.95+.035); g*=.82+.18*sin(gl_FragCoord.y*1.7)+.10*sin((uv.y+time*.13)*6.2832); g+=(h(gl_FragCoord.xy*.5+fract(time)*61.)-.5)*.16; float bar=smoothstep(.06,0.,abs(fract(uv.y+time*.07)-.5)); g+=bar*.05; g*=1.-.55*dot((uv-.5)*1.5,(uv-.5)*1.5); c=mix(c,g,tv);}
+ if(print>.01){float w=1.-exp(-dot(c,vec3(.36,.52,.12))*mix(2.1,3.4,night)); w=mix(w,w*w*(3.-2.*w),.6); w+=(h(gl_FragCoord.xy*.6)-.5)*.10; w*=1.-.42*smoothstep(.35,.95,length((uv-.5)*vec2(1.15,1.05))); c=mix(c,mix(vec3(.055,.050,.045),vec3(1.,.975,.92),clamp(w,0.,1.)),print);}
  c*=mask; c+=(h(gl_FragCoord.xy+fract(time)*17.)-.5)*mix(.018,.03,night); o=vec4(c,1.);}`
 /** Painted look: flat patches, five tones, warm gradient, ink where depth or tone jumps, dots in the shade. */
 const ART = HEAD + `uniform sampler2D tex,depth; uniform float aspect,style;
@@ -85,7 +86,7 @@ export class Post {
     this.f = {
       ao: make(AO, { depth: t(), lens: v2(), px: v2() }), aoBlur: make(AO_BLUR, { tex: t(), px: v2() }), down: make(DOWN, { tex: t(), px: v2(), first: n() }), up: make(UP, { tex: t(), big: t(), px: v2() }),
       rays: make(RAYS, { depth: t(), sun: v2() }), adapt: make(ADAPT, { tex: t(), was: t(), k: n(1) }), art: make(ART, { tex: t(), depth: t(), aspect: n(1), style: n() }),
-      grade: make(GRADE, { tex: t(), glow: t(), ao: t(), rays: t(), lum: t(), depth: t(), lens: v2(), mid: v2(), sun: v2(), px: v2(), beam: { value: new THREE.Vector3() }, blur: n(), flash: n(), aspect: n(1), dark: n(), time: n(), sharp: n(), shade: n(), night: n(), punch: n(), tv: n(), eyes: n(), past: n(), pulse: n() }),
+      grade: make(GRADE, { tex: t(), glow: t(), ao: t(), rays: t(), lum: t(), depth: t(), lens: v2(), mid: v2(), sun: v2(), px: v2(), beam: { value: new THREE.Vector3() }, blur: n(), flash: n(), aspect: n(1), dark: n(), time: n(), sharp: n(), shade: n(), night: n(), punch: n(), tv: n(), eyes: n(), past: n(), print: n(), pulse: n() }),
     }
     this.quad = new THREE.Mesh(this.tri, this.f.grade); this.quad.frustumCulled = false; this.scene.add(this.quad)
   }
@@ -127,7 +128,7 @@ export class Post {
     const L = f.look, beam = F.grade.uniforms.beam.value as THREE.Vector3; beam.copy(f.light).multiplyScalar(0.052 * shafts)
     this.pass(F.grade, f.style > 0.003 ? this.plain : null, {
       tex: this.target.texture, glow: q.glow ? this.back[0].texture : this.target.texture, ao: q.ao ? this.ao[1].texture : this.white, rays: shafts > 0.01 ? this.rays.texture : this.black, lum: q.glow ? this.lum[this.turn].texture : this.mean, depth, lens,
-      sun: [sx, sy], px: [1 / w, 1 / h], blur: f.blur, flash: f.flash, aspect: camera.aspect, dark: f.dark, time: f.time, sharp: 0.55, shade: q.ao ? 0.9 : 0, night: f.night, punch: f.style, tv: L.tv, eyes: L.eyes, past: L.past, pulse: this.pulse,
+      sun: [sx, sy], px: [1 / w, 1 / h], blur: f.blur, flash: f.flash, aspect: camera.aspect, dark: f.dark, time: f.time, sharp: 0.55, shade: q.ao ? 0.9 : 0, night: f.night, punch: f.style, tv: L.tv, eyes: L.eyes, past: L.past, print: L.print, pulse: this.pulse,
     })
     if (f.style > 0.003) this.pass(F.art, null, { tex: this.plain.texture, depth, aspect: camera.aspect, style: f.style })
     r.setRenderTarget(null)

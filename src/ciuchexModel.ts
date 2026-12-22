@@ -55,7 +55,7 @@ export function vanGeometry(open: Van['open']) {
   return b
 }
 
-const crate = (b: Builder, x: number, y: number, z: number) => { b.box([x, y, z + 0.14], [0.2, 0.28, 0.14], [178, 28, 30], MATTE); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) b.tube([x - 0.13 + i * 0.13, y - 0.21 + j * 0.14, z + 0.06], [x - 0.13 + i * 0.13, y - 0.21 + j * 0.14, z + 0.3], 0.055, 0.055, [236, 200, 30], METAL, 10) }
+export const crate = (b: Builder, x: number, y: number, z: number) => { b.box([x, y, z + 0.14], [0.2, 0.28, 0.14], [178, 28, 30], MATTE); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) b.tube([x - 0.13 + i * 0.13, y - 0.21 + j * 0.14, z + 0.06], [x - 0.13 + i * 0.13, y - 0.21 + j * 0.14, z + 0.3], 0.055, 0.055, [236, 200, 30], METAL, 10) }
 /** Soft bales of T-shirts, tied with string; the colours of a market stall. */
 const bale = (b: Builder, x: number, y: number, z: number, k: number) => { const c = [[226, 84, 138], [72, 186, 190], [236, 236, 228], [150, 104, 190], [70, 150, 70], [236, 196, 70]][k % 6]; b.ball([x, y, z], [0.34, 0.26, 0.2], c, CLOTH, 10).tube([x - 0.35, y, z], [x + 0.35, y, z], 0.205, 0.205, [180, 160, 120], MATTE, 10, false) }
 

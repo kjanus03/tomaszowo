@@ -1,6 +1,6 @@
 /** What the village talks about: where Kamil is, and what Domel has done now. Rules only. */
-export const KAMIL = ['I need to call Kamil.', 'Where is Kamil?']
-export const DOMEL = ['Domel is dangerous', 'Domel is drunk again!']
+export const KAMIL = ['Muszę zadzwonić do Kamila.', 'Gdzie jest Kamil?']
+export const DOMEL = ['Domel jest niebezpieczny', 'Domel znowu pijany!']
 const ALL = [...KAMIL, ...DOMEL], FIRST = 7, GAP = [12, 20]
 
 export class Chatter {

@@ -1,281 +1,371 @@
-/** The words and the order of the story. Domel remembers a campfire and that he is angry at Kamil, nothing else. */
+/** The words and the order of the story, in Polish. Domel remembers a campfire and that he is angry at Kamil, nothing else. */
 import type { Extra, Line, Step } from './story'
 
 const domel = (text: string): Line => ({ who: 'domel', text }), man = (text: string): Line => ({ who: 'man', text }), seat = (who: number, text: string): Line => ({ who, text })   // seat 0 plays the guitar
 /** the couriers at the van by the playground: 0 has the bat, 1 counts the money, 2 has something in his belt */
-const c = (n: 0 | 1 | 2, text: string): Line => ({ who: `c${n}`, text }), sz = (text: string): Line => ({ who: 'szelma', text })
+const c = (n: 0 | 1 | 2 | 3 | 4 | 5, text: string): Line => ({ who: `c${n}`, text }), sz = (text: string): Line => ({ who: 'szelma', text })
+const boss = (text: string): Line => ({ who: 'boss', text }), lizard = (text: string): Line => ({ who: 'lizard', text })
 const kamil = (text: string): Line => ({ who: 'kamil', text }), jurek = (text: string): Line => ({ who: 'jurek', text }), kid = (n: 0 | 1 | 2, text: string): Line => ({ who: `k${n}`, text }), rockyta = (text: string): Line => ({ who: 'rockyta', text }), skinder = (text: string): Line => ({ who: 'skinder', text }), ghost = (text: string): Line => ({ who: 'ghost', text })
 
-export const INTRO = [domel('My head. There was a campfire.'), domel('Kamil was there. I am so angry at him.'), domel('Why am I angry at him?')]
-/** What lies on the table in garage 14, one paragraph after another. Nobody signed it. */
+/** The first thing he says is the first clue: it never hurts after cheap beer. */
+export const INTRO = [domel('Moja głowa. Było ognisko.'), domel('Po tanim piwie nigdy mnie nie boli. Kocham tanie piwo.'), domel('Był tam Kamil. Jestem na niego strasznie wkurzony.'), domel('Tylko za co ja jestem na niego wkurzony?')]
+/** What lies on the table in garage 14, one paragraph after another. Nobody signed it. There must not be a question in it: see `confess`. */
 export const LETTER = [
   'Domel,',
-  'If you are reading this, you kicked my door. That is fine. It was never a good door.',
-  'I am leaving before it gets dark. I am not afraid of you. I am afraid of Kamil.',
-  'You don\'t remember last night and nobody will tell you. They will say he is in Bukowina. Ask them who saw him go.',
-  'Take the blue car, I can\'t be seen in it any more. It is behind the garages, in the yard with the cameras and the barbed wire. The man there trusts nobody. Press the buzzer. He will ask you things. Do not answer like a normal person.',
-  'Don\'t call me. He listens.',
-  'Burn this.',
+  'Jeśli to czytasz, to wykopałeś mi drzwi. Nie szkodzi. Nigdy nie były dobre.',
+  'Zwijam się, zanim się ściemni. Ciebie się nie boję. Boję się Kamila.',
+  'Nie pamiętasz ostatniej nocy i nikt ci o niej nie powie. Powiedzą, że jest w Bukowinie. Zapytaj ich, kto widział, jak odchodził.',
+  'Weź niebieskie auto, ja się już nie mogę w nim pokazywać. Stoi za garażami, na podwórku z kamerami i drutem kolczastym. Gość, który tam mieszka, nie ufa nikomu. Naciśnij dzwonek. Będzie cię wypytywał. Nie odpowiadaj jak normalny człowiek.',
+  'Nie dzwoń do mnie. On słucha.',
+  'Spal to.',
 ]
 /** What fell out of a courier's jacket. */
 export const WAYBILL = [
-  'CIUCHEX KURIER EXPRESS 24h. Waybill no. 333/III.',
-  'From: —',
-  'To: III. Into his own hands only.',
-  'Address: TOMASZOWO 2, plot 3. Osiedle Słoneczne, past the school.',
-  'Contents: documents. Cash. Documents.',
-  'Note: etap weryfikacji. Do not ask. Do not count. Do not open.',
-  'Driver: Zbychu',
+  'CIUCHEX KURIER EXPRESS 24h. List przewozowy nr 333/III.',
+  'Nadawca: —',
+  'Odbiorca: III. Tylko do rąk własnych.',
+  'Adres: TOMASZOWO 2, działka 3. Osiedle Słoneczne, za szkołą.',
+  'Zawartość: dokumenty. Gotówka. Dokumenty.',
+  'Uwagi: etap weryfikacji. Nie pytać. Nie liczyć. Nie otwierać.',
+  'Kierowca: Zbychu',
 ]
 /** The board at the gate of the building site on plot 3. */
 export const BOARD = [
-  'BUILDING SITE. TOMASZOWO 2, PLOT 3.',
-  'Works: a villa with three pools. Stage III of III.',
-  'Investor: ████████████',
-  'Site manager: ████████',
-  'Building permit: etap weryfikacji',
-  'Paid for by: the renovation of schools in Żagań (roofs, windows, roofs again)',
-  'Ready: once verified.',
-  'Unauthorised persons will be verified.',
+  'TEREN BUDOWY. TOMASZOWO 2, DZIAŁKA 3.',
+  'Obiekt: willa z trzema basenami. Etap III z III.',
+  'Inwestor: ████████████',
+  'Kierownik budowy: ████████',
+  'Pozwolenie na budowę: etap weryfikacji',
+  'Finansowanie: remont szkół w Żaganiu (dachy, okna, znowu dachy)',
+  'Termin oddania: po weryfikacji.',
+  'Osoby nieupoważnione zostaną zweryfikowane.',
 ]
 /** At the buzzer: three questions of a man who trusts nobody. A normal answer is a wrong one. */
 export const QUIZ: { ask: string; options: { text: string; says: Line[]; right?: true }[] }[] = [
-  { ask: 'How many pigeons are real?', options: [
-    { text: 'All of them', says: [man('ALL of them. Who raised you? Pigeons?')] },
-    { text: 'One. Stefan.', says: [man('Stefan is clean. I looked inside.')], right: true },
-    { text: 'None', says: [man('None? And Stefan? WHAT ABOUT STEFAN?')] },
+  { ask: 'Ile gołębi jest prawdziwych?', options: [
+    { text: 'Wszystkie', says: [man('WSZYSTKIE. Kto cię wychował? Gołębie?')] },
+    { text: 'Jeden. Stefan.', says: [man('Stefan jest czysty. Zaglądałem do środka.')], right: true },
+    { text: 'Żaden', says: [man('Żaden? A Stefan? CO ZE STEFANEM?')] },
   ] },
-  { ask: 'Who switches off the Moon in the morning?', options: [
-    { text: 'Nobody', says: [man('So it does it ITSELF. Do you hear yourself?')] },
-    { text: 'The Sun', says: [man('The Sun sleeps at night. Everybody knows that.')] },
-    { text: 'The gas company', says: [man('And who pays the bill? WE do.'), man('That is why I cook on batteries.')], right: true },
+  { ask: 'Kto rano wyłącza Księżyc?', options: [
+    { text: 'Nikt', says: [man('Czyli wyłącza się SAM. Ty siebie słyszysz?')] },
+    { text: 'Słońce', says: [man('Słońce w nocy śpi. Każdy to wie.')] },
+    { text: 'Gazownia', says: [man('A kto płaci rachunek? MY.'), man('Dlatego gotuję na baterie.')], right: true },
   ] },
-  { ask: 'Where were you last night?', options: [
-    { text: 'I do not remember', says: [man('Good. Those who remember are the ones they sent.')], right: true },
-    { text: 'At home', says: [man('LIE. I have you on tape.')] },
-    { text: 'On the Moon', says: [man('Impossible. It was switched off.')] },
+  { ask: 'Gdzie byłeś zeszłej nocy?', options: [
+    { text: 'Nie pamiętam', says: [man('Dobrze. Ci, co pamiętają, są od nich.')], right: true },
+    { text: 'W domu', says: [man('KŁAMSTWO. Mam cię na taśmie.')] },
+    { text: 'Na Księżycu', says: [man('Niemożliwe. Był wyłączony.')] },
   ] },
 ]
 export const GATE = {
-  passed: [man('Three out of three. My wife only got two.'), domel('Where is she now?'), man('With the gas company.')],
-  test: [man('One more thing. Three tins on my fence.'), man('The gas company cannot throw.')],
-  hits: [man('One. Luck.'), man('Two. The wind.'), man('Three. You are not the gas company.')],
-  miss: [man('Litter. I will count that.'), man('My grandmother throws better. She is dead.'), man('That is what the gas company would do.')],
-  open: [man('Do not touch the fence. Do not touch the gnome.')],
+  passed: [man('Trzy na trzy. Moja żona miała tylko dwa.'), domel('I gdzie teraz jest?'), man('W gazowni.')],
+  test: [man('Jeszcze jedno. Trzy puszki na moim płocie.'), man('Ci z gazowni nie umieją rzucać.')],
+  hits: [man('Jedna. Fart.'), man('Dwie. Wiatr.'), man('Trzy. Nie jesteś z gazowni.')],
+  miss: [man('Śmiecisz. Doliczę ci to.'), man('Moja babcia rzuca lepiej. Nie żyje.'), man('Dokładnie tak rzuca gazownia.')],
+  open: [man('Nie dotykaj płotu. Nie dotykaj krasnala.')],
 }
 /** Looking through Szelma's binoculars: one clue, the questions it raises. */
 export const CLUES: Record<'desks' | 'pools' | 'faces', Line[]> = {
-  desks: [sz('School desks. In a villa. Why?'), sz('Did you know Żagań fixed its school roofs this year?'), sz('Three times. Same roofs. Who pays three times for one?')],
-  pools: [sz('One pool, two pools, three. Who swims in three?'), sz('And where does the extra money go? Into yellow vans?'), sz('Cash in parcels, every night, by courier. To here.')],
-  faces: [sz('Who is behind it? A handsome man. No name. Why no name?'), sz('He thinks three moves ahead. First a town. Then votes?'), sz('And then? Żagań? The county? Warsaw? Who stops him?')],
+  desks: [sz('Szkolne ławki. W willi. Dlaczego?'), sz('Wiesz, że Żagań remontował w tym roku dachy szkół?'), sz('Trzy razy. Te same dachy. Kto płaci trzy razy za jeden?')],
+  pools: [sz('Jeden basen, dwa, trzy. Kto pływa w trzech?'), sz('A gdzie idzie reszta kasy? Do żółtych busów?'), sz('Gotówka w paczkach, co noc, kurierem. Tutaj.')],
+  faces: [sz('Kto za tym stoi? Przystojny. Bez nazwiska. Dlaczego?'), sz('Myśli trzy ruchy do przodu. Najpierw osiedle. Potem głosy?'), sz('A potem? Żagań? Powiat? Warszawa? Kto go zatrzyma?')],
 }
 /** His notebook, on the way of the money. Three questions, six papers, one verification. */
 export const CASE = {
-  questions: [{ text: 'Who pays?', card: 'roofs' }, { text: 'Who carries it?', card: 'waybill' }, { text: 'Where does it go at night?', card: 'palms' }],
+  questions: [{ text: 'Kto płaci?', card: 'roofs' }, { text: 'Kto to wozi?', card: 'waybill' }, { text: 'Gdzie to jedzie w nocy?', card: 'palms' }],
   cards: [
-    { id: 'tv', text: 'The television of old Skinder' }, { id: 'roofs', text: 'School roofs, repaired three times' }, { id: 'balloon', text: 'A weather balloon that is not one' },
-    { id: 'palms', text: 'Photo: palms by a runway. Lights at 3:33' }, { id: 'waybill', text: 'Waybill 333/III. Driver: Zbychu' }, { id: 'pools', text: 'Three pools. No water yet' },
+    { id: 'tv', text: 'Telewizor starego Skindera' }, { id: 'roofs', text: 'Dachy szkół, remontowane trzy razy' }, { id: 'balloon', text: 'Balon pogodowy, który nim nie jest' },
+    { id: 'palms', text: 'Zdjęcie: palmy przy pasie. Światła o 3:33' }, { id: 'waybill', text: 'List przewozowy 333/III. Kierowca: Zbychu' }, { id: 'pools', text: 'Trzy baseny. Jeszcze bez wody' },
   ],
-  some: [sz('Something is wrong here. What?'), sz('Would you bet your bike on that?'), sz('One right, or two? Do I look like a man who tells?')],
-  right: sz('Verified. Twenty years, and who solves it? A boy on a motorbike?'),
+  some: [sz('Coś tu nie gra. Tylko co?'), sz('Postawiłbyś na to swój motor?'), sz('Jedno dobrze czy dwa? Wyglądam na takiego, co powie?')],
+  right: sz('Zweryfikowane. Dwadzieścia lat, i kto na to wpadł? Dzieciak?'),
 }
 /** The only words of the night he does not remember. What Kamil said before is not heard. */
 export const NIGHT: Line = domel('Mnie chujem??')
 /** What the driver of the yellow van shouts when he is followed too closely. */
-export const DRIVER = ['What are you, my shadow?', 'Read the back: KEEP AWAY.', 'I brake for nobody!']
+export const DRIVER = ['Co ty, mój cień?', 'Czytaj z tyłu: NIE ZBLIŻAĆ SIĘ.', 'Ja przed nikim nie hamuję!']
 export const STEPS: Step[] = [
   {
-    id: 'campfire', spot: 'campfire', label: 'Campfire', goal: 'Find the campfire', prompt: 'Press E to ask about Kamil', hint: 'Smoke, behind the forest in the west.',
-    near: seat(3, 'Domel! You are alive!'),
-    lines: [domel('Where is Kamil?'), seat(1, 'Kamil is not here.'), seat(0, 'You really don\'t remember? Wow.'), domel('No. Nothing.'), seat(4, 'He must be in Bukowina by now...'), domel('Then I am going to Bukowina.')],
+    id: 'campfire', spot: 'campfire', label: 'Ognisko', goal: 'Znajdź ognisko', prompt: 'Naciśnij E, aby zapytać o Kamila', hint: 'Dym, za lasem na zachodzie.',
+    near: seat(3, 'Domel! Ty żyjesz!'),
+    lines: [domel('Gdzie jest Kamil?'), seat(1, 'Kamila tu nie ma.'), seat(0, 'Stary, ty serio nic nie pamiętasz? Łał.'), domel('No nie. Nic.'), seat(4, 'Pewnie jest już w Bukowinie...'), domel('No to jadę do Bukowiny.')],
   },
   {
-    id: 'jacket', spot: 'jacket', label: 'Road to Bukowina', goal: 'Take the road to Bukowina', prompt: 'Press E to pick up the jacket', hint: 'South. Past the plant and straight on.', sound: 'pocket',
-    near: domel('Something is lying on the road.'),
-    lines: [domel('This is Kamil\'s jacket.'), domel('Great. Now I am angry and I have a jacket.'), domel('A key in the pocket. Number 14.')],
+    id: 'jacket', spot: 'jacket', label: 'Droga do Bukowiny', goal: 'Jedź drogą do Bukowiny', prompt: 'Naciśnij E, aby podnieść kurtkę', hint: 'Na południe. Za zakładem i prosto.', sound: 'pocket',
+    near: domel('Coś leży na drodze.'),
+    lines: [domel('To kurtka Kamila.'), domel('Super. Teraz jestem wkurzony i mam kurtkę.'), domel('W kieszeni klucz. Numer 14.')],
   },
   {
-    id: 'garage', spot: 'garage', label: 'Garage 14', goal: 'Find garage 14', prompt: 'Press E to try the key', hint: 'The garages are behind the blocks on Brzozowa.', sound: 'lock',
-    lines: [domel('It fits. It even turns.'), domel('And it is bolted from the inside.')],
+    id: 'garage', spot: 'garage', label: 'Garaż 14', goal: 'Znajdź garaż 14', prompt: 'Naciśnij E, aby spróbować klucza', hint: 'Garaże są za blokami na Brzozowej.', sound: 'lock',
+    lines: [domel('Pasuje. Nawet się przekręca.'), domel('I jest zaryglowany od środka.')],
   },
   {
-    id: 'kick', spot: 'garage', label: 'Garage 14', goal: 'Get into garage 14', prompt: 'Press E to kick the door in', hint: 'A bolt is only a bolt. Garage 14.', sound: 'kick',
-    lines: [domel('Hello?'), domel('Nobody. The back window is open.'), domel('Somebody left a letter. With my name on it.')],
+    id: 'kick', spot: 'garage', label: 'Garaż 14', goal: 'Wejdź do garażu 14', prompt: 'Naciśnij E, aby wykopać drzwi', hint: 'Rygiel to tylko rygiel. Garaż 14.', sound: 'kick',
+    lines: [domel('Halo?'), domel('Nikogo. Tylne okno otwarte.'), domel('Ktoś zostawił list. Do mnie.')],
   },
   {
-    id: 'letter', spot: 'garage', label: 'Garage 14', goal: 'Read the letter in garage 14', prompt: 'Press E to read the letter', hint: 'The letter is still on the table in garage 14.', sound: 'paper', letter: LETTER,
-    lines: [domel('Afraid of Kamil? Of Kamil?'), domel('He cries at cartoons.'), domel('Fine. Cameras and barbed wire, behind the garages.')],
+    id: 'letter', spot: 'garage', label: 'Garaż 14', goal: 'Przeczytaj list w garażu 14', prompt: 'Naciśnij E, aby przeczytać list', hint: 'List dalej leży na stole w garażu 14.', sound: 'paper', letter: LETTER,
+    lines: [domel('Boi się Kamila? KAMILA?'), domel('Przecież on płacze na bajkach.'), domel('Dobra. Kamery i drut kolczasty, za garażami.')],
   },
   {
-    id: 'gate', spot: 'gate', label: 'House with cameras', goal: 'Find the yard with the cameras', prompt: 'Press E to press the buzzer', hint: 'Behind the garages. Cameras, wire, a blue car.', sound: 'buzz',
-    lines: [man('Who sent you? The gas company?'), domel('I came for the blue car.'), man('There is no blue car.'), domel('I can see it.'), man('...'), man('Three questions. Normal people fail.')],
+    id: 'gate', spot: 'gate', label: 'Dom z kamerami', goal: 'Znajdź podwórko z kamerami', prompt: 'Naciśnij E, aby zadzwonić', hint: 'Za garażami. Kamery, drut, niebieskie auto.', sound: 'buzz',
+    lines: [man('Kto cię przysłał? Gazownia?'), domel('Przyszedłem po niebieskie auto.'), man('Nie ma żadnego niebieskiego auta.'), domel('Przecież je widzę.'), man('...'), man('Trzy pytania. Normalni odpadają.')],
   },
   {
-    id: 'tins', spot: 'gate', label: 'House with cameras', goal: 'Knock three tins off his fence', prompt: '', hint: 'Three tins on the fence. Q throws a bottle, so does a click.', auto: true, lines: [],
+    id: 'tins', spot: 'gate', label: 'Dom z kamerami', goal: 'Strąć trzy puszki z jego płotu', prompt: '', hint: 'Trzy puszki na płocie. Q rzuca butelką, klik też.', auto: true, lines: [],
   },
   {
-    id: 'car', spot: 'car', label: 'Blue car', goal: 'Take the blue car', prompt: 'Press E to take the blue car', hint: 'The gate is open and the car is blue.', sound: 'pocket',
-    lines: [man('Wait. Your friend. Camera four never sleeps.'), man('The couriers saw him that night. Look.'), man('The yellow vans. They see everybody.'), man('Here the tape ends. Every tape ends at 3:33.'), domel('Full tank. And a map of Bukowina on the seat.'), domel('The bike goes in the boot. Do not ask how.'), man('Drive. And do not smile at camera four.')],
+    id: 'car', spot: 'car', label: 'Niebieskie auto', goal: 'Zabierz niebieskie auto', prompt: 'Naciśnij E, aby zabrać niebieskie auto', hint: 'Brama jest otwarta, a auto niebieskie.', sound: 'pocket',
+    lines: [man('Czekaj. Twój kumpel. Kamera cztery nigdy nie śpi.'), man('Kurierzy widzieli go tej nocy. Patrz.'), man('Żółte busy. One widzą każdego.'), man('Tu się taśma kończy. Każda kończy się o 3:33.'), domel('Pełny bak. A na fotelu mapa Bukowiny.'), domel('Motor idzie do bagażnika. Nie pytajcie jak.'), man('Jedź. I nie uśmiechaj się do kamery cztery.')],
   },
   {
-    id: 'couriers', spot: 'van', label: 'Yellow van', goal: 'Find the yellow van by the playground', prompt: 'Press E to talk to the couriers', hint: 'A yellow van, by the playground. Nobody misses yellow.',
-    near: c(0, 'No parcels today. Keep riding.'),
+    id: 'couriers', spot: 'van', label: 'Żółty bus', goal: 'Znajdź żółtego busa przy placu zabaw', prompt: 'Naciśnij E, aby zagadać do kurierów', hint: 'Żółty bus, przy placu zabaw. Żółtego nie przegapisz.',
+    near: c(0, 'Dziś nie ma paczek. Jedź dalej.'),
     lines: [
-      domel('Ciuchex? You deliver parcels?'), c(0, 'We deliver. Sometimes we also collect.'), c(1, '...forty, fifty. The old man had more under the bed.'), c(0, 'Shut up, Zbychu.'),
-      domel('I am looking for Kamil. You saw him that night.'), c(2, 'That night we were at Skinder\'s. I mean, at work.'), domel('Is that a television in your van?'), c(1, 'It is a parcel. For Skinder. We deliver it away from him.'),
-      c(0, 'The Prezes does not like questions.'), domel('Who is the Prezes?'), c(2, 'The Prezes is everywhere. The Prezes is in every van.'), c(2, 'And this in my belt is not a hair dryer. Clear?'),
-      c(0, 'T-shirt? Soda? No? Then go climb a tree.'), domel('SKINDER on a box. A walking stick in the back.'), domel('Couriers, my foot.'), c(2, 'He saw the box.'), c(0, 'Get him!'),
+      domel('Ciuchex? Rozwozicie paczki?'), c(0, 'Rozwozimy. Czasem też zabieramy.'), c(1, '...czterdzieści, pięćdziesiąt. Dziadek trzymał pod łóżkiem.'), c(0, 'Zamknij się, Zbychu.'),
+      domel('Szukam Kamila. Widzieliście go tej nocy.'), c(2, 'Tej nocy byliśmy u Skindera. To znaczy, w pracy.'), domel('Czy to jest telewizor? W waszym busie?'), c(1, 'To paczka. Dla Skindera. Wieziemy mu ją od niego.'),
+      c(0, 'Prezes nie lubi pytań.'), domel('Kto to jest Prezes?'), c(2, 'Prezes jest wszędzie. Prezes jest w każdym busie.'), c(2, 'A to za paskiem to nie suszarka. Jasne?'),
+      c(0, 'Koszulka? Soda? Nie? To idź, wleź na drzewo.'), domel('SKINDER na kartonie. Z tyłu laska dziadka.'), domel('Kurierzy, akurat.'), c(2, 'On widział karton.'), c(0, 'Brać go!'),
     ],
   },
   {
-    id: 'shootout', spot: 'van', label: 'Yellow van', goal: 'Knock out the couriers', prompt: '', auto: true, hint: 'F shoots. Keep moving: they cannot hit what is fast.',
-    lines: [c(1, 'Ugh... the Prezes... will verify you...'), domel('Something fell out of his jacket.')],
+    id: 'shootout', spot: 'van', label: 'Żółty bus', goal: 'Znokautuj kurierów', prompt: '', auto: true, hint: 'F strzela. Nie stój: w szybkiego nie trafią.',
+    lines: [c(1, 'Ugh... Prezes... cię... zweryfikuje...'), domel('Coś mu wypadło z kurtki.')],
   },
   {
-    id: 'waybill', spot: 'waybill', label: 'Yellow van', goal: 'Take what fell out of his jacket', prompt: 'Press E to pick up the paper', hint: 'A paper by the yellow van, next to the couriers.', sound: 'paper', letter: WAYBILL,
-    lines: [domel('Tomaszowo 2? There is only one Tomaszowo.'), domel('Osiedle Słoneczne. Plot 3. Past the school.')],
+    id: 'waybill', spot: 'waybill', label: 'Żółty bus', goal: 'Zobacz, co mu wypadło z kurtki', prompt: 'Naciśnij E, aby podnieść papier', hint: 'Papier przy żółtym busie, obok kurierów.', sound: 'paper', letter: WAYBILL,
+    lines: [domel('Tomaszowo 2? Jest tylko jedno Tomaszowo.'), domel('Osiedle Słoneczne. Działka 3. Za szkołą.')],
   },
   {
-    id: 'szelma', spot: 'szelma', label: 'Tomaszowo 2', goal: 'Find Tomaszowo 2', prompt: 'Press E to talk to the man in the hedge', hint: 'Osiedle Słoneczne. North-east, past the school.',
-    near: sz('Psst! In the hedge. Did they shoot at you too?'),
+    id: 'szelma', spot: 'szelma', label: 'Tomaszowo 2', goal: 'Znajdź Tomaszowo 2', prompt: 'Naciśnij E, aby pogadać z facetem w żywopłocie', hint: 'Osiedle Słoneczne. Północny wschód, za szkołą.',
+    near: sz('Psst! W żywopłocie. Do ciebie też strzelali?'),
     lines: [
-      sz('Dariusz Szelma. Who else would ask the questions?'), domel('Who are you hiding from?'), sz('Why tell you, when you can look? Take the glasses.'),
-      domel('What is this place?'), sz('Tomaszowo 2. A new town, a better one. Better for whom?'), sz('Every question gets the same answer: etap weryfikacji.'), sz('Who verifies the verifier, Domel? Who?'), domel('How do you know my name?'), sz('Why did Kamil run? What did he see that night?'), sz('Why don\'t you go and look at plot 3?'),
+      sz('Dariusz Szelma. Kto inny zadawałby pytania?'), domel('Przed kim się chowasz?'), sz('Po co mówić, skoro możesz zobaczyć? Bierz lornetkę.'),
+      domel('Co to za miejsce?'), sz('Tomaszowo 2. Nowe, lepsze. Lepsze dla kogo?'), sz('Na każde pytanie jedna odpowiedź: etap weryfikacji.'), sz('Kto weryfikuje weryfikatora, Domel? Kto?'), domel('Skąd wiesz, jak się nazywam?'), sz('Dlaczego Kamil uciekał? Co zobaczył tej nocy?'), sz('Może rzucisz okiem na działkę 3?'),
     ],
   },
   {
-    id: 'villa', spot: 'villa', label: 'Plot 3', goal: 'Look at plot 3', prompt: 'Press E to read the site board', hint: 'Plot 3 is the building site by the road into Tomaszowo 2.', sound: 'paper', letter: BOARD,
-    lines: [domel('School money. Courier cash. A villa with three pools.'), domel('And Kamil saw something he should not have.')],
+    id: 'villa', spot: 'villa', label: 'Działka 3', goal: 'Obejrzyj działkę 3', prompt: 'Naciśnij E, aby przeczytać tablicę budowy', hint: 'Działka 3 to budowa przy wjeździe do Tomaszowa 2.', sound: 'paper', letter: BOARD,
+    lines: [domel('Kasa ze szkół. Kasa od kurierów. Willa, trzy baseny.'), domel('A Kamil zobaczył coś, czego nie powinien.')],
   },
   {
-    id: 'choice', spot: 'villa', label: 'Plot 3', goal: 'Choose what comes next', prompt: '', hint: 'Szelma and the money, or Kamil?', auto: true, lines: [],
+    id: 'choice', spot: 'villa', label: 'Działka 3', goal: 'Wybierz, co dalej', prompt: '', hint: 'Szelma i kasa, czy Kamil?', auto: true, lines: [],
     choice: [
-      { text: 'Follow the money with Szelma', branch: 'money', lines: [domel('Fine, Szelma. Show me where the money goes.')] },
-      { text: 'Forget the villa, keep looking for Kamil', branch: 'kamil', lines: [domel('Pools and schools. Not my problem.'), domel('Where are you, Kamil?')] },
+      { text: 'Idź z Szelmą za kasą', branch: 'money', lines: [domel('Dobra, Szelma. Pokaż, gdzie idzie ta kasa.')] },
+      { text: 'Olej willę, szukaj dalej Kamila', branch: 'kamil', lines: [domel('Baseny i szkoły. Nie mój problem.'), domel('Gdzie ty jesteś, Kamil?')] },
     ],
   },
   {
-    id: 'follow', branch: 'money', spot: 'szelma', label: 'Szelma', goal: 'Go back to Szelma', prompt: 'Press E to ask Szelma about the money', hint: 'Szelma is in the hedge across the road from plot 3.',
+    id: 'follow', branch: 'money', spot: 'szelma', label: 'Szelma', goal: 'Wróć do Szelmy', prompt: 'Naciśnij E, aby zapytać Szelmę o kasę', hint: 'Szelma siedzi w żywopłocie naprzeciwko działki 3.',
     lines: [
-      sz('You came back. Why? Curiosity? Or something worse?'), sz('My notebook. Three questions, six papers. Can you verify?'), sz('The warehouse by the airfield. Who keeps palms by a runway?'),
-      sz('And there, look! Why does he leave now?'), domel('I will follow him.'), sz('Will you? And will you come back? Who comes back?'),
+      sz('Wróciłeś. Dlaczego? Ciekawość? Czy coś gorszego?'), sz('Mój notes. Trzy pytania, sześć kartek. Zweryfikujesz?'), sz('Magazyn przy lotnisku. Kto trzyma palmy przy pasie?'),
+      sz('A tam, patrz! Dlaczego on teraz odjeżdża?'), domel('Jadę za nim.'), sz('Pojedziesz? A wrócisz? Kto wraca?'),
     ],
   },
-  { id: 'hangar', branch: 'money', spot: 'hangar', label: 'Warehouse', goal: 'Follow the yellow van', prompt: '', hint: 'He drives to the airfield, to the warehouse with the palms.', auto: true, lines: [] },
+  { id: 'hangar', branch: 'money', spot: 'hangar', label: 'Magazyn', goal: 'Jedź za żółtym busem', prompt: '', hint: 'Jedzie na lotnisko, do magazynu z palmami.', auto: true, lines: [] },
   // Kamil's way: Domel puts on his watch, asks those who saw him go, and walks what they tell as if he were Kamil
   {
-    id: 'ask', branch: 'kamil', spot: 'campfire', label: 'Campfire', goal: 'Go back to the campfire', prompt: 'Press E to ask what really happened', hint: 'It began at the campfire. They were all there.',
+    id: 'ask', branch: 'kamil', spot: 'campfire', label: 'Ognisko', goal: 'Wróć do ogniska', prompt: 'Naciśnij E, aby zapytać, co się naprawdę stało', hint: 'Zaczęło się przy ognisku. Wszyscy tam byli.',
     lines: [
-      domel('He is not in Bukowina.'), seat(4, 'I said "must be". I say a lot of things.'), domel('What happened here? All of it this time.'), seat(1, 'You took his watch and threw it in the field.'),
-      seat(0, 'It was from his grandpa. You knew that.'), domel('Where did he go?'), seat(3, 'Into the dark. Ask those who are up at night.'),
+      domel('Nie ma go w Bukowinie.'), seat(4, 'Mówiłem „pewnie”. Ja dużo rzeczy mówię.'), domel('Co się tu stało? Tym razem wszystko.'), seat(1, 'Zabrałeś mu zegarek i wyrzuciłeś w pole.'),
+      seat(0, 'Był po dziadku. Wiedziałeś o tym.'), domel('Gdzie poszedł?'), seat(3, 'W ciemność. Pytaj tych, co nie śpią po nocach.'),
     ],
   },
   {
-    id: 'watch', branch: 'kamil', spot: 'field', label: 'Something shines', goal: 'Find the watch in the field', prompt: 'Press E to pick up the watch', hint: 'I threw it that way. Behind the fire, into the grass.',
-    lines: [domel('"For Kamil, from grandpa."'), domel('It stopped at seven past one.'), domel('I will wear it until I can give it back.'), domel('If I were Kamil, where would I go?')],
+    id: 'watch', branch: 'kamil', spot: 'field', label: 'Coś się świeci', goal: 'Znajdź zegarek w polu', prompt: 'Naciśnij E, aby podnieść zegarek', hint: 'Rzuciłem w tamtą stronę. Za ognisko, w trawę.',
+    lines: [domel('„Dla Kamila, od dziadka”.'), domel('Stanął siedem po pierwszej.'), domel('Ponoszę go, aż będę mógł oddać.'), domel('Gdybym był Kamilem, gdzie bym poszedł?')],
   },
   {
-    id: 'jurek', branch: 'kamil', spot: 'jurek', label: 'Man with a camera', goal: 'Find who made the flash', prompt: 'Press E to talk to the photographer', hint: 'A flash in the forest. East of the fire, before the blocks.',
+    id: 'jurek', branch: 'kamil', spot: 'jurek', label: 'Człowiek z aparatem', goal: 'Znajdź tego, kto błyskał', prompt: 'Naciśnij E, aby zagadać do fotografa', hint: 'Błysk w lesie. Na wschód od ogniska, przed blokami.',
     lines: [
-      jurek('Do not move. This is her good side.'), domel('It is a hen.'), jurek('Jerzy. "Jurek". I walk round the world for hens.'), domel('Did you see my friend that night?'),
-      jurek('I photographed a hen. He walked into the picture.'), domel('If I were Kamil...'),
+      jurek('Nie ruszaj się. To jej lepszy profil.'), domel('To jest kura.'), jurek('Jerzy. „Jurek”. Chodzę po świecie za kurami.'), domel('Widziałeś tej nocy mojego kumpla?'),
+      jurek('Fotografowałem kurę. Wszedł mi w kadr.'), domel('Gdybym był Kamilem...'),
     ],
   },
   {
-    id: 'kids', branch: 'kamil', spot: 'kids', label: 'Wet children', goal: 'Find the three children on bicycles', prompt: 'Press E to talk to the wet children', hint: 'Where the road ends behind the blocks. They will still be dripping.',
+    id: 'kids', branch: 'kamil', spot: 'kids', label: 'Przemoknięte dzieciaki', goal: 'Znajdź trójkę dzieciaków na rowerach', prompt: 'Naciśnij E, aby pogadać z dzieciakami', hint: 'Koniec drogi za blokami. Dalej z nich kapie.',
     lines: [
-      kid(0, 'We are not allowed to talk about the hill.'), domel('What hill?'), kid(1, 'Wzgórze Kammlera.'), kid(0, 'Why did you SAY it?'),
-      domel('Did you see Kamil? Blue jacket. No watch.'), kid(2, 'He is the only one who did not laugh at us.'), domel('If I were Kamil...'),
+      kid(0, 'Nie wolno nam mówić o wzgórzu.'), domel('O jakim wzgórzu?'), kid(1, 'O Wzgórzu Kammlera.'), kid(0, 'Po co to POWIEDZIAŁAŚ?'),
+      domel('Widzieliście Kamila? Niebieska kurtka. Bez zegarka.'), kid(2, 'On jeden się z nas nie śmiał.'), domel('Gdybym był Kamilem...'),
     ],
   },
   {
-    id: 'rockyta', branch: 'kamil', spot: 'rockyta', label: 'Three dogs', goal: 'Find Rockyta and the three dogs', prompt: 'Press E to talk to Rockyta', hint: 'Three dogs, one Rockyta. On the road between the blocks.',
+    id: 'rockyta', branch: 'kamil', spot: 'rockyta', label: 'Trzy psy', goal: 'Znajdź Rockytę i trzy psy', prompt: 'Naciśnij E, aby zagadać do Rockyty', hint: 'Trzy psy, jeden Rockyta. Na drodze między blokami.',
     lines: [
-      rockyta('Luna, sit. Leon, sitz. Binladen, siad.'), domel('Do they all speak something else?'), rockyta('Leon pretends not to know German.'), domel('What is "etap weryfikacji"? The ghosts say it.'),
-      rockyta('That is not ghost. That is office.'), rockyta('They wait for a stamp. Since 1945.'), domel('And Kamil? Did you see him?'), rockyta('The dogs saw him first.'), domel('If I were Kamil...'),
+      rockyta('Luna, sit. Leon, sitz. Binladen, siad.'), domel('Każdy mówi w innym języku?'), rockyta('Leon udaje, że nie zna niemieckiego.'), domel('Co to jest „etap weryfikacji”? Duchy tak mówią.'),
+      rockyta('To nie jest po duchowemu. To jest po urzędowemu.'), rockyta('Czekają na pieczątkę. Od 1945.'), domel('A Kamil? Widziałeś go?'), rockyta('Psy zobaczyły go pierwsze.'), domel('Gdybym był Kamilem...'),
     ],
   },
   {
-    id: 'skinder', branch: 'kamil', spot: 'skinder', label: 'Old Skinder', goal: 'Visit old Skinder', prompt: 'Press E to talk to Skinder', hint: 'A small house south of the yard with the cameras.',
+    id: 'skinder', branch: 'kamil', spot: 'skinder', label: 'Stary Skinder', goal: 'Odwiedź starego Skindera', prompt: 'Naciśnij E, aby pogadać ze Skinderem', hint: 'Mały domek na południe od podwórka z kamerami.',
     lines: [
-      skinder('Shh. The news is on.'), domel('There is no television.'), skinder('I know. I remember the news.'), domel('Who took it?'),
-      skinder('Three men in yellow. And a boy shouted at them.'), skinder('Eighty years. Nobody ever shouted for me before.'), domel('If I were Kamil...'),
+      skinder('Cicho. Wiadomości lecą.'), domel('Tu nie ma telewizora.'), skinder('Wiem. Pamiętam wiadomości.'), domel('Kto go zabrał?'),
+      skinder('Trzech w żółtym. A jeden chłopak na nich krzyczał.'), skinder('Osiemdziesiąt lat. Nikt się nigdy za mną nie wstawił.'), domel('Gdybym był Kamilem...'),
     ],
   },
   {
-    id: 'trail', branch: 'kamil', spot: 'gate', label: 'House with cameras', goal: 'Ask the man with the cameras', prompt: 'Press E to press the buzzer', hint: 'Garage 14, then the cameras. He saw everything.',
-    lines: [man('I know why you are here. 3:32. Camera one.'), domel('Show me.'), man('You will not like it.')],
+    id: 'trail', branch: 'kamil', spot: 'gate', label: 'Dom z kamerami', goal: 'Zapytaj człowieka z kamerami', prompt: 'Naciśnij E, aby zadzwonić', hint: 'Garaż 14, potem kamery. On widział wszystko.',
+    lines: [man('Wiem, po co przyszedłeś. 3:32. Kamera jeden.'), domel('Pokaż.'), man('Nie spodoba ci się.')],
   },
+  // nobody looked up, and nobody looked behind the hen
+  {
+    id: 'pepper', branch: 'kamil', spot: 'rockyta', label: 'Trzy psy', goal: 'Poproś Rockytę o psy', prompt: 'Naciśnij E, aby poprosić o psy', hint: 'Psy znajdują ludzi. Rockyta ma trzy.',
+    lines: [
+      domel('Twoje psy znajdą Kamila? To jego zegarek.'), rockyta('Binladen znajdzie kiełbasę w Niemczech.'), rockyta('Stał tutaj. A potem nic. Ani w lewo, ani w prawo.'), domel('Co im jest?'),
+      rockyta('Pieprz. Przemytnicy sypią go na psy.'), rockyta('Luna mówi, że spadł z góry.'), man('Z GÓRY! Mówię to od DZIESIĘCIU LAT!'), domel('Kurtka leżała na pustej drodze. Też spadła.'),
+      domel('A ten list? Był w garażu 14.'), rockyta('Dziwne. Cała strona i ani jednego pytania.'), rockyta('Ktoś się bardzo starał.'), domel('Kto w nocy patrzy w górę?'), rockyta('Jurek. Jeśli siedzi tam kura.'),
+    ],
+  },
+  {
+    id: 'photos', branch: 'kamil', spot: 'jurek', label: 'Człowiek z aparatem', goal: 'Zapytaj Jurka, co widział w górze', prompt: 'Naciśnij E, aby poprosić o zdjęcia', hint: 'Jurek całą noc robił zdjęcia. W lesie, u kur.',
+    lines: [
+      domel('Robisz zdjęcia w nocy. Widziałeś coś w górze?'), jurek('W górze? Ja patrzę na kury.'), jurek('Wszyscy patrzą na kurę. Nikt nie patrzy za kurę.'),
+      domel('Po tanim piwie nic mi nie jest. Kocham tanie piwo.'), domel('Tylko po bezalkoholowym. Zawsze boli mnie głowa.'), jurek('A jak tam głowa dziś rano?'), domel('...'),
+      domel('Kiedyś wypiłem jedno na Wzgórzu Kammlera. Byłem autem.'), domel('Zrobiło mi się niedobrze. I pół godziny zniknęło.'), jurek('Jakiego koloru była puszka?'), domel('...Żółta.'),
+      jurek('Trzeci raz idę dookoła świata, Domel.'), jurek('Z dwóch pierwszych nie mam ani jednego zdjęcia.'), jurek('Masz. Kompot. I trzymaj się z dala od żółtego.'),
+    ],
+  },
+  {
+    id: 'confess', branch: 'kamil', spot: 'szelma', label: 'Szelma', goal: 'Zapytaj faceta w kapeluszu o garaż 14', prompt: 'Naciśnij E. Tym razem ty pytasz.', hint: 'Kapelusz, w czerwcu. W żywopłocie w Tomaszowie 2.',
+    lines: [
+      domel('Twój list. Cała strona i ani jednego pytania.'), sz('Jaki list?'), domel('Ten z garażu 14. Tym razem ja pytam.'),
+      sz('Gdzie on o świcie liczy kasę? Przy pasie startowym?'), domel('A jak ona tam trafia?'), sz('Kto w nocy patrzy w górę? Co buczy o 3:33?'), sz('Cztery razy zapomnieliśmy. Będziesz omijał puszki?'), domel('Mam kompot.'),
+    ],
+  },
+  {
+    id: 'radio', branch: 'kamil', spot: 'gate', label: 'Dom z kamerami', goal: 'Powiedz o tym człowiekowi z kamerami', prompt: 'Naciśnij E, aby zadzwonić', hint: 'Jeśli ktoś na to czekał, to on.',
+    lines: [
+      domel('Coś ląduje na długim bloku. Co noc.'), man('Duże? Okrągłe? BUCZY?'), domel('No.'), man('WIEDZIAŁEM. Bierz moje radio. Policz im oczy.'), domel('A jak to zwykły balon?'), man('To NIGDY nie jest balon.'),
+    ],
+  },
+  { id: 'roof', branch: 'kamil', spot: 'roof', label: 'Długi blok', goal: 'Bądź na dachu długiego bloku o 3:33', prompt: 'Naciśnij E, aby wsadzić motor do windy', hint: 'Długi blok. Jest tam winda.', lines: [domel('Motor jedzie windą. Nie pytajcie jak.')] },
+  { id: 'jump', branch: 'kamil', spot: 'roof', label: 'Długi blok', goal: 'Wskocz na balon', prompt: '', hint: 'Deski na końcu dachu. Pełny gaz.', auto: true, from: 'roof', lines: [] },
+  { id: 'finale', branch: 'kamil', spot: 'hangar', label: 'Magazyn', goal: 'Jedź do magazynu. On liczy o świcie.', prompt: '', hint: 'Magazyn przy lotnisku, ten z palmami.', auto: true, lines: [] },
 ]
 /** What Kamil lived through. `night`: said in the scene; `walk`: said on the way, one after another; `after`: when Domel is himself again. */
 export const NIGHTS: Record<'watch' | 'jurek' | 'kids' | 'rockyta' | 'skinder' | 'trail', { clock: string; night: Line[]; walk: Line[]; after: Line[] }> = {
   watch: {
     clock: '01:07',
-    night: [kamil('That was from my grandpa.'), domel('Then ask him for a new one.'), kamil('He is dead, Domel.'), seat(0, 'Mind the guitar!'), kamil('I am done with you. DONE!')],
-    walk: [domel('Come back here!'), domel('KAMIL! Come back and fight!'), domel('Ow. My foot. Who put the ground here?')],
-    after: [domel('I fell over my own feet. Of course I did.'), domel('And then a flash in the forest. Somebody was there.')],
+    night: [kamil('To było po moim dziadku.'), domel('To niech ci da nowy.'), kamil('On nie żyje, Domel.'), seat(0, 'Uważaj na gitarę!'), kamil('Mam cię dosyć. DOSYĆ!')],
+    walk: [domel('Wracaj tu!'), domel('KAMIL! Wracaj i się bij!'), domel('Au. Moja noga. Kto tu położył tę ziemię?')],
+    after: [domel('Przewróciłem się o własne nogi. No jasne.'), domel('A potem błysk w lesie. Ktoś tam był.')],
   },
   jurek: {
     clock: '01:40',
     night: [
-      jurek('Stand still! You are in her light.'), kamil('You photograph hens. At night.'), jurek('By day they only pretend to be hens.'), kamil('Who ARE you?'),
-      jurek('Jerzy. "Jurek". Third time round the world.'), kamil('And what was the best thing you saw?'), jurek('This one.'), jurek('Now go. Something wet is coming down the road.'),
+      jurek('Stój! Zasłaniasz jej światło.'), kamil('Fotografujesz kury. W nocy.'), jurek('W dzień tylko udają kury.'), kamil('Kim ty JESTEŚ?'),
+      jurek('Jerzy. „Jurek”. Trzeci raz dookoła świata.'), kamil('I co było najpiękniejsze?'), jurek('Ta tutaj.'), jurek('A teraz idź. Drogą jedzie coś mokrego.'),
     ],
-    walk: [kamil('Lightning? There is not one cloud.'), kamil('It... clucks.')],
-    after: [jurek('The hen is perfect. Your friend blinked.'), jurek('But look behind him. Three bicycles.'), domel('They are dripping wet. It did not rain.'), jurek('Not on us.')],
+    walk: [kamil('Błyskawica? Nie ma ani jednej chmury.'), kamil('To... gdacze.')],
+    after: [jurek('Kura wyszła idealnie. Twój kumpel mrugnął.'), jurek('Ale spójrz za niego. Trzy rowery.'), domel('Kapie z nich. Przecież nie padało.'), jurek('Na nas nie.')],
   },
   kids: {
     clock: '02:10',
     night: [
-      kid(0, 'The forecast said: not one cloud. All week.'), kid(1, 'We only wanted sausages.'), kid(2, 'Then THEY wanted to know who gave us permission.'),
-      kamil('Why are you wet? It is dry.'), kid(0, 'It only rained on us.'), kid(1, 'Do not stop in the dark!'), kid(2, 'They do not like lamps!'), kamil('Who does not like lamps?'),
-      ghost('Eeetaaap... weeeryfiiikaaacjiii...'), kamil('I do not speak ghost.'),
+      kid(0, 'W prognozie: ani jednej chmury. Cały tydzień.'), kid(1, 'Chcieliśmy tylko upiec kiełbaski.'), kid(2, 'A ONI spytali, kto nam dał pozwolenie.'),
+      kamil('Czemu jesteście mokrzy? Jest sucho.'), kid(0, 'Padało tylko na nas.'), kid(1, 'Nie stój w ciemności!'), kid(2, 'One nie lubią latarni!'), kamil('Kto nie lubi latarni?'),
+      ghost('Eeetaaap... weeeryfiiikaaacjiii...'), kamil('Nie mówię po duchowemu.'),
     ],
-    walk: [ghost('Eeetaaap...'), kamil('Lamp. Lamp. Where is the next lamp?'), ghost('Doookuuumeeentyyy...')],
-    after: [kid(0, 'They said the same thing all the time.'), domel('What thing?'), kid(2, 'Nobody knows. It is not a human language.'), kid(1, 'Rockyta knows every language. Look for three dogs.')],
+    walk: [ghost('Eeetaaap...'), kamil('Latarnia. Latarnia. Gdzie następna latarnia?'), ghost('Doookuuumeeentyyy...')],
+    after: [kid(0, 'Cały czas mówiły to samo.'), domel('Co mówiły?'), kid(2, 'Nikt nie wie. To nie jest ludzki język.'), kid(1, 'Rockyta zna wszystkie języki. Szukaj trzech psów.')],
   },
   rockyta: {
     clock: '02:45',
     night: [
-      rockyta('Binladen likes you. He bites everybody else.'), kamil('My best friend threw my watch into a field.'), rockyta('Finnish has a word for a friend like that.'), kamil('What word?'), rockyta('Not in front of the dogs.'),
-      rockyta('They say: a television. Falling.'), kamil('Where?'), rockyta('At old Skinder\'s. He lives alone.'), kamil('Then somebody has to go.'),
+      rockyta('Binladen cię lubi. Resztę gryzie.'), kamil('Mój najlepszy kumpel wyrzucił mi zegarek w pole.'), rockyta('Finowie mają słowo na takiego kumpla.'), kamil('Jakie?'), rockyta('Nie przy psach.'),
+      rockyta('Mówią: telewizor. Spada.'), kamil('Gdzie?'), rockyta('U starego Skindera. Mieszka sam.'), kamil('No to ktoś musi tam iść.'),
     ],
-    walk: [rockyta('Luna! Leon! BINLADEN! Quiet!'), rockyta('Stroke them! Or they wake all the blocks!')],
-    after: [rockyta('He ran there. I held three dogs and did nothing.'), domel('Skinder. The television in the yellow van.')],
+    walk: [rockyta('Luna! Leon! BINLADEN! Cicho!'), rockyta('Głaszcz je! Bo obudzą wszystkie bloki!')],
+    after: [rockyta('Pobiegł tam. A ja trzymałem trzy psy i nic.'), domel('Skinder. Telewizor w żółtym busie.')],
   },
   skinder: {
     clock: '03:20',
     night: [
-      c(1, '...forty, fifty. Look under the bed.'), c(2, 'What about the walking stick?'), c(0, 'Everything. The Prezes likes everything.'), skinder('Boys. That television is my whole evening.'),
-      kamil('Hey! Leave him alone!'), c(0, 'Who is that?'), c(2, 'Nobody. With a loud mouth.'), c(0, 'Get him!'),
+      c(1, '...czterdzieści, pięćdziesiąt. Zajrzyj pod łóżko.'), c(2, 'A laska?'), c(0, 'Wszystko. Prezes lubi wszystko.'), skinder('Chłopcy. Ten telewizor to cały mój wieczór.'),
+      kamil('Ej! Zostawcie go!'), c(0, 'Kto to?'), c(2, 'Nikt. Ale głośny.'), c(0, 'Brać go!'),
     ],
-    walk: [c(2, 'Stop! We only want to deliver you!'), c(0, 'The Prezes does not like witnesses!'), kamil('Number 14. I have the key to number 14.'), c(1, 'My knees! Take the van!')],
-    after: [skinder('He ran so that they would leave me. Round that corner.'), domel('To the garages. He had the key to number 14.')],
+    walk: [c(2, 'Stój! Chcemy cię tylko doręczyć!'), c(0, 'Prezes nie lubi świadków!'), kamil('Numer 14. Mam klucz do czternastki.'), c(1, 'Moje kolana! Bierz busa!')],
+    after: [skinder('Uciekał, żeby mnie zostawili. Za tamten róg.'), domel('Do garaży. Miał klucz do czternastki.')],
   },
   trail: {
     clock: '03:32',
-    night: [kamil('It is bolted. Open! It is me, Kamil!'), kamil('I can hear you breathing!'), man('Three questions. How many pigeons are real?'), man('WRONG.'), kamil('Tell Domel...')],
-    walk: [kamil('Number 14. Please.'), kamil('The house with the cameras. He sees everything.')],
+    night: [kamil('Zaryglowane. Otwórz! To ja, Kamil!'), kamil('Słyszę, jak oddychasz!'), man('Trzy pytania. Ile gołębi jest prawdziwych?'), man('ŹLE.'), kamil('Powiedz Domelowi...')],
+    walk: [kamil('Czternastka. Proszę.'), kamil('Dom z kamerami. On widzi wszystko.')],
     after: [
-      man('I asked him about the pigeons.'), man('He answered like a normal person.'), domel('So you did not open.'), man('...'), man('I have not slept since.'),
-      domel('The trail ends here. Only his jacket went on, down the road.'), domel('Kamil. The watch is running again.'),
+      man('Zapytałem go o gołębie.'), man('Odpowiedział jak normalny człowiek.'), domel('Więc nie otworzyłeś.'), man('...'), man('Od tamtej pory nie śpię.'),
+      domel('Tu ślad się kończy. Dalej poszła tylko kurtka, drogą.'), domel('Kamil. Zegarek znowu chodzi.'),
     ],
   },
 }
 /** Rockyta's dogs, in the order of `DOGS`: the black one, the long brown one, the small white one. */
 export const DOG_NAMES = ['Binladen', 'Leon', 'Luna']
 /** What Kamil says to a dog that is quiet now; `left`: how many are not. */
-export const goodDog = (dog: number, left: number): Line => kamil(`Good ${DOG_NAMES[dog]}. ${left === 2 ? 'Two to go.' : left ? 'One to go.' : 'Good dogs, all of you.'}`)
+export const goodDog = (dog: number, left: number): Line => kamil(`${dog === 2 ? 'Dobra' : 'Dobry'} ${DOG_NAMES[dog]}. ${left === 2 ? 'Jeszcze dwa.' : left ? 'Jeszcze jeden.' : 'Dobre psy, wszystkie.'}`)
+/** The balloon, the hill and the good ending: what is said, scene by scene. */
+export const SKY: Record<'roof' | 'flight' | 'hill' | 'finale' | 'after', Line[]> = {
+  roof: [
+    domel('Jestem na dachu. 3:32.'), man('Co widzisz? Ile mają oczu?'), domel('Anteny. Leżak. Czekaj.'), domel('Zero oczu. To jest balon.'), man('...'), man('Powtórz.'), domel('Balon pogodowy. Tak jest napisane. Pędzlem.'),
+      domel('Czterech kurierów. Worki kasy. Dużo kasy.'), man('Dziesięć lat. DZIESIĘĆ LAT mówiłem, że to NIE balon.'), c(4, 'Co my zrobiliśmy z tamtym chłopakiem?'), c(3, 'Z jakim chłopakiem?'), c(4, 'Zapomniałem.'),
+      c(5, 'Zawsze było nas czterech?'), c(3, 'Pij i ładuj.'), domel('Oni sami to piją.'), c(5, 'A to KTO?!'), c(3, 'Romek, Janusz, zweryfikować go! Ja lecę!'), c(3, 'Za dużo kasy! Spadamy! Pieprz za burtę!'),
+  ],
+  flight: [
+    c(3, 'W mojej siatce jest motor!'), domel('Dobry wieczór.'), c(3, 'Ta siatka jest na POGODĘ!'), man('Kamera cztery widzi... balon.'), man('To naprawdę jest balon. Z motorem.'), domel('Przykro mi.'), man('To co się rozbiło na lotnisku?'),
+      domel('Nie wiem. Ale ten w lesie chodzi w dresie.'), man('KTO chodzi w dresie?'), domel('Kosmita.'), man('...'), man('Czyli balon jest prawdziwy. A oni są ZA nim.'), man('Dzięki, młody. Teraz mogę spać.'), domel('Heniek. Gdzie to ląduje?'), c(3, 'Wzgórze Kammlera. Koło Bukowiny.'), c(3, 'Nigdy nie stoimy długo. Nikt tam nie stoi.'),
+  ],
+  hill: [
+    c(3, 'Kasa z kosza, puszki do kosza. Szybko. I nie oddychać.'), domel('Kto tam krzyczy?'), c(3, 'Myśleliśmy, że ty wiesz.'), c(3, 'To tu było przed nami.'), domel('Znam to miejsce. Tu zgubiłem moje pół godziny.'),
+      domel('Szkoła, gazownia, Instytut Pogody.'), domel('Trzy maszyny na jednym kablu. A kabel idzie...'), domel('...donikąd.'), ghost('Eeetaaap... weeeryfiiikaaacjiii...'), domel('Przecież cię wyłączyłem.'), c(3, 'Mówiłem! To nie NASZE!'),
+      domel('Słoik. Po kompocie.'), domel('Kamil tu był.'), domel('Do magazynu. Zanim ktoś znowu zapomni.'),
+  ],
+  finale: [
+    boss('Brawo. Brawo. Brawo. Trzy razy, Domel. Zawsze trzy razy.'), domel('Przyszedłem po telewizor.'), lizard('Telewizor jest na etapie weryfikacji. Ssss.'), boss('Stoisz tu piąty raz. I ani razu tego nie pamiętasz.'), boss('Całe Tomaszowo pije. Zapomina. I głosuje.'), boss('Miałem raz wielkiego rywala. Numer Dwa.'), boss('Pozbyłem się go jedną puszką. Dziś karmi gołębie.'), boss('Napij się, Domel. Zero procent. Obudzisz się przy ognisku.'),
+      domel('Nie. Po tym zawsze boli mnie głowa.'), boss('I kto będzie pamiętał tę noc? Nikt.'), jurek('Za dwadzieścia druga. Mam zdjęcie.'), kid(1, 'Dziesięć po drugiej. Dalej jestem mokra.'), rockyta('Za kwadrans trzecia. Trzy psy to podpiszą.'), skinder('Dwadzieścia po trzeciej. Cały mój wieczór.'), man('TRZECIA TRZYDZIEŚCI DWA. KAMERA JEDEN.'),
+      sz('A 3:33? Kto był tam o 3:33?'), boss('Nikt. Trzecia trzydzieści trzy jest moja.'), boss('Liczę do trzech. Raz.'), lizard('Dwa... Ssss.'), boss('Trzy to...'), kamil('Trzecia trzydzieści trzy.'), domel('KAMIL?!'), kamil('Byłem tam. Pamiętam wszystko.'),
+      sz('Zamknąć BUZIE! To nie było pytanie!'), boss('Ja... Ja jestem...'), boss('Kim ja jestem?'), sz('Nazwisko?'), boss('Etap... weryfikacji.'), lizard('Telewizor... zweryfikowany. Ssss.'),
+      domel('Byłeś kurierem?'), kamil('Założyłem czapkę. Nikt nie liczy kurierów.'), domel('Twój zegarek. Znowu chodzi.'), domel('Byłem chujem.'), kamil('Przecież mówiłem.'), jurek('Nikt się nie rusza! Wszyscy patrzą na kurę.'),
+  ],
+  after: [
+    skinder('Cicho. Wiadomości lecą.'), domel('Wiem.'), man('Mam nową listę. Rzeczy prawdziwe.'), man('Raz: balony. Dwa: Stefan. Trzy: dresy.'), seat(4, 'Mówiłem, że Bukowina. Mówiłem czy nie mówiłem?'), seat(5, 'Piwko, Domel? Najtańsze.'), domel('Nareszcie.'),
+      seat(1, 'A kto robił te duchy na wzgórzu?'), kamil('Myślałem, że wy.'), seat(3, 'My myśleliśmy, że kurierzy.'), domel('Co ty mi wtedy powiedziałeś?'), kamil('Nie pij tego, chuju.'), domel('I to wszystko?'), kamil('I to wszystko.'), seat(0, 'Uważaj na gitarę.'), ghost('Eeetaaap...'),
+  ],
+}
+/** When Domel wakes up by the fire once too often. */
+export const LOOP: Line[] = [INTRO[0], INTRO[2], sz('Dariusz Szelma. Czy my się znamy?')]
+/** What the boss offers at the warehouse. */
+export const OFFER = { ask: 'Żółta puszka. 0,0%.', drink: 'Wypij', no: 'Tylko tanie piwo' }
+/** What he says instead when he has seen the bad end before. */
+export const DREAMT = domel('Śniłeś mi się. Liczysz do trzech.')
+/** Jurek's prints: a hen in front, and what is behind her. */
+export const PRINTS: { clock: string; clues: Record<string, Line[]> }[] = [
+  { clock: '0:50', clues: { yellow: [domel('Gość z Ciuchexu. Rozdaje wszystkim puszki.'), domel('Nie pamiętam go.'), jurek('Nikt nie pamięta. Właśnie to jest w puszce.')], jar: [domel('Kamil ma słoik.'), jurek('Jego babcia robi kompot. Z puszki nigdy nie pije.'), domel('Czyli on jeden wszystko pamięta.')] } },
+  { clock: '3:33', clues: { round: [domel('Coś na długim bloku. Wielkie. Okrągłe.'), jurek('Serio? Ja patrzyłem na kurę.')] } },
+  { clock: '3:34', clues: { hat: [domel('Za garażem 14. Płaszcz i kapelusz. Ucieka.'), domel('Kto nosi kapelusz w czerwcu?')] } },
+]
+/** What Domel asks Szelma, and what a man of questions says when he has to answer. */
+export const CONFESS: { ask: string; says: Line[] }[] = [
+  { ask: 'Kto oddychał za drzwiami?', says: [sz('Kto oddycha tak głośno, kiedy się boi?'), domel('Otworzyłeś?'), sz('...'), sz('Nie.'), domel('To nie było pytanie.'), sz('Wiem.')] },
+  { ask: 'Dlaczego boisz się Kamila?', says: [sz('Pije kompot. Pamięta wszystko.'), sz('A komu powie, ten jest następny. Powiedział mnie.'), sz('Dałem mu klucz. A potem zaryglowałem drzwi.')] },
+  { ask: 'Skąd wiesz, jak się nazywam?', says: [sz('Z mojego notesu. Poznaliśmy się cztery razy.'), sz('Za każdym razem to rozwiązałeś, Domel.'), sz('A potem ktoś otworzył puszkę.')] },
+]
+/** The three machines on the hill, by what is written on them. */
+export const DEVICES: Record<'smoke' | 'chain' | 'horns', Line> = { smoke: domel('Maszyna do dymu. Ze szkolnej dyskoteki.'), chain: domel('Łańcuch na silniku. „Gazownia”.'), horns: domel('Głośniki. „Instytut Pogody. Krzyki, strona B”.') }
+/** On the roof: what they shout and when, and what Domel says before he tries again. */
+export const ROOF: { says: Line[]; cues: number[]; again: Record<'fell' | 'gone' | 'beaten', Line> } = {
+  says: [domel('Deski, po lewej. Pełny gaz.'), c(5, 'On ma MOTOR. Na DACHU.'), c(4, 'Nie jesteś zweryfikowany!'), c(3, 'Lecimy w górę! Nara, frajerzy!')], cues: [0.2, 3.4, 9, 15],
+  again: { fell: domel('Nie trafiłem w balon. Nikomu ani słowa. Jeszcze raz.'), gone: domel('Odleciał beze mnie. Jeszcze raz.'), beaten: domel('Au. Jeszcze raz, i szybciej.') },
+}
 /** What Kamil can shout at the gate. There is no right answer at half past three. */
-export const PLEAS = ['Let me in!', 'They are behind me!', 'Please!']
-const boss = (text: string): Line => ({ who: 'boss', text }), lizard = (text: string): Line => ({ who: 'lizard', text })
-/** The bad end at the warehouse: the man with no name, in Polish, then one shot. Nobody can do anything about it. */
+export const PLEAS = ['Wpuść mnie!', 'Są tuż za mną!', 'Proszę!']
+/** The bad end at the warehouse: the man with no name, then one shot. Nobody can do anything about it. */
 export const MONOLOGUE: Line[] = [
   boss('Brawo. Brawo. Brawo. Trzy razy, Domel. Zawsze trzy razy.'), boss('Wychodzimy tutaj na przeciw... ludziom, którzy zadają pytania.'),
   boss('A wiesz, jak im odpowiadamy? Basenem. Bramą. Złotem.'), boss('Jeżeli chodzi o dachy, przeciekają. Jeżeli chodzi o pieniądze, też.'),
   lizard('Przeciekają do nas, szefie. Kropla po kropli. Ssss.'), boss('Pierwszy dach. Drugi dach. I mamy trzeci konkurs!'),
   lizard('Konkurs składania dokumentów. Termin minął wczoraj. Twój wniosek nie wpłynął.'), boss('Szkoła? To taka bardzo fajna szkoła związana ze środowiskiem lokalnym!'),
-  boss('Lokalnym. Lokalnym! Lo-kal-nym! Ha... ha... ha...'), boss('Szelma nigdy nie był nawet blisko zrozumienia skali przekrętu. Ty też nie.'),
+  boss('Lokalnym. Lokalnym! Lo-kal-nym! Ha... ha... ha...'), boss('Miałem raz wielkiego rywala. Numer Dwa.'),
+  boss('Pozbyłem się go jedną puszką. Dziś karmi gołębie i jest szczęśliwy.'), lizard('Nie pamięta nawet, że był numerem, szefie. Ssss.'),
+  boss('Szelma nigdy nie był nawet blisko zrozumienia skali przekrętu. Ty też nie.'),
   boss('Wiesz, ile kosztuje cisza w Tomaszowie? Trzy złote. I jedna kula.'), boss('Liczę do trzech. Raz.'),
   lizard('Dwa... Ssss.'), boss('Trzy to ja, Domel. I tutaj konkurs.'),
   boss('Prawda jest taka, że gra od początku była na etapie weryfikacji.'),
@@ -284,59 +374,70 @@ export const MONOLOGUE: Line[] = [
 export const AIM_FROM = MONOLOGUE.findIndex(l => l.text.startsWith('Liczę do trzech'))
 /** Places that still have something to say later: one answer at a time, going round. */
 export const EXTRAS: Extra[] = [{
-  id: 'again', after: 'campfire', spot: 'campfire', label: 'Campfire', prompt: 'Press E to ask again',
+  id: 'again', after: 'campfire', until: 'finale', spot: 'campfire', label: 'Ognisko', prompt: 'Naciśnij E, aby zapytać jeszcze raz',
   talks: [
-    [domel('What did he say to me?'), seat(0, 'One word, man. One word.')],
-    [domel('Was it that bad?'), seat(5, 'You were looking for a fight all evening.')],
-    [domel('Is he back?'), seat(1, 'Still not here. Sit down, have an orange soda.')],
+    [domel('Co on mi powiedział?'), seat(0, 'Jedno słowo, stary. Jedno słowo.')],
+    [domel('Aż tak źle było?'), seat(5, 'Cały wieczór szukałeś zaczepki.')],
+    [domel('Wrócił?'), seat(1, 'Dalej go nie ma. Siadaj, weź oranżadę.')],
   ],
 }, {
-  id: 'reread', after: 'letter', spot: 'garage', label: 'Garage 14', prompt: 'Press E to read the letter again', letter: LETTER, talks: [[domel('Who are you?')], [domel('It was a good door.')]],
+  id: 'reread', after: 'letter', spot: 'garage', label: 'Garaż 14', prompt: 'Naciśnij E, aby przeczytać list jeszcze raz', letter: LETTER, talks: [[domel('Kim ty jesteś?')], [domel('To były dobre drzwi.')]],
 }, {
-  id: 'pester', after: 'waybill', spot: 'van', label: 'Yellow van', prompt: 'Press E to ask about Kamil again',
+  id: 'pester', after: 'waybill', spot: 'van', label: 'Żółty bus', prompt: 'Naciśnij E, aby znowu zapytać o Kamila',
   talks: [
-    [domel('Where is Kamil?'), c(0, 'Ugh... up a tree... go and climb...')],
-    [domel('Does Skinder get his television back?'), c(1, 'Mmmh... Skinder knows nothing...')],
-    [domel('Who is the Prezes?'), c(2, 'You will... find out... kid...')],
+    [domel('Gdzie jest Kamil?'), c(0, 'Ugh... na drzewie... idź... wleź...')],
+    [domel('Skinder odzyska telewizor?'), c(1, 'Mmm... Skinder nic nie wie...')],
+    [domel('Kto to jest Prezes?'), c(2, 'Dowiesz się... młody...')],
   ],
 }, {
-  id: 'hedge', after: 'szelma', spot: 'szelma', label: 'Tomaszowo 2', prompt: 'Press E to ask the man in the hedge',
+  id: 'hedge', after: 'szelma', spot: 'szelma', label: 'Tomaszowo 2', prompt: 'Naciśnij E, aby zapytać faceta w żywopłocie',
   talks: [
-    [domel('Who is he?'), sz('Would I sit in a hedge if I knew?')],
-    [domel('Why a hedge?'), sz('Where else do you hear everything?')],
-    [domel('What do I do now?'), sz('What would Kamil do? Hm? What would he do?')],
+    [domel('Kto to jest?'), sz('Siedziałbym w żywopłocie, gdybym wiedział?')],
+    [domel('Czemu w żywopłocie?'), sz('A gdzie indziej wszystko słychać?')],
+    [domel('Co mam teraz robić?'), sz('A co zrobiłby Kamil? Hm? Co by zrobił?')],
   ],
 }, {
-  id: 'hens', after: 'jurek', spot: 'jurek', label: 'Man with a camera', prompt: 'Press E to ask Jurek about the world',
-  talks: [[domel('Where are you going next?'), jurek('Portugal. There is a cock there. They say.')], [domel('Do you photograph people?'), jurek('Once. She blinked.')], [domel('Why hens?'), jurek('Nobody else asks how they are.')]],
+  id: 'hens', after: 'jurek', spot: 'jurek', label: 'Człowiek z aparatem', prompt: 'Naciśnij E, aby zapytać Jurka o świat',
+  talks: [[domel('Gdzie teraz idziesz?'), jurek('Do Portugalii. Podobno mają tam koguta.')], [domel('Ludzi też fotografujesz?'), jurek('Raz. Mrugnęła.')], [domel('Czemu kury?'), jurek('Nikt inny nie pyta, co u nich.')]],
 }, {
-  id: 'soaked', after: 'kids', spot: 'kids', label: 'Wet children', prompt: 'Press E to ask if they are dry',
-  talks: [[domel('Still wet?'), kid(1, 'It is still raining on me.')], [domel('Will you go back there?'), kid(0, 'The sausages are still there.')], [domel('Go home.'), kid(2, 'Mum will ask who gave us permission.')]],
+  id: 'soaked', after: 'kids', spot: 'kids', label: 'Przemoknięte dzieciaki', prompt: 'Naciśnij E, aby zapytać, czy już wyschły',
+  talks: [[domel('Dalej mokrzy?'), kid(1, 'Na mnie dalej pada.')], [domel('Wrócicie tam?'), kid(0, 'Kiełbaski dalej tam są.')], [domel('Idźcie do domu.'), kid(2, 'Mama spyta, kto nam dał pozwolenie.')]],
 }, {
-  id: 'tongues', after: 'rockyta', spot: 'rockyta', label: 'Three dogs', prompt: 'Press E to ask Rockyta for a word',
-  talks: [[domel('How do you say sorry in Finnish?'), rockyta('You do not. You bring wood.')], [domel('What did Luna say?'), rockyta('That you smell of campfire. And of guilt.')], [domel('Do you speak couriers?'), rockyta('Three words. Give, more, Prezes.')]],
+  id: 'home', after: 'finale', spot: 'campfire', label: 'Ognisko', prompt: 'Naciśnij E, aby posiedzieć z Kamilem',
+  talks: [[domel('Kompot?'), kamil('Babcia zrobiła czterdzieści słoików.')], [domel('Widziałeś, kto robi te duchy?'), kamil('Widziałem kabel. Szedł donikąd.')], [seat(4, 'Bukowina. Mówiłem. MÓWIŁEM.'), kamil('Mówiłeś, Łysy.')], [domel('Fajny zegarek.'), kamil('Nawet o tym nie myśl.')]],
 }, {
-  id: 'evening', after: 'skinder', spot: 'skinder', label: 'Old Skinder', prompt: 'Press E to sit with Skinder',
-  talks: [[domel('What is on tonight?'), skinder('A film. I have seen it. I will tell you.')], [domel('I will get your television back.'), skinder('Get the boy back first.')]],
+  id: 'news', after: 'finale', spot: 'skinder', label: 'Stary Skinder', prompt: 'Naciśnij E, aby obejrzeć wiadomości ze Skinderem',
+  talks: [[domel('Co leci?'), skinder('Pogoda. Mówią, że dziś bez balonów.')], [domel('Dobry film?'), skinder('Cicho. Teraz będzie najlepsze.')]],
+}, {
+  id: 'list', after: 'finale', spot: 'gate', label: 'Dom z kamerami', prompt: 'Naciśnij E, aby zadzwonić',
+  talks: [[man('Balony są prawdziwe. Zapisałem.'), domel('A gołębie?'), man('Nie wszystko naraz.')], [domel('Spałeś?'), man('Jedenaście godzin. Kamera cztery też.')]],
+}, {
+  id: 'tongues', after: 'rockyta', spot: 'rockyta', label: 'Trzy psy', prompt: 'Naciśnij E, aby poprosić Rockytę o słówko',
+  talks: [[domel('Jak jest po fińsku „przepraszam”?'), rockyta('Nie mówi się. Przynosi się drewno.')], [domel('Co powiedziała Luna?'), rockyta('Że pachniesz ogniskiem. I winą.')], [domel('Znasz kurierski?'), rockyta('Trzy słowa. Daj, jeszcze, Prezes.')]],
+}, {
+  id: 'evening', after: 'skinder', until: 'finale', spot: 'skinder', label: 'Stary Skinder', prompt: 'Naciśnij E, aby posiedzieć ze Skinderem',
+  talks: [[domel('Co dziś leci?'), skinder('Film. Już widziałem. Opowiem ci.')], [domel('Odzyskam twój telewizor.'), skinder('Najpierw odzyskaj chłopaka.')]],
 }]
 /** The man with the cameras, when somebody only rings to see what happens. */
-export const BUZZER = [man('Nobody lives here. Go away.'), man('I paid for the television in 1994. Leave.'), man('The computers stop in January. Then we talk.'), man('No, I do not want the Internet.'), man('Are you the gas company? Show me your hands.')]
+export const BUZZER = [man('Nikt tu nie mieszka. Idź stąd.'), man('Abonament zapłaciłem w 1994. Idź sobie.'), man('W styczniu staną komputery. Wtedy pogadamy.'), man('Nie, nie chcę Internetu.'), man('Jesteś z gazowni? Pokaż ręce.')]
 /** What comes out of his loudspeaker. */
 export const FORT_LINES = {
-  near: ['Camera two sees you.', 'Camera four sees you. Camera four never sleeps.', 'That is close enough.', 'Keep riding. Nothing to see. It is a normal house.', 'I know your exhaust. I have it on tape.', 'There is no balloon at the airfield. THERE NEVER WAS.'],
+  near: ['Kamera dwa cię widzi.', 'Kamera cztery cię widzi. Kamera cztery nigdy nie śpi.', 'Bliżej już nie.', 'Jedź dalej. Nic tu nie ma. To normalny dom.', 'Znam twój wydech. Mam go na taśmie.', 'Na lotnisku nie ma żadnego balonu. NIGDY NIE BYŁO.'],
+  /** after the night of the balloon */
+  calm: ['Kamera cztery spała w nocy. Ja też.', 'To był balon. Mam go na taśmie. BALON.', 'To czego chce ten w dresie?', 'Pomachałem dziś gołębiowi. Odmachał. Hm.', 'Balony są prawdziwe. Jedź dalej.'],
   /** to somebody who has seen one of the wrecks */
-  seen: ['You have seen it too. Do not lie. Camera two saw your face.', 'Weather balloon. HA!'],
-  fence: ['I HEARD THAT.', 'That fence cost more than you.', 'That is one strike. I am counting.', 'WHO TOUCHED THE FENCE?'],
-  glass: ['INCOMING!', 'Glass! Good. More glass for the wall.', 'I am writing this down.'],
-  yard: ['Do not step on the mines. Joke. Maybe.', 'Hands where camera one can see them.', 'The beans are counted.'],
+  seen: ['Ty też to widziałeś. Nie kłam. Kamera dwa widziała twoją minę.', 'Balon pogodowy. HA!'],
+  fence: ['SŁYSZAŁEM TO.', 'Ten płot był droższy niż ty.', 'To pierwsze ostrzeżenie. Liczę.', 'KTO DOTKNĄŁ PŁOTU?'],
+  glass: ['NADLATUJE!', 'Szkło! Dobrze. Będzie więcej szkła na mur.', 'Zapisuję to.'],
+  yard: ['Nie wejdź na miny. Żart. Chyba.', 'Ręce tak, żeby widziała je kamera jeden.', 'Fasolka jest policzona.'],
 }
 /** What the couriers say to anybody who stops near a yellow van, and to whoever throws a bottle at them. */
 export const CIUCHEX = {
-  near: ['Ciuchex. We deliver. Sometimes.', 'Keep riding. The Prezes is watching.', 'T-shirt? One size. Your size.', 'Ciuchex Soda. Your teeth will remember it.', 'No refunds. The Prezes hates refunds.', 'The Prezes sees every van. Every one.', 'This is a normal van. For parcels.', 'You want a parcel? Then go away.'],
-  hit: ['HEY! That is company property!', 'The Prezes will hear about this!', 'Big mistake, kid. Big.'],
+  near: ['Ciuchex. Dowozimy. Czasami.', 'Jedź dalej. Prezes patrzy.', 'Koszulka? Jeden rozmiar. Twój.', 'Ciuchex Soda. Twoje zęby to zapamiętają.', 'Zwrotów nie ma. Prezes nie znosi zwrotów.', 'Prezes widzi każdego busa. Każdego.', 'To normalny bus. Na paczki.', 'Chcesz paczkę? To idź sobie.'],
+  hit: ['EJ! To własność firmy!', 'Prezes się o tym dowie!', 'Duży błąd, młody. Duży.'],
   /** when they shoot */
-  fight: ['Get him!', 'Hold still, kid!', 'For the Prezes!', 'Reload! RELOAD!', 'Who taught him to shoot?!', 'Shoot the tyres!'],
+  fight: ['Brać go!', 'Nie ruszaj się, młody!', 'Za Prezesa!', 'Przeładować! PRZEŁADOWAĆ!', 'Kto go nauczył strzelać?!', 'Strzelaj w opony!'],
 }
 /** the first time his name is seen on a wall */
-export const TAG_LINE = domel('Even the walls talk about Kamil.')
-export const THE_END = 'To be continued'
+export const TAG_LINE = domel('Nawet ściany gadają o Kamilu.')
+export const THE_END = 'Ciąg dalszy nastąpi', GOOD_END = 'Koniec. Jeździj, gdzie chcesz.'

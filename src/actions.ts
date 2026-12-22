@@ -26,14 +26,13 @@ export const actions: Record<string, (c: ActionContext) => void> = {
     const bin = loose.items.filter(i => i.kind === 'bin').sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y))[0]
     bottles.wait = 0; bottles.throwAt(b, { x: bin.x, y: bin.y, z: bin.z + bin.half[1] * 1.6 }, 0.8); swing()
   },
-  bell({ sound, say }) { sound.bell(); say('Ding dong. Same time as in New York, minus six hours.') },
-  gate({ sound, bike, scare, say }) { sound.horn(); scare(bike.x, bike.y, 25); say('Nobody opens. The American dream is closed until Monday.') },
+  bell({ sound, say }) { sound.bell(); say('Bim bam. Ta sama godzina co w Nowym Jorku, minus sześć.') },
+  gate({ sound, bike, scare, say }) { sound.horn(); scare(bike.x, bike.y, 25); say('Nikt nie otwiera. Amerykański sen zamknięty do poniedziałku.') },
   echo({ sound, say }) { sound.shout(); say('HELLO, AMERICAAA!') },
-  bus({ fade, toggleNight, say }) { fade(toggleNight); say('The bus to California did not come. Again.') },
-  school({ sound, say }) { sound.schoolBell(); say('Nobody comes out. It is July.') },
-  garage({ sound, bike, scare, say }) { sound.garage(); scare(bike.x, bike.y, 20); say('Nobody opens. The dog has heard you, though.') },
-  hill({ sound, say }) { sound.thunder(); say('Cold, wet, and somebody has already taken a bite.') },
+  bus({ fade, toggleNight, say }) { fade(toggleNight); say('Autobus do Kalifornii nie przyjechał. Znowu.') },
+  school({ sound, say }) { sound.schoolBell(); say('Nikt nie wychodzi. Jest niedziela.') },
+  garage({ sound, bike, scare, say }) { sound.garage(); scare(bike.x, bike.y, 20); say('Nikt nie otwiera. Ale pies cię usłyszał.') },
   fort({ buzz }) { buzz() },
-  swing({ pushSeat, say }) { pushSeat(); say('Somebody sat here all night. The bottles are empty.') },
-  sun({ toggleSunset, say }) { say(toggleSunset() ? 'Golden hour. Like in the movies.' : 'Morning again.') },
+  swing({ pushSeat, say }) { pushSeat(); say('Ktoś tu siedział całą noc. Puste butelki. Zero procent.') },
+  sun({ toggleSunset, say }) { say(toggleSunset() ? 'Złota godzina. Jak na filmie.' : 'Znowu rano.') },
 }

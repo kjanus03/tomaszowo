@@ -20,13 +20,13 @@ type P3 = [number, number, number]
 const fwd = (h: number) => [-Math.sin(h), Math.cos(h)] as const, right = (h: number) => [Math.cos(h), Math.sin(h)] as const
 /** A point `v` metres in front of somebody and `u` to their right, `h` above the ground. */
 export const from = (m: Mark, u: number, v: number, h: number): P3 => { const f = fwd(m.heading), r = right(m.heading); return [m.x + r[0] * u + f[0] * v, m.y + r[1] * u + f[1] * v, h] }
-const facing = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.atan2(-(b.x - a.x), b.y - a.y)
+export const facing = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.atan2(-(b.x - a.x), b.y - a.y)
 /** A face: `z` how high the eyes are, `d` how far the camera, `side` how far off the middle it stands. The camera comes a little closer. */
 export const face = (m: Mark, z: number, d = 1.5, side = 0.35, fov = 34, o: Partial<Shot> = {}): Shot => ({ from: from(m, side, d, z + 0.02), to: from(m, side * 0.8, d * 0.88, z + 0.01), at: from(m, 0, 0.05, z - 0.045), fov, secs: 6, ...o })
 /** The face of somebody who looks at `to`: the camera stands almost where they look. */
 export const toward = (m: Mark, to: { x: number; y: number }, z: number, d = 1.3, off = 0.32, fov = 36, most = 1.0): Shot => { const a = facing(m, to) - m.heading, turn = Math.max(-most, Math.min(most, Math.atan2(Math.sin(a), Math.cos(a)))); return face({ ...m, heading: m.heading + turn }, z, d, off, fov) }
 /** Somebody who sits: the head is in front of the seat. */
-const bent = (m: Mark, v = 0.22): Mark => { const f = fwd(m.heading); return { x: m.x + f[0] * v, y: m.y + f[1] * v, heading: m.heading } }
+export const bent = (m: Mark, v = 0.22): Mark => { const f = fwd(m.heading); return { x: m.x + f[0] * v, y: m.y + f[1] * v, heading: m.heading } }
 /** Past the shoulder of `a` at `b`. */
 export const over = (a: Mark, b: Mark, za: number, zb: number, side = 0.42, fov = 36): Shot => { const h = facing(a, b), m = { ...a, heading: h }; return { from: from(m, side, -0.75, za + 0.06), to: from(m, side * 0.9, -0.55, za + 0.05), at: from({ ...b, heading: h }, -0.1, 0, zb - 0.06), fov, secs: 6 } }
 
@@ -45,14 +45,20 @@ export interface Set {
   flash(k: number): void; van(at: Mark | null): void
   /** takes a picture of what is on the screen; shows it or puts it away */ snap(): void; photo(on: boolean): void
   /** moves the light of the fire, null puts it back */ fire(at: { x: number; y: number } | null): void
+  /** Wzgórze Kammlera is put up, or taken away */ mound(on: boolean): void
+  /** a yellow can in his left hand */ tin(on: boolean): void
+  /** the grass there has been walked on for a long time; null: nowhere */ tread(at: { x: number; y: number } | null, r?: number): void
 }
-/** how long a throw takes, s */
-const EYES = 1.66, SIT = 1.13, THROW = 0.85
+/** Wzgórze Kammlera is next to Bukowina, not on this map: a set that is put up in the meadow while somebody tells of it. */
+export const HILL = { x: -428, y: -292, r: 52, h: 9.5 }
+/** `THROW`: how long a throw takes, s */
+export const EYES = 1.66, SIT = 1.13, THROW = 0.85
 
+/** Domel and Kamil by the fire that night: behind the backs of two of them, where nothing grows for sixty metres; the field on his right hand, Kamil in front of him. */
+export function couple(camp: Camp) { const c = camp.at, field = c.heading + 3.5 * 2 * Math.PI / 7 + Math.PI / 2, F = [Math.cos(field), Math.sin(field)], T = [-F[1], F[0]], thief: Mark = { x: c.x + F[0] * 3.4 - T[0] * 0.46, y: c.y + F[1] * 3.4 - T[1] * 0.46, heading: field }, him: Mark = { x: thief.x + T[0] * 0.92, y: thief.y + T[1] * 0.92, heading: field + Math.PI }; return { F, thief, him, far: { x: thief.x + F[0] * 30, y: thief.y + F[1] * 30 }, past: { look: { past: 0.6 }, hand: 2.5 } } }
 export function scenes(q: Set) {
   const { stage } = q, D = stage.domel, K = stage.kamil
-  /** Domel and Kamil by the fire that night: behind the backs of two of them, where nothing grows for sixty metres; the field on his right hand, Kamil in front of him. */
-  const pair = () => { const c = q.camp.at, field = c.heading + 3.5 * 2 * Math.PI / 7 + Math.PI / 2, F = [Math.cos(field), Math.sin(field)], T = [-F[1], F[0]], thief: Mark = { x: c.x + F[0] * 3.4 - T[0] * 0.46, y: c.y + F[1] * 3.4 - T[1] * 0.46, heading: field }, him: Mark = { x: thief.x + T[0] * 0.92, y: thief.y + T[1] * 0.92, heading: field + Math.PI }; return { F, thief, him, far: { x: thief.x + F[0] * 30, y: thief.y + F[1] * 30 }, past: { look: { past: 0.6 }, hand: 2.5 } } }
+  const pair = () => couple(q.camp)
   return {
     /** Seven round a fire. For a few seconds it is last night again: something Kamil said, a watch that was not his, a quarter turn, and the field. */
     campfire(l: Line[]): Scene {
@@ -72,8 +78,8 @@ export function scenes(q: Set) {
           { shot: 'said', do: 'dream', hold: 0.35 }, { do: 'mumble', hold: 1.35 }, { shot: 'what', line: NIGHT, hold: 1.5 }, { shot: 'time', do: 'show', hold: 0.8 }, { do: 'snatch', hold: 0.34 }, { shot: 'grab', do: 'took', hold: 0.55 }, { shot: 'turn', do: 'turn', hold: 0.55 }, { do: 'hurl', hold: THROW * RELEASE }, { do: 'release', hold: 0.26 }, { shot: 'field', hold: 1.6 },
           { do: 'wake', shot: 'me', hold: 0.7 }, { line: l[3] }, { shot: 's4', line: l[4], do: 'on' }, { shot: 'low', line: l[5] }],
         events: { guitar: () => { D.look = seats[0] }, 
-          dream: () => { q.dream(true); q.sound('memory'); D.put(thief); K.put(him); D.look = him; K.look = thief; stage.watch.wear() }, mumble: () => { K.body.say(1.2); q.sound('mumble') }, show: () => { K.look = null; K.act('show', 99, 'show') }, snatch: () => { D.grip = K.body.rig.where('handL', new Vector3()).applyMatrix4(K.body.group.matrixWorld); D.act('snatch', 0.8, 'clutch') }, took: () => { stage.watch.take(); q.sound('snatch') },
-          turn: () => { D.grip = null; D.turn(-Math.PI / 2, 0.42); K.look = far }, hurl: () => { D.act('hurl', THROW); q.sound('hurl') }, release: () => stage.watch.hurl(F[0], F[1]), wake: () => { q.dream(false); stage.watch.drop(); K.leave(); D.put(me); D.look = seats[0] }, on: () => { D.look = seats[4] },
+          dream: () => { q.dream(true); q.sound('memory'); D.put(thief); K.put(him); D.look = him; K.look = thief; stage.watch.wear(); q.tin(true) }, mumble: () => { K.body.say(1.2); q.sound('mumble') }, show: () => { K.look = null; K.act('show', 99, 'show') }, snatch: () => { D.grip = K.body.rig.where('handL', new Vector3()).applyMatrix4(K.body.group.matrixWorld); D.act('snatch', 0.8, 'clutch') }, took: () => { stage.watch.take(); q.sound('snatch') },
+          turn: () => { q.tin(false); D.grip = null; D.turn(-Math.PI / 2, 0.42); K.look = far }, hurl: () => { D.act('hurl', THROW); q.sound('hurl') }, release: () => stage.watch.hurl(F[0], F[1]), wake: () => { q.dream(false); stage.watch.drop(); K.leave(); D.put(me); D.look = seats[0] }, on: () => { D.look = seats[4] },
         },
       }
     },
@@ -141,8 +147,8 @@ export function scenes(q: Set) {
         begin: () => { D.put(me); F.tv = true; q.sound('static') },
         beats: [{ shot: 'sets', line: l[0] }, { shot: 'tape', do: 'tape', line: l[1] }, { line: l[2] }, { hold: 1.4 }, { do: 'stop', hold: 0.5 }, { do: 'live', shot: 'me', line: l[3] }, { do: 'car', shot: 'hero', line: l[4] }, { shot: 'boot', line: l[5] }, { do: 'watch', shot: 'cam4', line: l[6] }, { do: 'smile', hold: 1.6 }],
         events: {
-          tape: () => { q.tape(true); q.cam('CAM 4   20.06.1999   03:32:41', 1); D.leave(); K.put({ x: run0[0], y: run0[1], heading: 0 }); K.walk({ x: run1[0], y: run1[1], heading: 0 }, 5.6); q.sound('static') }, stop: () => { q.cam('CAM 4   20.06.1999   03:33:33   NO SIGNAL', 1); q.sound('static') }, live: () => { q.tape(false); K.leave(); D.put(me); q.cam(null) },
-          car: () => D.put(his), watch: () => { q.cam('CAM 4   LIVE', 1); const p = F.at(F.plan.gate[1], F.plan.fence[1]); D.look = { x: p[0], y: p[1] } }, smile: () => q.cam('CAM 4   LIVE   SMILE DETECTED', 1),
+          tape: () => { q.tape(true); q.cam('KAM 4   20.06.1999   03:32:41', 1); D.leave(); K.put({ x: run0[0], y: run0[1], heading: 0 }); K.walk({ x: run1[0], y: run1[1], heading: 0 }, 5.6); q.sound('static') }, stop: () => { q.cam('KAM 4   20.06.1999   03:33:33   BRAK SYGNAŁU', 1); q.sound('static') }, live: () => { q.tape(false); K.leave(); D.put(me); q.cam(null) },
+          car: () => D.put(his), watch: () => { q.cam('KAM 4   NA ŻYWO', 1); const p = F.at(F.plan.gate[1], F.plan.fence[1]); D.look = { x: p[0], y: p[1] } }, smile: () => q.cam('KAM 4   NA ŻYWO   WYKRYTO UŚMIECH', 1),
         },
         end: () => { q.tape(false); q.cam(null) },
       }
@@ -250,13 +256,13 @@ export function scenes(q: Set) {
           { do: 'edge', shot: 'edge', line: n[8], hold: 3.4 }, { shot: 'kamE', line: n[9] }, { do: 'wake', shot: 'k0', line: N.after[0] }, { shot: 'me', line: N.after[1] }, { shot: 'k2', line: N.after[2] }, { shot: 'k1', line: N.after[3] },
         ],
         events: {
-          hill: () => { q.dream(true); q.sound('memory'); D.leave(); W.clear(); q.fire(H); W.kids.forEach((k, i) => { const m = top(0.9 + i * 2.0, 1.75); k.put({ ...m, heading: facing(m, H) }, 'stand', i !== 1) }) }, storm: () => { W.storm.set(1); q.sound('thunder'); q.flash(0.8); for (const k of W.kids) k.look = { x: H.x, y: H.y - 30 } },
+          hill: () => { q.dream(true); q.mound(true); q.sound('memory'); D.leave(); W.clear(); q.fire(H); W.kids.forEach((k, i) => { const m = top(0.9 + i * 2.0, 1.75); k.put({ ...m, heading: facing(m, H) }, 'stand', i !== 1) }) }, storm: () => { W.storm.set(1); q.sound('thunder'); q.flash(0.8); for (const k of W.kids) k.look = { x: H.x, y: H.y - 30 } },
           rise: () => { q.fire({ x: H.x, y: H.y - 300 }); q.sound('ghost'); q.sound('thunder'); q.flash(0.6); W.ghosts.forEach((g, i) => { const m = top(0.55 + i * 0.42, 5.2 + (i % 2)); g.put({ ...m, heading: facing(m, H) }) }); W.kids.forEach((k, i) => { const m = top(-1.9 + i * 0.7, 1.2); k.put({ ...m, heading: facing(m, H) }, 'dodge') }) },
-          come: () => { q.fire(null); W.storm.set(0); for (const g of W.ghosts) g.leave(); K.put(M); W.kids.forEach((_, i) => { const [x, y] = stop[i], h = M.heading + Math.PI; W.mount(i, x + Math.sin(h) * 5.8, y - Math.cos(h) * 5.8, h, 4.6) }); W.drip.set(1) }, halt: () => { W.bikes.forEach((b, i) => { b.v = 0; [b.x, b.y] = stop[i]; W.kids[i].x = b.x; W.kids[i].y = b.y }); K.look = { x: stop[1][0], y: stop[1][1] } },
+          come: () => { q.fire(null); q.mound(false); W.storm.set(0); for (const g of W.ghosts) g.leave(); K.put(M); W.kids.forEach((_, i) => { const [x, y] = stop[i], h = M.heading + Math.PI; W.mount(i, x + Math.sin(h) * 5.8, y - Math.cos(h) * 5.8, h, 4.6) }); W.drip.set(1) }, halt: () => { W.bikes.forEach((b, i) => { b.v = 0; [b.x, b.y] = stop[i]; W.kids[i].x = b.x; W.kids[i].y = b.y }); K.look = { x: stop[1][0], y: stop[1][1] } },
           off: () => { W.bikes.forEach((b, i) => { b.v = 5.5; b.heading += 0.45 * (i - 1) + (i ? 0.9 : -0.9) }); q.sound('thunder'); K.look = null }, walk: () => { for (const k of W.kids) k.leave(); for (const b of W.bikes) b.on = false; W.drip.set(0); q.walk('kids') },
           edge: () => { K.put(end); W.ghosts.forEach((g, i) => { const a = Math.atan2(back[1] - L[1], back[0] - L[0]) + (i - 2.5) * 0.30, m = { x: L[0] + Math.cos(a) * (6.3 + (i % 2) * 1.1), y: L[1] + Math.sin(a) * (6.3 + (i % 2) * 1.1) }; g.put({ ...m, heading: facing(m, end) }) }); W.storm.set(1); q.sound('ghost') },
           wake: () => { q.dream(false); K.leave(); W.home(); D.put(me); D.look = at(0); for (const k of W.kids) k.look = me },
-        }, end: () => { q.fire(null); W.home() },
+        }, end: () => { q.fire(null); q.mound(false); W.home() },
       }
     },
     /** Somebody who speaks everything, and three who understand it. */
@@ -298,16 +304,16 @@ export function scenes(q: Set) {
     },
     /** What the cameras saw, up to 3:33. */
     trail(l: Line[]): Scene {
-      const g = this.gate(l), W = q.folk, me = g.mark!, G = q.garage, out: Mark = { x: G.x, y: G.y, heading: G.heading }, door: Mark = { x: from(out, 0.2, 0.75, 0)[0], y: from(out, 0.2, 0.75, 0)[1], heading: G.heading + Math.PI }, N = NIGHTS.trail, n = N.night, tv = { look: { tv: 1 }, hand: 0 }, stamp = (k: number, t: string) => q.cam(`CAM ${k}   20.06.1999   03:33:${t}`), v = from(me, 9, -9, 0), van: Mark = { x: v[0], y: v[1], heading: 0 }; van.heading = facing(van, me)
-      const plead: Beat = { ask: { id: 'How many pigeons are real?', options: PLEAS.map(text => ({ text, then: [{ line: { who: 'kamil', text } }, { do: 'siren', line: n[3] }, { shot: 'last', do: 'lights', hold: 1.5 }, { line: n[4], hold: 1.7 }, { do: 'cut', hold: 1.6 }, { do: 'wake', shot: 'eye', line: N.after[0] }, { line: N.after[1] }, { shot: 'me', line: N.after[2] }, { shot: 'eye2', line: N.after[3], hold: 2.3 }, { shot: 'eye', line: N.after[4] }, { shot: 'road', line: N.after[5], hold: 4.2 }, { shot: 'dial', do: 'tick', line: N.after[6], hold: 4.5 }] as Beat[] })) } }
+      const g = this.gate(l), W = q.folk, me = g.mark!, G = q.garage, out: Mark = { x: G.x, y: G.y, heading: G.heading }, door: Mark = { x: from(out, 0.2, 0.75, 0)[0], y: from(out, 0.2, 0.75, 0)[1], heading: G.heading + Math.PI }, N = NIGHTS.trail, n = N.night, tv = { look: { tv: 1 }, hand: 0 }, stamp = (k: number, t: string) => q.cam(`KAM ${k}   20.06.1999   03:33:${t}`), v = from(me, 9, -9, 0), van: Mark = { x: v[0], y: v[1], heading: 0 }; van.heading = facing(van, me)
+      const plead: Beat = { ask: { id: QUIZ[0].ask, options: PLEAS.map(text => ({ text, then: [{ line: { who: 'kamil', text } }, { do: 'siren', line: n[3] }, { shot: 'last', do: 'lights', hold: 1.5 }, { line: n[4], hold: 1.7 }, { do: 'cut', hold: 1.6 }, { do: 'wake', shot: 'eye', line: N.after[0] }, { line: N.after[1] }, { shot: 'me', line: N.after[2] }, { shot: 'eye2', line: N.after[3], hold: 2.3 }, { shot: 'eye', line: N.after[4] }, { shot: 'road', line: N.after[5], hold: 4.2 }, { shot: 'dial', do: 'tick', line: N.after[6], hold: 4.5 }] as Beat[] })) } }
       return {
         mark: me, shots: { ...g.shots, door: { from: from(out, 2.6, 3.4, 3.4), at: from(out, 0.1, 0.4, 1.1), fov: 40, fov2: 30, secs: 6, ...tv }, last: { ...g.shots.near, at: from(me, 0.02, 0.02, 1.66), fov: 26, fov2: 13, secs: 4 }, road: { from: from(me, -1.6, -2.6, 1.9), to: from(me, -2.2, -4.4, 3.4), at: from(me, 2.5, 0.8, 0.6), fov: 48, secs: 6 }, dial: { from: from(me, -0.50, 0.66, 1.42), to: from(me, -0.42, 0.55, 1.36), at: from(me, -0.13, 0.36, 1.18), fov: 24, secs: 6 } },
         begin: g.begin, beats: [
           { shot: 'buzz', do: 'press', hold: 0.42 }, { do: 'buzz', hold: 0.8 }, { shot: 'eye', line: l[0] }, { shot: 'me', line: l[1] }, { shot: 'eye2', line: l[2] }, { do: 'night', wait: 'walk' }, { do: 'door', shot: 'door', line: n[0] }, { do: 'knock', line: n[1] }, { do: 'dark', hold: 1.2 }, { do: 'walk', wait: 'walk' }, { do: 'ring', shot: 'cam4', line: n[2] }, plead,
         ],
         events: {
-          ...g.events, night: () => { q.dream(true); q.sound('static'); D.leave(); W.clear(); q.walk('garage') }, door: () => { K.put(door); K.look = null; q.cam('CAM 1   20.06.1999   03:32:41'); q.sound('lock') }, knock: () => { K.act('angry', 1.6); q.sound('pound') }, dark: () => { q.sound('static'); q.sound('motor') }, walk: () => q.walk('trail'),
-          ring: () => { K.put({ ...me, heading: me.heading - 0.35 }, 'up'); for (const a of W.men) a.leave(); q.van(null); stamp(4, '14'); q.sound('buzz') }, siren: () => q.siren(), lights: () => { stamp(4, '29'); q.van(van); q.sound('motor') }, cut: () => { q.cam('CAM 4   20.06.1999   03:33:33   NO SIGNAL'); q.sound('static'); q.van(null); K.leave(); q.flash(1) },
+          ...g.events, night: () => { q.dream(true); q.sound('static'); D.leave(); W.clear(); q.walk('garage') }, door: () => { K.put(door); K.look = null; q.cam('KAM 1   20.06.1999   03:32:41'); q.sound('lock') }, knock: () => { K.act('angry', 1.6); q.sound('pound') }, dark: () => { q.sound('static'); q.sound('motor') }, walk: () => q.walk('trail'),
+          ring: () => { K.put({ ...me, heading: me.heading - 0.35 }, 'up'); for (const a of W.men) a.leave(); q.van(null); stamp(4, '14'); q.sound('buzz') }, siren: () => q.siren(), lights: () => { stamp(4, '29'); q.van(van); q.sound('motor') }, cut: () => { q.cam('KAM 4   20.06.1999   03:33:33   BRAK SYGNAŁU'); q.sound('static'); q.van(null); K.leave(); q.flash(1) },
           wake: () => { q.dream(false); K.leave(); W.home(); D.put(me); q.cam(null) }, tick: () => { D.put(me, 'show'); stage.watch.put(); stage.watch.runs = true; q.sound('ticking') },
         }, end: () => { q.cam(null); q.van(null); W.home() },
       }

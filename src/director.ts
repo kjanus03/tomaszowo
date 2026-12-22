@@ -3,8 +3,9 @@ import type { Look } from './look'
 import { type Line, Speech } from './story'
 
 type V = readonly [number, number, number]
+interface P { x: number; y: number; z: number }
 /** The eye goes from `from` to `to` and looks at `at` (to `at2`): right, forward and up from the place of the scene. `secs`: how long the move takes; `hand`: how unsteady the camera is. */
-export interface Shot { from: V; to?: V; at: V; at2?: V; fov: number; fov2?: number; secs?: number; hand?: number; look?: Partial<Look>; roll?: number }
+export interface Shot { from: V; to?: V; at: V; at2?: V; fov: number; fov2?: number; secs?: number; hand?: number; look?: Partial<Look>; roll?: number; /** something that moves: the shot goes with it, all points counted from it */ on?: P; /** something that moves: the eye follows it, `at` counted from it */ aim?: P }
 export interface Beat {
   shot?: string; line?: Line
   /** seconds, instead of the time it takes to read the line */

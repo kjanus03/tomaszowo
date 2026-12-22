@@ -32,14 +32,14 @@ export class Landing {
   fail(text: string) { void this.tell(text) }
 
   async load<T>(get: (onProgress: (f: number) => void) => Promise<T>): Promise<T> {
-    if (matchMedia('(hover: none) and (pointer: coarse)').matches) await this.tell('This game needs a keyboard. Open it on a computer.', 'I have a keyboard')
+    if (matchMedia('(hover: none) and (pointer: coarse)').matches) await this.tell('Do tej gry trzeba mieć klawiaturę. Otwórz ją na komputerze.', 'Mam klawiaturę')
     for (;;) {
-      let live = true; const show = (f: number) => { if (live) { this.go.style.setProperty('--done', String(f)); this.label(`Loading ${Math.floor(f * 100)}%`) } }; show(0)
-      try { return await get(show) } catch (e) { live = false; if (!(e instanceof LoadError)) throw e; await this.tell(`${e.message}.`, 'Retry') }
+      let live = true; const show = (f: number) => { if (live) { this.go.style.setProperty('--done', String(f)); this.label(`Ładowanie ${Math.floor(f * 100)}%`) } }; show(0)
+      try { return await get(show) } catch (e) { live = false; if (!(e instanceof LoadError)) throw e; await this.tell(`${e.message}.`, 'Jeszcze raz') }
     }
   }
-  credits(lines: string[]) { el('credits').replaceChildren(lines.join(' · ') + ' · ', Object.assign(document.createElement('a'), { href: 'licenses.txt', textContent: 'Licences' })) }
-  sound(on: boolean) { el('sound').textContent = on ? 'sound' : 'sound is off' }
-  ready() { this.label('Ride'); this.go.disabled = false; this.form.classList.add('ready'); if (document.activeElement === document.body) this.go.focus({ preventScroll: true }) }
+  credits(lines: string[]) { el('credits').replaceChildren(lines.join(' · ') + ' · ', Object.assign(document.createElement('a'), { href: 'licenses.txt', textContent: 'Licencje' })) }
+  sound(on: boolean) { el('sound').textContent = on ? 'dźwięk' : 'dźwięk wyłączony' }
+  ready() { this.label('Jedź'); this.go.disabled = false; this.form.classList.add('ready'); if (document.activeElement === document.body) this.go.focus({ preventScroll: true }) }
   hide() { (document.activeElement as HTMLElement | null)?.blur(); this.form.classList.add('gone'); this.form.inert = true; window.setTimeout(() => { this.form.hidden = true }, 250) }
 }

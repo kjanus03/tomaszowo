@@ -20,6 +20,8 @@ export class Fort {
   slit = 1
   /** seconds of siren left */
   alarm = 0
+  /** he has seen a balloon that was a balloon */
+  calm = false
   /** the three televisions are on */
   tv = false
   readonly cameras: Camera[]
@@ -73,7 +75,7 @@ export class Fort {
   say(b: Pick<Bike, 'x' | 'y'>, now: number): string | null {
     const d = this.outside(...this.local(b.x, b.y)), here = d < HEARS; if (!here) { if (this.there) this.next = Math.min(this.next, now + AGAIN); this.there = false; return null }
     this.there = true; if (now < this.next) return null
-    this.next = now + PAUSE; if (this.knows && (this.turn.seen ?? 0) < FORT_LINES.seen.length) return this.line('seen')
+    this.next = now + PAUSE; if (this.calm && d >= -0.5) return this.line('calm'); if (this.knows && (this.turn.seen ?? 0) < FORT_LINES.seen.length) return this.line('seen')
     return this.line(d < -0.5 ? 'yard' : 'near')
   }
   /** The rider hit something at x, y. */

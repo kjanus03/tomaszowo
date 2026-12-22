@@ -21,3 +21,8 @@ test('the watch goes from the wrist to the hand, flies glinting far into the fie
   w.x = 1; w.y = 2; w.z = 7; w.hurl(0.6, 0.8); expect(w.where).toBe('air'); let glints = 0, t = 0, high = 0, lost = 0; while (t < 4 && w.where === 'air') { const r = w.step(1 / 60, ground); if (r === 'glint') glints++; if (r === 'lost') lost++; high = Math.max(high, w.z); t += 1 / 60 }
   expect(w.where).toBe('grass'); expect(lost).toBe(1); expect(t).toBeLessThan(2.6); expect(high).toBeGreaterThan(8.5); const d = Math.hypot(w.x - 1, w.y - 2); expect(d).toBeGreaterThan(16); expect((w.x - 1) / d).toBeCloseTo(0.6, 3); expect(glints).toBeGreaterThan(3); expect(w.step(1 / 60, ground)).toBeNull()
 })
+
+test('thrown at something it gets there in the given time, bounces off and falls', () => {
+  const w = new Watch(); w.wear(); Object.assign(w, { x: 1, y: 2, z: 1.6 }); w.aim(7, 4, 1.4, 0.7); expect(w.where).toBe('air'); let t = 0, r: string | null = null; while (r !== 'hit' && t < 3) { r = w.step(1 / 120, () => 0); t += 1 / 120 } expect(t).toBeCloseTo(0.7, 1); expect(Math.hypot(w.x - 7, w.y - 4, w.z - 1.4)).toBeLessThan(0.15)
+  while (r !== 'lost' && t < 9) { r = w.step(1 / 120, () => 0); t += 1 / 120 } expect(w.where).toBe('grass'); expect(Math.hypot(w.x - 7, w.y - 4)).toBeLessThan(3)
+})

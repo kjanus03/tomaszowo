@@ -42,7 +42,7 @@ test('the security cameras: the one that sees him best, no jumping to and fro, n
 test('the places of the night: free ground from start to end, lamps that are lit, cameras that see their ground', () => {
   const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')), N = m.night, lamps = JSON.parse(readFileSync('public/world/lamps.json', 'utf8')); expect(N.kids.lamps.length).toBeGreaterThan(3)
   for (const [x, y] of N.kids.lamps) expect(lamps.some((l: any) => l.on && Math.hypot(l.x - x, l.y - y) < 0.5), `${x}, ${y}`).toBe(true); expect(Math.hypot(N.kids.to[0] - N.kids.lamps.at(-1)[0], N.kids.to[1] - N.kids.lamps.at(-1)[1])).toBeLessThan(5)
-  for (const s of ['field', 'jurek', 'kids', 'rockyta', 'skinder']) expect(m.story.spots[s]).toBeDefined(); expect(m.hill.h).toBeGreaterThan(5)
+  for (const s of ['field', 'jurek', 'kids', 'rockyta', 'skinder']) expect(m.story.spots[s]).toBeDefined()
 })
 const real = () => { const b = gunzipSync(readFileSync('public/world/grid.bin.gz')), n = GRID.rows * GRID.cols, u = new Uint8Array(b.buffer, b.byteOffset, b.byteLength); return new World(new Float32Array(u.slice(2 * n, 2 * n + GRID.hRows * GRID.hCols * 4).buffer), u.slice(0, n), u.slice(n, 2 * n)) }
 test('in the real village somebody who runs from pin to pin gets through every part of the night in a short time', () => {

@@ -12,11 +12,11 @@ import type { World } from './world'
 export interface Mark { x: number; y: number; heading: number }
 /** Somebody on foot in a scene. `to`: walks there. */
 export class Actor {
-  /** m/s when somebody else moves him */ pace = 0
+  /** m/s when somebody else moves him */ pace = 0; /** height of his feet above the sea, for those who do not stand on the ground */ z: number | null = null; /** sits on something this high; with a `desk` his hands are on it */ seat = 0; desk = 0
   x = 0; y = 0; heading = 0; state: Pose['state'] = 'stand'; squat = false; look: { x: number; y: number } | null = null; timer = 0; here = false; /** a point in the world his right hand goes for */ grip: THREE.Vector3 | null = null
   private phase = 0; private to: (Mark & { v: number }) | null = null; private span = 0; private then: Pose['state'] = 'stand'; private spin: { from: number; by: number; secs: number; k: number } | null = null; private local = new THREE.Vector3()
   constructor(readonly body: Human) {}
-  put(m: Mark, state: Pose['state'] = 'stand', squat = false) { Object.assign(this, m); this.state = state; this.squat = squat; this.to = null; this.here = true; this.look = null; this.span = 0; this.grip = null; this.spin = null; this.pace = 0 }
+  put(m: Mark, state: Pose['state'] = 'stand', squat = false) { Object.assign(this, m); this.state = state; this.squat = squat; this.to = null; this.here = true; this.look = null; this.span = 0; this.grip = null; this.spin = null; this.pace = 0; this.z = null; this.seat = this.desk = 0 }
   leave() { this.here = false; this.body.show(false) }
   walk(m: Mark, v = 1.5) { this.to = { ...m, v } }
   /** Turns on the spot by `by` radians, left positive. */
@@ -29,7 +29,15 @@ export class Actor {
     if (this.span) { this.timer = Math.min(1, this.timer + dt / this.span); if (this.timer === 1) { this.state = this.then; this.span = 0; this.timer = 0 } }
     if (this.spin) { const s = this.spin; s.k = Math.min(1, s.k + dt / s.secs); this.heading = s.from + s.by * s.k * s.k * (3 - 2 * s.k); this.phase += dt * 11; if (s.k === 1) this.spin = null }
     this.phase += v * dt * (v > 3 ? 2.6 : 4.1); const run = v > 3; let look = 0; if (this.look) { const a = Math.atan2(-(this.look.x - this.x), this.look.y - this.y) - this.heading; look = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.1, 1.1) }
-    const b = this.body; b.show(true); b.group.position.set(this.x, this.y, world.floor(this.x, this.y)); b.group.rotation.z = this.heading; b.group.updateMatrixWorld(); if (this.grip) b.group.worldToLocal(this.local.copy(this.grip)); b.detail(eye.distanceTo(b.group.position) - 4); b.pose({ state: run ? 'run' : this.state, t, phase: v > 0.05 || this.spin ? this.phase : 0, stride: this.spin ? 0.3 : Math.min(1, v / 1.2), squat: this.squat, look, timer: this.timer, grip: this.grip ? this.local : undefined }, dt)
+    const b = this.body; b.show(true); b.group.position.set(this.x, this.y, this.z ?? world.floor(this.x, this.y)); b.group.rotation.z = this.heading; b.group.updateMatrixWorld(); if (this.grip) b.group.worldToLocal(this.local.copy(this.grip)); b.detail(eye.distanceTo(b.group.position) - 4); if (this.seat) { this.sits(t, dt, look); return } b.pose({ state: run ? 'run' : this.state, t, phase: v > 0.05 || this.spin ? this.phase : 0, stride: this.spin ? 0.3 : Math.min(1, v / 1.2), squat: this.squat, look, timer: this.timer, grip: this.grip ? this.local : undefined }, dt)
+  }
+  private turned = 0
+  /** On a chair or a log: hands on the knees, or one writes and the other holds the paper. */
+  private sits(t: number, dt: number, look: number) {
+    const b = this.body, D = this.desk, talks = b.talking ? 1 : 0; this.turned += (look - this.turned) * (1 - Math.exp(-dt / 0.25)); b.live(dt)
+    b.rig.sit({ seat: this.seat, lean: D ? 0.42 : 0.22, turn: this.turned, nod: D && !talks && !this.look ? -0.34 : 0, knees: 0.03, apart: this.state === 'walk' ? 0.34 : 0.09, sway: 0.01 * Math.sin(t) }, dt, (_, l, r) => {
+      if (D) { l.set(-0.20, 0.44, D + 0.05); r.set(0.16 + 0.05 * Math.sin(t * 3.1), 0.46 + 0.012 * Math.sin(t * 17), D + 0.06 + talks * (0.16 + 0.06 * Math.sin(t * 5.3))) } else { l.set(-0.14, 0.38, this.seat + 0.16); r.set(0.14, 0.38, this.seat + 0.16 + talks * (0.14 + 0.05 * Math.sin(t * 5))) }
+    }); b.done()
   }
 }
 
@@ -39,7 +47,7 @@ export interface Scene { mark?: Mark; shots: Record<string, Shot>; beats: Beat[]
 export class Stage {
   readonly director = new Director(); readonly domel: Actor; readonly kamil: Actor; readonly watch = new Watch(); private watchMesh: THREE.Mesh; private hand: THREE.Mesh
   /** the watch flashes in the air, or falls into the grass */
-  onWatch: (what: 'glint' | 'lost', w: Watch) => void = () => {}
+  onWatch: (what: 'glint' | 'lost' | 'hit', w: Watch) => void = () => {}
   /** Somebody new on foot. */
   readonly make: () => Actor
   private scene: Scene | null = null; private pos = new THREE.Vector3(); private to = new THREE.Vector3(); private look = new THREE.Vector3(); private look2 = new THREE.Vector3(); private t = 0
@@ -56,19 +64,22 @@ export class Stage {
   /** who wears it when he is not on foot: the rider */ rider: (() => Human | null) = () => null; /** he has it from the field on */ owner = false
   private wear() {
     const w = this.watch, m = this.watchMesh, kid = this.domel.here ? this.domel.body : this.rider(); if (w.where === 'none' && this.owner && !this.kamil.here || w.where === 'worn') { m.visible = !!kid; if (kid) { m.matrix.multiplyMatrices(kid.group.matrixWorld, kid.rig.m[J.handL]).multiply(this.local.makeRotationZ(0.9).setPosition(0, 0, 0.035)); m.matrixWorldNeedsUpdate = true } return }
-    m.visible = w.where === 'wrist' || w.where === 'hand' || w.where === 'air'; if (!m.visible) return
+    m.visible = w.where === 'wrist' || w.where === 'hand' || w.where === 'air' || w.where === 'laid'; if (!m.visible) return
+    if (w.where === 'laid') { m.matrix.makeRotationFromEuler(this.turn.set(Math.PI / 2 - 0.25, 0, 0.7)).setPosition(w.x, w.y, w.z + 0.05); m.matrixWorldNeedsUpdate = true; return }
     if (w.where === 'air') { if (!this.flown) this.from.set(w.x, w.y, w.z); this.flown = true; m.matrix.makeRotationFromEuler(this.turn.set(w.spin, 0.4, w.spin * 0.31)).scale(this.one.setScalar(1 + 0.16 * this.from.distanceTo(this.one.set(w.x, w.y, w.z)))).setPosition(w.x, w.y, w.z) }
-    else { this.flown = false; const a = w.where === 'wrist' ? this.kamil : this.domel, on = w.where === 'wrist'; m.matrix.multiplyMatrices(a.body.group.matrixWorld, a.body.rig.m[on ? J.handL : J.fingersR]).multiply(on ? this.local.makeRotationZ(0.9).setPosition(0, 0, 0.04) : this.local.makeRotationX(1.2).setPosition(0, 0.01, -0.045)); w.x = m.matrix.elements[12]; w.y = m.matrix.elements[13]; w.z = m.matrix.elements[14] }
+    else { this.flown = false; const a = w.where === 'wrist' ? this.bearer ?? this.kamil : this.domel, on = w.where === 'wrist'; m.matrix.multiplyMatrices(a.body.group.matrixWorld, a.body.rig.m[on ? J.handL : J.fingersR]).multiply(on ? this.local.makeRotationZ(0.9).setPosition(0, 0, 0.04) : this.local.makeRotationX(1.2).setPosition(0, 0.01, -0.045)); w.x = m.matrix.elements[12]; w.y = m.matrix.elements[13]; w.z = m.matrix.elements[14] }
     m.matrixWorldNeedsUpdate = true
   }
   private flown = false
+  /** whose wrist it is on, when it is not the Kamil of that night */ bearer: Actor | null = null
 
-  ground(x: number, y: number) { return this.world.ground(x, y) }
-  private at(v: readonly number[], out: THREE.Vector3) { return out.set(v[0], v[1], this.world.ground(v[0], v[1]) + v[2]) }
+  /** What people stand on there: the ground, or the roof while somebody is on it. */
+  ground(x: number, y: number) { const d = this.world.deck; return d?.on(x, y) ? d.z : this.world.ground(x, y) }
+  private at(v: readonly number[], out: THREE.Vector3, on?: { x: number; y: number; z: number }) { return on ? out.set(on.x + v[0], on.y + v[1], on.z + v[2]) : out.set(v[0], v[1], this.ground(v[0], v[1]) + v[2]) }
   /** Eases along the shot; a hand that holds a camera is never quite still. */
   view() {
     const w = this.director.view; if (!w) return null; const s = w.shot, k = w.k * w.k * (3 - 2 * w.k) * 0.6 + w.k * 0.4, h = (s.hand ?? 0.35) * 0.02, t = this.t
-    this.at(s.from, this.pos); if (s.to) this.pos.lerp(this.at(s.to, this.to), k); this.at(s.at, this.look); if (s.at2) this.look.lerp(this.at(s.at2, this.look2), k)
+    this.at(s.from, this.pos, s.on); if (s.to) this.pos.lerp(this.at(s.to, this.to, s.on), k); const eye = s.on ?? s.aim; this.at(s.at, this.look, eye); if (s.at2) this.look.lerp(this.at(s.at2, this.look2, eye), k)
     this.pos.x += Math.sin(t * 1.1) * h; this.pos.y += Math.sin(t * 0.9 + 2) * h; this.pos.z += Math.sin(t * 1.4 + 1) * h * 0.8; this.look.z += Math.sin(t * 0.8 + 4) * h * 0.7
     return { pos: this.pos, look: this.look, fov: s.fov + ((s.fov2 ?? s.fov) - s.fov) * k, roll: s.roll ?? 0, shot: s }
   }

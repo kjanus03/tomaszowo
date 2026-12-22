@@ -39,7 +39,7 @@ test('reports which file failed', async () => {
   const e = await loadWorld('w/', () => {}, fake('trees.bin.gz')).catch(e => e)
   expect(e).toBeInstanceOf(LoadError)
   expect(e.file).toBe('trees.bin.gz')
-  expect(e.message).toBe('Could not load trees.bin.gz')
+  expect(e.message).toBe('Nie udało się wczytać: trees.bin.gz')
 })
 
 test('a damaged file is reported by name too', async () => {

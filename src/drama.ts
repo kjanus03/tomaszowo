@@ -10,23 +10,31 @@ import { Case, Glass, Tail, type Tin, Tins } from './games'
 import type { Hud } from './hud'
 import type { Juice } from './juice'
 import { Played } from './kamil'
-import { LEAF, SPARK } from './juice'
+import { DUST, EMBER, GLOW, LEAF, PEPPER, SMOKE, SODA, SPARK } from './juice'
 import type { Looks } from './look'
 import { speaker as nameOf } from './names'
-import { CASE, CLUES, DRIVER, GATE } from './quests'
+import { CASE, CLUES, DRIVER, GATE, ROOF } from './quests'
 import type { Village } from './scene'
-import { from, scenes, type Set as Places } from './scenes'
+import { from, HILL, scenes, type Set as Places } from './scenes'
+import { skyScenes } from './scenes2'
 import { Builder } from './shapes'
 import type { Sound } from './sound'
+import { Sky } from './sky'
 import { type Mark, type Scene, Stage } from './stage'
 import { type Line, Speech, type Story } from './story'
 import { SITE } from './tomaszowo2'
 import { Witnesses } from './witnesses'
-import type { World } from './world'
+import type { RoofPlan, World } from './world'
+import { pyreGeometry } from './witnessModels'
 
 /** a light so far behind everything that it lights nothing */
 const DARK = { x: -9000, y: 0, h: -Math.PI / 2 }
-export interface Around extends Omit<Places, 'stage' | 'dream' | 'tape' | 'cam' | 'sound' | 'folk' | 'walk' | 'flash' | 'van' | 'snap' | 'photo' | 'fire'> {
+export interface Around extends Omit<Places, 'stage' | 'dream' | 'tape' | 'cam' | 'sound' | 'folk' | 'walk' | 'flash' | 'van' | 'snap' | 'photo' | 'fire' | 'mound' | 'tread' | 'tin'> {
+  roof: RoofPlan; yard: { at(u: number, v: number): [number, number]; a: number }; /** where the barrel burns */ barrel: [number, number]
+  /** the moon behind the man at the warehouse */ moon(on: boolean): void
+  /** a bullet of the two on the roof */ incoming(q: { x0: number; y0: number; z0: number; x: number; y: number; z: number; hit: boolean }): void
+  /** soda, hearts and rounds for another try */ ready(): void
+  quiet(on: boolean): void
   bike: Bike; world: World; village: Village; hud: Hud; sound: Sound; looks: Looks; juice: Juice; story: Story; pick: Choice; cinema: Cinema; kit: THREE.Material; canvas: HTMLElement
   /** doors and gates as they were the night before, and back */
   before(on: boolean): void
@@ -42,13 +50,16 @@ export interface Around extends Omit<Places, 'stage' | 'dream' | 'tape' | 'cam' 
 }
 
 export class Drama {
-  readonly stage: Stage; readonly folk: Witnesses; readonly played: Played; readonly tins: Tins; readonly tail: Tail; readonly notebook = new Notebook()
+  readonly stage: Stage; readonly folk: Witnesses; readonly played: Played; readonly sky: Sky; readonly tins: Tins; readonly tail: Tail; readonly notebook = new Notebook()
   glass: Glass | null = null; private sc; private was: Village['light'] = 'morning'; private shot = ''; private van: THREE.Mesh; private vanShade: THREE.Mesh; private tinMesh: THREE.Mesh[]; private pins: THREE.Mesh[]; private taped = -1; private tried = 0; private hits = 0; private dusk = false; private shouts = 0; private keys = { x: 0, y: 0 }
   constructor(private g: Around, scene: THREE.Scene, casters: THREE.Object3D) {
     this.stage = new Stage(g.village.shared, g.world, scene, casters, g.kit); this.stage.onWatch = (what, w) => { if (what === 'glint') g.juice.particles.burst(SPARK, 2, w.x, w.y, w.z, w.vx * 0.5, w.vy * 0.5, w.vz * 0.3, 0.5, 0.22, 0.05); else { g.juice.particles.burst(LEAF, 5, w.x, w.y, w.z + 0.1, 0, 0, 1.6, 1, 0.6, 0.05); g.sound.tick(-4) } }
-    this.stage.rider = () => g.kid(); this.folk = new Witnesses(g.night, this.stage, g.world, g.village.shared, scene, casters, g.kit, g.village.depth, g.hill, g.spots)
-    this.played = new Played({ say: (l, s) => this.speak(l, s), sound: (n, k) => this.noise(n, k), shake: k => g.shake(k), flash: k => { g.juice.flash = Math.max(g.juice.flash, k) }, when: (c, t, h) => g.cinema.when(c, t, h), cam: t => g.cinema.cam(t), pin: (at, up) => { this.goal = at; this.goalUp = up ?? 2.3 }, busy: () => this.time < this.quiet }, this.stage, this.folk, g.night, g.world)
-    this.sc = scenes({ ...g, folk: this.folk, walk: p => { g.cinema.say(null); this.played.begin(p); this.shot = ''; g.looks.cut(p === 'garage' || p === 'trail' ? { tv: 1 } : { past: 0.35 }) }, flash: k => { g.juice.flash = Math.max(g.juice.flash, k) }, van: at => { this.parked = at }, snap: () => { this.film = 3 }, photo: on => g.cinema.photo(on ? this.print : null), fire: at => this.move(at), stage: this.stage, dream: on => this.dream(on), tape: on => this.tape(on), cam: t => { g.cinema.cam(t); this.labelled = true }, sound: n => this.noise(n) })
+    this.stage.rider = () => g.kid(); this.folk = new Witnesses(g.night, this.stage, g.world, g.village.shared, scene, casters, g.kit, g.village.depth, g.spots)
+    this.sky = new Sky(g.roof, this.stage, g.world, scene, casters, g.kit, g.village.depth, g.hill, pyreGeometry)
+    this.played = new Played({ say: (l, s) => this.speak(l, s), sound: (n, k) => this.noise(n, k), shake: k => g.shake(k), flash: k => { g.juice.flash = Math.max(g.juice.flash, k) }, when: (c, t, h) => g.cinema.when(c, t, h), cam: t => g.cinema.cam(t), pin: (at, up) => { this.goal = at; this.goalUp = up ?? 2.3 }, busy: () => this.time < this.quiet, machines: () => this.sky.machines }, this.stage, this.folk, g.night, g.world)
+    const set: Places = { ...g, folk: this.folk, walk: p => { g.cinema.say(null); this.played.begin(p); this.shot = ''; g.looks.cut(p === 'garage' || p === 'trail' ? { tv: 1 } : { past: 0.35 }) }, flash: k => { g.juice.flash = Math.max(g.juice.flash, k) }, van: at => { this.parked = at }, snap: () => { this.film = 3 }, photo: on => g.cinema.photo(on ? this.print : null), fire: at => this.move(at), stage: this.stage, dream: on => this.dream(on), tape: on => this.tape(on), cam: t => { g.cinema.cam(t); this.labelled = true }, sound: n => this.noise(n), mound: on => { g.village.mound(on ? HILL : null); this.sky.set('pyre', on) }, tread: (at, r = 5) => { this.trod = at && { x: at.x, y: at.y, r } }, tin: on => { this.sky.can.by = on ? this.stage.domel : null; this.sky.can.hand = 'L' } }
+    this.played.plan0 = g.hill
+    this.sc = { ...scenes(set), ...skyScenes({ ...set, sky: this.sky, yard: g.yard, mound: on => g.village.mound(on ? HILL : null), light: (l, s = 0) => g.village.setLight(l, s), puff: (x, y, z, n = 12, big = 1) => this.puff(x, y, z, n, big), search: o => this.seek(o), dreamt: () => g.story.dreamt, spray: (x, y, z, to) => { const p = g.juice.particles, d = to ? Math.hypot(to.x - x, to.y - y) || 1 : 1; p.burst(SODA, 34, x, y, z, to ? (to.x - x) / d * 3.4 : 0, to ? (to.y - y) / d * 3.4 : 0, 3.4, 2.2, 1.3, 0.022) }, hang: on => { this.hung = this.sky.caught.on = on; this.sky.caught.heading = this.sky.deck.heading; this.sky.hang(); g.rider(on) }, deck: on => { g.world.deck = on ? this.sky.deck : null }, moon: g.moon, home: () => this.settle(true) }) }
     const F = g.fort, [u0, v0] = F.plan.fence, [g0] = F.plan.gate; this.tins = new Tins([0.32, 0.55, 0.78].map(k => { const [x, y] = F.at(u0 + (g0 - u0) * k, v0 - 0.05); return [x, y, g.world.ground(x, y) + 2.66] }))
     const can = new Builder().tube([0, 0, -0.09], [0, 0, 0.09], 0.075, 0.075, [214, 60, 40], [1, 0, 0, 0], 16).tube([0, 0, -0.095], [0, 0, -0.085], 0.078, 0.078, [190, 194, 198], [0, 1.6, -1, 0], 16).tube([0, 0, 0.085], [0, 0, 0.095], 0.078, 0.078, [190, 194, 198], [0, 1.6, -1, 0], 16).tube([0, 0, -0.04], [0, 0, 0.04], 0.0765, 0.0765, [244, 236, 214], [0, 0.5, -1, 0], 16, false).build()
     can.scale(2, 2, 2).translate(0, 0, 0.10); this.tinMesh = this.tins.list.map(() => { const m = new THREE.Mesh(can, g.kit); m.visible = false; scene.add(m); return m })
@@ -57,22 +68,49 @@ export class Drama {
     const road = g.road ?? [[0, 0], [1, 0]]; this.tail = new Tail(road, g.world); const geo = vanGeometry('back').build(); this.van = new THREE.Mesh(geo, g.kit); this.vanShade = new THREE.Mesh(geo, g.village.depth); this.van.visible = this.vanShade.visible = false; scene.add(this.van); casters.add(this.vanShade)
     addEventListener('mousemove', e => { if (this.glass) { this.keys.x -= e.movementX * 0.0011; this.keys.y -= e.movementY * 0.0011 } })
   }
-  dress(folk: People, cast: People | null) { this.stage.dress(folk, cast); if (cast) this.folk.dress(cast) }
+  dress(folk: People, cast: People | null) { this.stage.dress(folk, cast); if (cast) { this.folk.dress(cast); this.sky.dress(cast) } }
   /** The game waits: nothing rides, nobody shoots. */
   get busy() { return this.stage.on || !!this.glass || this.notebook.open }
+
+  /** A motorbike hangs in the net of the balloon. */ private hung = false
+  /** Puts it there; false when it stands on its own wheels. */
+  hold(b: Bike) { if (!this.hung) return false; const c = this.sky.caught; Object.assign(b, { x: c.x, y: c.y, z: c.z, heading: c.heading, vf: 0, vs: 0, vz: 0, lean: 0.10 * Math.sin(this.time * 0.9), pitch: -0.12 + 0.04 * Math.sin(this.time * 1.3), airborne: true, thrown: 0 }); return true }
+  private puff(x: number, y: number, z: number, n: number, big: number) { const p = this.g.juice.particles; p.burst(DUST, n, x, y, z, 0, 0, 0.3, 1.7 * big, 1.9, 0.36 * big); p.burst(PEPPER, n * 4, x, y, z, 0, 0, 0.5, 3.0 * big, 2.2, 0.0065) }
+  /** After the good end: the television is on its table, Kamil by the fire. */
+  settle(on: boolean) { const s = this.folk.plan.skinder.house; this.home = on; this.sky.set('tv', on, { x: s[0] - 2.3, y: s[1] + 5.32, heading: 0, z: this.g.world.ground(s[0], s[1]) + 0.59 }) }
+  /** Kamil is back */ private home = false
+
+  // --- the roof
+  private said = 0
+  /** Another try: the bike at the far end, the balloon just cut loose. */
+  leap() { const g = this.g, r = this.sky.run, [x, y] = r.start; g.world.deck = this.sky.deck; g.village.setLight('dream', 0); this.sky.set('roof', true); this.sky.romek.put({ x, y, heading: 0 }); this.sky.janusz.put({ x, y, heading: 0 }); r.begin(); this.move(r.balloon); Object.assign(g.bike, spawn(g.world, x, y, this.sky.deck.heading)); g.moved(); g.ready(); this.said = 0; g.hud.goal(g.story.goal ?? '', 5) }
+  /** Nobody is on the roof, and he should be: the start of a try. */
+  get waits() { return this.g.story.step?.id === 'jump' && !this.busy && !this.sky.run.on && !this.falling }
+  private falling = false
+  /** It did not work: black, a word, and again. */
+  again(why: keyof typeof ROOF.again) { if (this.falling) return; this.falling = true; this.sky.run.on = false; const g = this.g; g.hud.fade(() => { this.falling = false; this.leap(); g.speech.clear(); g.speech.add([ROOF.again[why]]) }) }
+  /** One step of the try. True when he hangs in the net. */
+  climb(dt: number): boolean {
+    const g = this.g, r = this.sky.run; if (!r.on) return false; const q = r.step(g.bike, dt); for (const s of q.shots) g.incoming(s)
+    if (this.said < ROOF.cues.length && r.t > ROOF.cues[this.said] && !g.speech.busy(this.now)) g.speech.add([ROOF.says[this.said++]])
+    if (q.event === 'pepper') { this.sky.drop(); g.sound.puff(0.7) } else if (q.event === 'fell' || q.event === 'gone') this.again(q.event); return q.event === 'landed'
+  }
+  /** From the net to the hill: two scenes, one after the other. */
+  soar(after: () => void) { const g = this.g; g.sound.creak(1); g.sound.kick(); g.shake(0.8); g.juice.savour(0.3, 0.3); this.play('flight', [], () => { this.play('hill', [], () => { g.world.deck = null; after() }) }) }
 
   /** Plays the scene of a step, if there is one. `after` when it is over. */
   play(id: string, lines: Line[], after: () => void): boolean {
     const f = (this.sc as unknown as Record<string, ((l: Line[]) => Scene) | undefined>)[id]; if (!f || id === 'clue') return false; const g = this.g, s = f.call(this.sc, lines)
     if (s.mark) { const [x, y] = from(s.mark, 1.9, -1.5, 0), b = g.bike; Object.assign(b, spawn(g.world, x, y, s.mark.heading - 0.35, b.car)); g.moved() }
-    g.speech.clear(); g.cinema.on(true, true); g.rider(false); this.shot = ''; this.stage.play(s, () => { this.played.end(); this.dream(false); g.looks.cut({}); g.cinema.photo(null); g.cinema.on(false); g.cinema.cam(null); g.looks.want = {}; g.rider(true); after() }); return true
+    g.speech.clear(); g.cinema.on(true, true); g.rider(false); this.shot = ''; this.stage.play(s, () => { this.played.end(); this.dream(false); this.hung = false; this.trod = null; if (this.hushed) { this.hushed = false; g.quiet(false) } g.looks.cut({}); g.cinema.photo(null); g.cinema.on(false); g.cinema.cam(null); g.looks.want = {}; g.rider(true); after() }); return true
   }
 
   private noise(n: string, k = 1) {
     const q = this.g.sound; if (this.stage.director.skipping) return
-    const night: Record<string, () => void> = { foot: () => q.foot(k > 0.5), flash: () => q.bulb(k), thunder: () => q.thunder(), bark: () => q.bark(), cluck: () => q.cluck(), ghost: () => q.ghost(), crash: () => q.crash(), pound: () => q.pound(), punch: () => { q.punch(); q.voice(0.5) }, fall: () => q.fall(), lamp: () => q.lampOn(), grab: () => { q.whoosh(0.8, 0.3); q.punch() }, pet: () => q.whoosh(0.15, 0), motor: () => q.horn(), lock: () => q.lock(), pocket: () => q.pocket(), paper: () => q.paper(), ticking: () => { for (let i = 0; i < 9; i++) window.setTimeout(() => q.tick(i % 2 ? 1 : 3), 400 + i * 500) } }
+    const night: Record<string, () => void> = { quiet: () => { this.hushed = true; this.g.quiet(true) }, sneeze: () => q.sneeze(), lift: () => q.lift(), stamp: () => q.stamp(), claps: () => q.claps(), three: () => q.three(), scream: () => q.scream(), unplug: () => q.unplug(), gulp: () => q.gulp(), shot: () => { q.bang(1); q.fatal(); q.puff(1) }, foot: () => q.foot(k > 0.5), flash: () => q.bulb(k), thunder: () => q.thunder(), bark: () => q.bark(), cluck: () => q.cluck(), ghost: () => q.ghost(), crash: () => q.crash(), pound: () => q.pound(), punch: () => { q.punch(); q.voice(0.5) }, fall: () => q.fall(), lamp: () => q.lampOn(), grab: () => { q.whoosh(0.8, 0.3); q.punch() }, pet: () => q.whoosh(0.15, 0), motor: () => q.horn(), lock: () => q.lock(), pocket: () => q.pocket(), paper: () => q.paper(), ticking: () => { for (let i = 0; i < 9; i++) window.setTimeout(() => q.tick(i % 2 ? 1 : 3), 400 + i * 500) } }
     if (night[n]) { night[n](); return } if (n === 'snatch') { q.click(); q.whoosh(0.5, 0.3) } else if (n === 'hurl') q.whoosh(1, 0.4); else if (n === 'buzz') q.buzz(); else if (n === 'memory') q.memory(); else if (n === 'mumble') q.mumble(); else if (n === 'radio') q.radio(0.9, 34); else if (n === 'static') q.static()
   }
+  /** the songs are off for this scene */ private hushed = false
   private asleep = false; /** the scene has written on the picture itself */ private labelled = false
   private dream(on: boolean) { const v = this.g.village; if (on === this.asleep) return; this.asleep = on; this.g.before(on); if (on) { this.was = v.light; v.setLight('dream', 0) } else v.setLight(this.was, 0) }
   private tape(on: boolean) { if (on === this.taped >= 0) { this.g.fort.tv = on; return } this.dream(on); this.taped = on ? 0 : -1; this.g.fort.tv = on; this.van.visible = this.vanShade.visible = on }
@@ -89,15 +127,32 @@ export class Drama {
   private move(at: { x: number; y: number } | null) { const f = this.g.village.shared.fire.value as THREE.Vector4; this.hearth ??= new THREE.Vector3(f.x, f.y, f.z); if (at) f.set(at.x, at.y, this.g.world.ground(at.x, at.y), f.w); else f.set(this.hearth.x, this.hearth.y, this.hearth.z, f.w) }
   /** Everybody of today is gone while the night before is shown. */
   get past() { return this.asleep }
+  /** where the grass is flat */ trod: { x: number; y: number; r: number } | null = null
+  private haze = 0; private scream = 0
+  /** The hill as long as the machines run: smoke along the ground, a chain, screams from the loudspeakers. Also when nothing runs. */
+  private spook(dt: number) {
+    const m = this.sky.machines, fog = this.sky.fog, g = this.g, H = g.hill; if (!m && !fog) return; const p = g.juice.particles, x = H.x - 7.5, y = H.y + 2.5, r = () => Math.random() - 0.5
+    if (fog || m!.running('smoke')) for (this.haze += dt * 15; this.haze > 1; this.haze--) { const a = -0.55 + r() * 1.6, v = 1.4 + Math.random() * 1.8; p.add(SMOKE, x + r() * 0.4, y - 0.4, g.world.ground(x, y) + 0.35, Math.cos(a) * v * 2.6, Math.sin(a) * v * 2.6, -0.75, 4 + Math.random() * 2.4, 0.75 + Math.random() * 0.6) }
+    if ((this.scream -= dt) < 0) { this.scream = 2.6 + Math.random() * 2.8; const which = Math.random(); if (which < 0.55 && (fog || m!.running('horns'))) g.sound.scream(); else if (fog || m!.running('chain')) g.sound.rattle() }
+  }
+  private barrel = 0
+  /** The fire at the warehouse, while somebody is there to see it. */
+  private burns(dt: number) { const [x, y] = this.g.barrel, z = this.g.world.ground(x, y) + 0.95, p = this.g.juice.particles, r = () => Math.random() - 0.5; for (this.barrel += dt * 22; this.barrel > 1; this.barrel--) { p.add(EMBER, x + r() * 0.4, y + r() * 0.4, z, r() * 0.6, r() * 0.6, 1 + Math.random(), 1 + Math.random(), 0.02); if (Math.random() < 0.6) p.add(GLOW, x + r() * 0.3, y + r() * 0.3, z, 0, 0, 0.9 + Math.random() * 0.6, 0.45, 0.16); if (Math.random() < 0.27) p.add(SMOKE, x, y, z + 0.3, 0.1, 0.1, 0.8, 2.5, 0.5) } }
   private speak(l: Line, seconds = Speech.time(l.text)) { const g = this.g; this.quiet = this.time + seconds; g.cinema.say(l.text, nameOf(l.who)); this.face(l)?.say(seconds - 0.3); if (l.who === 'man') g.sound.radio(0.9, l.text.length); else g.sound.voice(l.who === 'domel' ? 0.35 : 0.6) }
 
   /** Whose mouth moves. */
-  private face(l: Line): Human | null { const f = this.folk, w = l.who; if (w === 'kamil') return this.stage.kamil.body; if (w === 'jurek' || w === 'rockyta' || w === 'skinder') return f[w].body; if (w === 'k0' || w === 'k1' || w === 'k2') return f.kids[+w[1]].body; if (this.asleep && (w === 'c0' || w === 'c1' || w === 'c2') && f.men[+w[1]].here) return f.men[+w[1]].body; return this.g.who(l) }
+  private face(l: Line): Human | null { const f = this.folk, w = l.who, a = this.sky.actor(w); if (a) return a.body; if (this.hung && w === 'domel') return this.g.kid(); if (w === 'kamil') return this.stage.kamil.body; if (w === 'jurek' || w === 'rockyta' || w === 'skinder') return f[w].body; if (w === 'k0' || w === 'k1' || w === 'k2') return f.kids[+w[1]].body; if (this.asleep && (w === 'c0' || w === 'c1' || w === 'c2') && f.men[+w[1]].here) return f.men[+w[1]].body; return this.g.who(l) }
 
+  // --- a print under a magnifying glass
+  private says: Record<string, Line[]> = CLUES; private zoom = 13
+  private seek(o: { clock: string; eye: [number, number, number]; at: [number, number, number]; high?: number; clues: Record<string, [number, number, number]>; says: Record<string, Line[]> }) {
+    const g = this.g, up = ([x, y, h]: [number, number, number]) => ({ x, y, z: g.world.ground(x, y) + h }), e = up(o.eye), a = up(o.at); this.glass = new Glass(e, Object.entries(o.clues).map(([id, p]) => ({ id, ...up(p) })), { yaw: 0.9, pitch: o.high ?? 0.25 }, Math.atan2(-(a.x - e.x), a.y - e.y)); this.glass.pitch = Math.atan2(a.z - e.z, Math.hypot(a.x - e.x, a.y - e.y))
+    this.says = o.says; this.zoom = 21; this.keys.x = this.keys.y = 0; g.looks.cut({ print: 1 }); g.sound.click(); g.speech.clear(); g.cinema.say(null); g.cinema.when(o.clock, 'Zajrzyj za kurę.', ' '); this.shown = false
+  }
   // --- binoculars
   private look() {
     const g = this.g, E = g.estate, s = E.szelma, eye = { x: s.x - Math.sin(s.rest) * 0.3, y: s.y + Math.cos(s.rest) * 0.3, z: g.world.ground(s.x, s.y) + 1.75 }, at = (u: number, v: number, h: number) => { const [x, y] = E.site(u, v); return { x, y, z: g.world.ground(x, y) + h } }
-    const clues = [{ id: 'desks', ...at(SITE.skip[0] - 0.5, SITE.skip[1], 1.45) }, { id: 'pools', ...at(SITE.pits[1][0] - 2.2, SITE.pits[1][1] + 0.6, 1.1) }, { id: 'faces', ...at(-7.9, -E.plan.site.half[1], 1.15) }], mid = at(0, -6, 1); this.glass = new Glass(eye, clues, { yaw: 0.62, pitch: 0.13 }, Math.atan2(-(mid.x - eye.x), mid.y - eye.y)); this.keys.x = this.keys.y = 0; g.looks.cut({ eyes: 1 }); g.sound.click(); g.speech.clear(); this.shown = false
+    const clues = [{ id: 'desks', ...at(SITE.skip[0] - 0.5, SITE.skip[1], 1.45) }, { id: 'pools', ...at(SITE.pits[1][0] - 2.2, SITE.pits[1][1] + 0.6, 1.1) }, { id: 'faces', ...at(-7.9, -E.plan.site.half[1], 1.15) }], mid = at(0, -6, 1); this.glass = new Glass(eye, clues, { yaw: 0.62, pitch: 0.13 }, Math.atan2(-(mid.x - eye.x), mid.y - eye.y)); this.keys.x = this.keys.y = 0; this.says = CLUES; this.zoom = 13; g.looks.cut({ eyes: 1 }); g.sound.click(); g.speech.clear(); this.shown = false
   }
   private shown = false; private queue: Line[] = []; private next = 0
 
@@ -108,22 +163,22 @@ export class Drama {
     else if (this.stage.on && !g.pick.open && !this.notebook.open) {
       if (!this.glass) { if (input.pressed('KeyE') || input.pressed('Enter')) d.next(); if (input.pressed('Escape')) d.skip() }
       this.labelled = false; const l = this.stage.step(dt); if (l) this.speak(l); if (this.played.part) { this.watch(dt); this.drive(dt, time); this.shootTins(dt); return }
-      const v = d.view; if (v && v.name !== this.shot) { this.shot = v.name; if (!l) g.cinema.say(null); g.looks.cut(v.shot.look ?? {}); if (!this.labelled) g.cinema.cam(v.shot.look?.tv ? `CAM ${v.name === 'cam2' ? 2 : 4}   21.06.1999   LIVE` : null) }
+      const v = d.view; if (v && v.name !== this.shot) { this.shot = v.name; if (!l) g.cinema.say(null); g.looks.cut(v.shot.look ?? {}); if (!this.labelled) g.cinema.cam(v.shot.look?.tv ? `KAM ${v.name === 'cam2' ? 2 : 4}   ${this.g.village.light === 'dream' ? 21 : 20}.06.1999   NA ŻYWO` : null) }
       if (d.asking && !g.pick.open) { const q = d.asking; g.cinema.say(null); g.pick.show(q.options.map(o => o.text), k => { d.answer(k); g.sound.click(); input.forget() }, q.id) }
       if (d.waiting === 'glass' && !this.glass) this.look()
-      if (d.waiting === 'case' && !this.notebook.open) { const c = new Case(CASE.questions, CASE.cards); this.notebook.show(c, n => { if (n === c.questions.length) { g.sound.stamp(); g.sound.paid(1); this.speak(CASE.right); return 'Verified.' } g.sound.stamp(); const l = CASE.some[(c.tries - 1) % CASE.some.length]; this.speak(l); return `${n} of 3 verified. Not which.` }, () => { input.forget(); d.done('case') }) }
+      if (d.waiting === 'case' && !this.notebook.open) { const c = new Case(CASE.questions, CASE.cards); this.notebook.show(c, n => { if (n === c.questions.length) { g.sound.stamp(); g.sound.paid(1); this.speak(CASE.right); return 'Zweryfikowane.' } g.sound.stamp(); const l = CASE.some[(c.tries - 1) % CASE.some.length]; this.speak(l); return `${n} z 3 zweryfikowane. Których, nie powiem.` }, () => { input.forget(); d.done('case') }) }
     }
     if (this.glass) this.peer(dt, time, input)
     if (this.taped >= 0) this.taped += dt
     this.drive(dt, time); this.shootTins(dt)
   }
-  private peer(dt: number, time: number, input: { held(c: string): boolean }) {
+  private peer(dt: number, time: number, input: { held(c: string): boolean; pressed(c: string): boolean }) {
     const g = this.g, q = this.glass!, on = (...c: string[]) => c.some(k => input.held(k)) ? 1 : 0, talking = this.queue.length > 0 || time < this.next
     const c = q.step(this.keys.x + (on('KeyA', 'ArrowLeft') - on('KeyD', 'ArrowRight')) * dt * 0.24 + Math.sin(time * 0.9) * dt * 0.006, this.keys.y + (on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown')) * dt * 0.16 + Math.sin(time * 1.3) * dt * 0.005, talking && !this.shown ? 0 : dt); this.keys.x = this.keys.y = 0
     if (q.hold > 0 && Math.floor(q.hold * 5) !== this.ticks) { this.ticks = Math.floor(q.hold * 5); g.sound.tick(this.ticks) }
-    g.cinema.glass({ found: q.found.length, all: q.clues.length, hold: q.hold }); if (c) { g.cinema.shutter(); g.sound.shutter(); this.queue = [...CLUES[c.id as keyof typeof CLUES]]; this.next = time + 0.5 }
+    g.cinema.glass({ found: q.found.length, all: q.clues.length, hold: q.hold }); if (c) { g.cinema.shutter(); g.sound.shutter(); this.queue = [...this.says[c.id]]; this.next = time + 0.5 }
     if (time >= this.next) { const l = this.queue.shift(); if (l) { this.speak(l); this.next = time + Speech.time(l.text) } else g.cinema.say(null) }
-    if (q.found.length === q.clues.length && !this.queue.length && time > this.next + 0.3) { this.glass = null; g.cinema.glass(null); g.looks.cut({}); this.stage.director.done('glass') }
+    if (input.pressed('Escape') && this.zoom > 13 || q.found.length === q.clues.length && !this.queue.length && time > this.next + 0.3) { this.glass = null; this.queue = []; g.cinema.say(null); g.cinema.when(null); g.cinema.glass(null); g.looks.cut({}); this.stage.director.done('glass') }
   }
   private ticks = 0
 
@@ -137,7 +192,7 @@ export class Drama {
   private shootTins(dt: number) {
     const g = this.g, T = this.tins, now = g.story.step?.id; if (now === 'tins' && !T.on && T.left && !this.stage.on) { T.on = true; this.hits = T.list.length - T.left } else if (!g.story.passed('gate') && now !== 'tins' && T.left < T.list.length) T.reset()   // also after a page that was opened again, and after a story that was started again
     T.step(dt, (x, y) => g.world.ground(x, y) + 0.08); T.list.forEach((t, k) => { const m = this.tinMesh[k], on = g.story.passed('gate') || this.stage.on; m.visible = on && (T.on || !t.up || this.shot === 'tins'); m.position.set(t.x, t.y, t.z); m.rotation.set(t.turn * 0.7, t.turn, 0); const p = this.pins[k]; p.visible = T.on && t.up && !this.stage.on; p.position.set(t.x, t.y, t.z + 0.72 + 0.09 * Math.sin(this.now * 4 + k)); p.rotation.z = this.now * 1.6 })
-    const down = T.list.length - T.left; if (T.on && down > this.hits) { this.hits = down; g.sound.tin(); g.sound.trick(down * 2); const t = T.list.find(q => !q.up && q.vz > 3); if (t) g.juice.particles.burst(SPARK, 14, t.x, t.y, t.z, 0, 0, 1.5, 2, 0.5, 0.03); g.juice.savour(0.22, 0.3); g.speech.clear(); g.speech.add([GATE.hits[down - 1]]); g.hud.goal(down < 3 ? `Knock three tins off his fence: ${down}/3` : 'Three out of three', 4) }
+    const down = T.list.length - T.left; if (T.on && down > this.hits) { this.hits = down; g.sound.tin(); g.sound.trick(down * 2); const t = T.list.find(q => !q.up && q.vz > 3); if (t) g.juice.particles.burst(SPARK, 14, t.x, t.y, t.z, 0, 0, 1.5, 2, 0.5, 0.03); g.juice.savour(0.22, 0.3); g.speech.clear(); g.speech.add([GATE.hits[down - 1]]); g.hud.goal(down < 3 ? `Strąć trzy puszki z jego płotu: ${down}/3` : 'Trzy na trzy', 4) }
   }
   /** True once, when the third tin has fallen and he has said so. */
   tinsDone(time: number) { this.now = time; if (!this.tins.on || this.tins.left || this.g.speech.busy(time)) return false; this.tins.on = false; return true }
@@ -152,7 +207,7 @@ export class Drama {
      ; this.place(p[0], p[1], g.world.ground(p[0], p[1]), q.heading + Math.PI / 2); return }
     if (scene || on) { if (!T.on) { T.start(); if (on && Math.hypot(T.x - g.bike.x, T.y - g.bike.y) > 160) T.reset(), T.start() } if (scene) T.step({ x: T.x, y: T.y - 25 }, dt) }
     if (on) {
-      const r = T.step(g.bike, dt); if (r === 'honk') { g.sound.horn(); if (!g.speech.talking(time)) g.hud.say(DRIVER[this.shouts++ % DRIVER.length], 3, false, 'DRIVER') }
+      const r = T.step(g.bike, dt); if (r === 'honk') { g.sound.horn(); if (!g.speech.talking(time)) g.hud.say(DRIVER[this.shouts++ % DRIVER.length], 3, false, 'KIEROWCA') }
       if (!this.dusk && T.v > 5) { this.dusk = true; g.village.setLight('sunset', 14) }
       const d = Math.hypot(T.x - g.bike.x, T.y - g.bike.y), half = 1.9; if (d < half) { const k = (half - d) / Math.max(d, 0.01); g.bike.x += (g.bike.x - T.x) * k; g.bike.y += (g.bike.y - T.y) * k; g.bike.vf *= 0.9 }
     } else if (step !== 'hangar' && !scene) { if (T.on) T.reset(); this.dusk = false }
@@ -167,13 +222,21 @@ export class Drama {
   }
 
   draw(time: number, dt: number, eye: THREE.Vector3) {
-    this.expose(); this.stage.draw(time, dt, eye); this.folk.draw(time, dt, eye, this.g.bike, this.asleep || this.stage.on); this.watch(dt); this.lastDt = dt
+    this.expose(); this.stage.draw(time, dt, eye); this.folk.draw(time, dt, eye, this.g.bike, this.asleep || this.stage.on); if (this.home && !this.stage.on) this.guest(); this.sky.draw(time, dt, eye, (x, y, z) => { this.puff(x, y, z, 26, 1.2); this.g.sound.puff(0.5) }); if (this.sky.float.on && this.lit2 !== this.sky.burn > 0) { this.lit2 = this.sky.burn > 0; if (this.lit2) this.g.sound.burner(clamp(1.2 - eye.distanceTo(this.v.set(this.sky.float.x, this.sky.float.y, this.sky.float.z)) / 90, 0.1, 1)) } if (this.sky.run.on || this.hung) this.move(this.sky.float); if (this.sky.has('pile')) this.burns(dt); this.spook(dt); this.pass(dt); this.watch(dt); this.lastDt = dt
     const p = this.mark, q = this.goal; p.visible = !!q; if (q) { p.position.set(q[0], q[1], this.g.world.ground(q[0], q[1]) + this.goalUp + 0.10 * Math.sin(time * 4)); p.rotation.z = time * 1.6 }
   }
-  private lastDt = 0.016
+  private over = 0
+  /** Something without a light goes over the wet street while Kamil runs from lamp to lamp. Nobody looks up. */
+  private pass(dt: number) {
+    const f = this.sky.float, on = this.played.part === 'kids'; if (!on) { if (f.dark) { f.dark = f.on = false; this.over = 0 } return } const w = this.played.walker; if (!f.dark) { f.dark = f.on = true; f.x = w.x - 70; f.y = w.y + 34; f.z = this.g.world.ground(w.x, w.y) + 46 }
+    f.x += (w.x + 40 - f.x) * dt * 0.05 + 2.1 * dt; f.y += (w.y - f.y) * dt * 0.05; if ((this.over -= dt) < 0) { this.over = 5; this.g.sound.burner(0.22) }
+  }
+  private lastDt = 0.016; private lit2 = false; private v = new THREE.Vector3()
+  /** Kamil has his place by the fire again. */
+  private guest() { const c = this.g.camp.at, k = this.stage.kamil; if (!k.here) { const a = this.g.camp.seats.map(s => Math.atan2(s.y - c.y, s.x - c.x)).sort((x, y) => x - y), [m, w] = a.map((x, i) => [x, (a[(i + 1) % a.length] - x + 2 * Math.PI) % (2 * Math.PI)]).sort((x, y) => y[1] - x[1])[0], o = m + w / 2 - 0.17, x = c.x + Math.cos(o) * 2.45, y = c.y + Math.sin(o) * 2.45; k.put({ x, y, heading: Math.atan2(-(c.x - x), c.y - y) }, 'stand', true); this.stage.watch.wear() } const b = this.g.bike; k.look = Math.hypot(b.x - k.x, b.y - k.y) < 14 ? b : c }
   /** Where the camera is, or null when it follows the bike. */
   view(out: THREE.PerspectiveCamera): boolean {
-    if (this.glass) { const q = this.glass, c = Math.cos(q.pitch); out.position.set(q.eye.x, q.eye.y, q.eye.z); out.up.set(0, 0, 1); out.lookAt(q.eye.x - Math.sin(q.yaw) * c, q.eye.y + Math.cos(q.yaw) * c, q.eye.z + Math.sin(q.pitch)); out.fov = 13 - 2.5 * clamp(q.hold, 0, 1); return true }
+    if (this.glass) { const q = this.glass, c = Math.cos(q.pitch); out.position.set(q.eye.x, q.eye.y, q.eye.z); out.up.set(0, 0, 1); out.lookAt(q.eye.x - Math.sin(q.yaw) * c, q.eye.y + Math.cos(q.yaw) * c, q.eye.z + Math.sin(q.pitch)); out.fov = this.zoom * (1 - 0.2 * clamp(q.hold, 0, 1)); return true }
     if (this.played.part && this.stage.on) { this.played.view(out, this.lastDt); return true }
     const v = this.stage.on ? this.stage.view() : null; if (!v) return false; out.position.copy(v.pos); out.up.set(0, 0, 1); out.lookAt(v.look); if (v.roll) out.rotateZ(v.roll); out.fov = v.fov; return true
   }

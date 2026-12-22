@@ -4,21 +4,26 @@ import { Builder } from './shapes'
 /** how fast it leaves the hand: along the ground and up, m/s */
 const FAR = 13.5, UP = 7.2, G = 9.81
 export class Watch {
-  where: 'none' | 'worn' | 'wrist' | 'hand' | 'air' | 'grass' = 'none'
+  where: 'none' | 'worn' | 'wrist' | 'hand' | 'air' | 'grass' | 'laid' = 'none'
   /** the red hand moves */ runs = false
   x = 0; y = 0; z = 0; vx = 0; vy = 0; vz = 0; spin = 0
-  private flash = 0
+  private flash = 0; private due = 0
   wear() { this.where = 'wrist'; this.spin = 0 }
   take() { this.where = 'hand' }
   /** Domel has put it on himself. */
   put() { this.where = 'worn'; this.spin = 0 }
   drop() { this.where = 'none' }
+  /** On the ground, the dial up, for everybody to see. */
+  lay(x: number, y: number, z: number) { this.where = 'laid'; this.x = x; this.y = y; this.z = z }
   /** Thrown toward (nx, ny), from where it is now. */
-  hurl(nx: number, ny: number) { this.where = 'air'; this.vx = nx * FAR; this.vy = ny * FAR; this.vz = UP; this.flash = 0 }
+  hurl(nx: number, ny: number) { this.where = 'air'; this.vx = nx * FAR; this.vy = ny * FAR; this.vz = UP; this.flash = 0; this.due = 0 }
+  /** Thrown so that it is at that point after `secs` seconds. */
+  aim(x: number, y: number, z: number, secs: number) { this.where = 'air'; this.vx = (x - this.x) / secs; this.vy = (y - this.y) / secs; this.vz = (z - this.z) / secs + G * secs / 2; this.flash = 0; this.due = secs }
   /** Its glass catches the light once in every half turn. */
-  step(dt: number, ground: (x: number, y: number) => number): 'glint' | 'lost' | null {
+  step(dt: number, ground: (x: number, y: number) => number): 'glint' | 'lost' | 'hit' | null {
     if (this.where !== 'air') return null
     this.vz -= G * dt; this.x += this.vx * dt; this.y += this.vy * dt; this.z += this.vz * dt; this.spin += 15 * dt
+    if (this.due > 0 && (this.due -= dt) <= 0) { this.due = 0; this.vx *= -0.12; this.vy *= -0.12; this.vz = 2.4; return 'hit' }
     if (this.z <= ground(this.x, this.y) + 0.05) { this.where = 'grass'; return 'lost' }
     const k = Math.floor(this.spin / Math.PI); if (k > this.flash) { this.flash = k; return 'glint' } return null
   }

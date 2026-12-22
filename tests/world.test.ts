@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { mound } from '../src/world'
 import { makeWorld } from './helpers'
 
 
@@ -49,4 +50,8 @@ test('normal points away from a wall', () => {
   const [nx, ny] = makeWorld({ blocked: x => x > 10 }).normal(9.8, 0)
   expect(nx).toBeLessThan(-0.95)
   expect(Math.abs(ny)).toBeLessThan(0.2)
+})
+
+test('a hill is put up for a scene and taken away again, and nobody can tell afterwards', () => {
+  const w = makeWorld({ ground: (x, y) => 0.01 * x - 0.02 * y }), before = w.h.slice(), away = mound(w.h, { x: 40, y: -60, r: 50, h: 9 }); expect(w.ground(40, -60) - (0.4 + 1.2)).toBeCloseTo(9, 1); expect(w.ground(92, -60)).toBeCloseTo(0.92 + 1.2, 1); expect(w.ground(65, -60)).toBeGreaterThan(w.ground(80, -60)); away(); expect(w.h).toEqual(before)
 })

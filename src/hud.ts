@@ -17,7 +17,7 @@ export class Hud {
   prompt(text: string | null) {
     if (text === this.shown) return
     this.shown = text; const p = el('prompt'); p.classList.toggle('on', !!text); if (!text) return
-    const [a, b] = text.split(/Press E /); p.replaceChildren(...(b === undefined ? [a] : ['Press ', Object.assign(document.createElement('kbd'), { textContent: 'E' }), ' ' + b]))
+    const [a, b] = text.split(/Naciśnij E/); p.replaceChildren(...(b === undefined ? [a] : ['Naciśnij ', Object.assign(document.createElement('kbd'), { textContent: 'E' }), b]))
   }
   /** `own`: Domel says it himself. */
   say(text: string, seconds = 3.2, own = false, name?: string) { const p = el('caption'); said(p, text, name); p.classList.toggle('own', own); p.classList.add('on'); clearTimeout(this.timer); this.timer = window.setTimeout(() => p.classList.remove('on'), seconds * 1000) }
@@ -43,7 +43,7 @@ export class Hud {
   praise(text: string) { el('praise').textContent = text; this.again('praise', 'on') }
   private again(id: string, cls: string) { const p = el(id); p.classList.remove(cls); void p.offsetWidth; p.classList.add(cls) }
   /** The can in the corner is the one from the posters: `from` is where it is drawn on the sheet of stickers. */
-  tin(sheet: CanvasImageSource, [x, y, w, h]: readonly number[]) { for (const c of el('fuel').querySelectorAll('canvas')) c.getContext('2d')!.drawImage(sheet, x, y, w, h, 0, 0, c.width, c.height) }
+  tin(sheet: CanvasImageSource, [x, y, w, h]: readonly number[], name: string) { el('fuel').setAttribute('aria-label', name); for (const c of el('fuel').querySelectorAll('canvas')) { const g = c.getContext('2d')!; g.clearRect(0, 0, c.width, c.height); g.drawImage(sheet, x, y, w, h, 0, 0, c.width, c.height) } }
   /** How full, and whether he drinks. */
   fuel(x: number, drinking: boolean, ready: boolean) {
     const key = Math.round(x * 100) * 4 + (drinking ? 2 : 0) + (ready ? 1 : 0); if (key === this.can) return

@@ -14,10 +14,10 @@ export type FlowEvent = { kind: 'trick'; trick: Trick; points: number; text: str
 export const HOLD = 2.3
 const FAST = 11, SIP = 0.1, DRINK = 0.31, FULL = 1000, SEE = 1.15
 const WORDS: Record<Trick, [number, string][]> = {
-  slide: [[34, 'SLIDE WITHOUT END'], [18, 'LONG SLIDE'], [0, 'SLIDE']], air: [[1.7, 'FLIGHT TO BUKOWINA'], [1.05, 'BIG AIR'], [0, 'AIR']],
-  close: [[0.8, 'A HAIR AWAY'], [0.5, 'TOO CLOSE'], [0, 'CLOSE']], smash: [[0, 'SMASH']], bottle: [[14, 'WHAT A THROW'], [0, 'DIRECT HIT']],
+  slide: [[34, 'POŚLIZG BEZ KOŃCA'], [18, 'DŁUGI POŚLIZG'], [0, 'POŚLIZG']], air: [[1.7, 'LOT DO BUKOWINY'], [1.05, 'WIELKI SKOK'], [0, 'SKOK']],
+  close: [[0.8, 'O WŁOS'], [0.5, 'ZA BLISKO'], [0, 'BLISKO']], smash: [[0, 'ROZWAŁKA']], bottle: [[14, 'CO ZA RZUT'], [0, 'PROSTO W CEL']],
 }
-const PRAISE: [number, string][] = [[1600, 'LEGEND OF TOMASZOWO'], [900, 'KAMIL SHOULD SEE THIS'], [450, 'WHO TAUGHT HIM THAT?'], [160, 'NOT BAD, KID'], [0, 'NICE']]
+const PRAISE: [number, string][] = [[1600, 'LEGENDA TOMASZOWA'], [900, 'KAMIL POWINIEN TO ZOBACZYĆ'], [450, 'KTO GO TEGO NAUCZYŁ?'], [160, 'NIEŹLE, MŁODY'], [0, 'ŁADNIE']]
 const say = (l: [number, string][], x: number) => l.find(([a]) => x >= a)![1]
 
 export class Flow {
@@ -60,7 +60,7 @@ export class Flow {
     else if (this.flown) {
       const t = this.flown, free = this.free; this.flown = this.free = 0
       if (b.free > 0.35 && t > 0.3) { this.chain ??= { points: 0, times: 1, list: [], left: HOLD }; this.lose() }
-      else if (t > 0.42) this.trick('air', 90 * t ** 1.3 * (free > 0.12 ? 2.2 : 1), Math.round(t * 100) / 100, free > 0.12 ? 'LOOK, NO HANDS' : undefined)
+      else if (t > 0.42) this.trick('air', 90 * t ** 1.3 * (free > 0.12 ? 2.2 : 1), Math.round(t * 100) / 100, free > 0.12 ? 'PATRZ, BEZ RĄK' : undefined)
     }
     // sideways
     if (!b.airborne && Math.abs(b.vs) > 2.6 && v > 6) this.slid += v * dt * Math.min(1, Math.abs(b.vs) / 6)
