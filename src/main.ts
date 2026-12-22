@@ -14,7 +14,7 @@ import { Bottles, type Smash } from './bottles'
 import { makeCar } from './carModel'
 import { ChaseCamera, type View } from './camera'
 import { Dark } from './dark'
-import { BEER, Chatter, KAMIL } from './chatter'
+import { BEER, Chatter, KAMIL, MOON } from './chatter'
 import { signSheet } from './decals'
 import { makeEffects } from './effects'
 import { clamp, lerp, smooth } from './frame'
@@ -56,7 +56,7 @@ import { Ending } from './ending'
 import { Choice, Cinema, Finis, GameOver, Pause } from './cinema'
 import { campModel } from './campModel'
 import { Campfire } from './strum'
-import { AIM_FROM, BUZZER, EXTRAS, GOOD_END, INTRO, MONOLOGUE, STEPS, TAG_LINE, THE_END } from './quests'
+import { AIM_FROM, BUZZER, EXTRAS, GOOD_END, INTRO, MONOLOGUE, ROCKET, STEPS, TAG_LINE, THE_END } from './quests'
 import { Playground } from './playground'
 import { playgroundModel } from './playgroundModel'
 import { Speech, type Step, Story, type Line } from './story'
@@ -124,7 +124,7 @@ async function start() {
   addEventListener('resize', fit); fit()
   const mouth = (l: Line): Human | null => l.who === 'domel' ? drama.stage.on ? drama.stage.domel.body : bike.car ? car.kid : model.kid : l.who === 'harnas' ? drama.robber.man.body : l.who === 'szelma' ? t2.szelma : l.who === 'boss' ? den.boss : l.who === 'lizard' ? den.lizard : l.who === 'man' ? null : typeof l.who === 'string' ? /^c\d$/.test(l.who) ? yellow.people[Number(l.who.slice(1))] : null : fireside.people[l.who]
   const drama = new Drama({
-    bike, world, village, hud, sound, looks, juice, story, pick, cinema, kit, canvas, speech, camp, garage: manifest.story.garage, fort, couriers, estate, spots: manifest.story.spots, road: manifest.hangar.road, night: manifest.night, hill: HILL, roof: manifest.roof, yard: { at: (u, v) => warehouse.at(u, v), a: manifest.hangar.a }, barrel: warehouse.at(...YARD.barrel), moon: on => moonrise(on), harnas: manifest.harnas, catch: n => { flow.trick('beer', 40 + 10 * n, n) }, incoming: q => incoming(q), ready: () => { life.heal(); flow.fuel = 1 }, quiet: on => jukebox.set(on ? 'quiet' : 'ride'), who: mouth, kid: () => bike.car ? car.kid : model.kid, before: on => { walls.group.visible = !on; if (on) { garage.shut(); fort.shut() } else { if (story.passed('kick')) garage.kick(true); if (story.passed('tins')) fort.open(true) } },
+    bike, world, village, hud, sound, looks, juice, story, pick, cinema, kit, canvas, speech, camp, garage: manifest.story.garage, fort, couriers, estate, spots: manifest.story.spots, road: manifest.hangar.road, night: manifest.night, hill: HILL, roof: manifest.roof, yard: { at: (u, v) => warehouse.at(u, v), a: manifest.hangar.a }, barrel: warehouse.at(...YARD.barrel), moon: on => moonrise(on), harnas: manifest.harnas, rocketry: manifest.rocket, catch: n => { flow.trick('beer', 40 + 10 * n, n) }, incoming: q => incoming(q), ready: () => { life.heal(); flow.fuel = 1 }, quiet: on => jukebox.set(on ? 'quiet' : 'ride'), who: mouth, kid: () => bike.car ? car.kid : model.kid, before: on => { walls.group.visible = !on; if (on) { garage.shut(); fort.shut() } else { if (story.passed('kick')) garage.kick(true); if (story.passed('tins')) fort.open(true) } },
     rider: on => { riding = on }, moved: () => { Object.assign(before, bike); chase.snap(bike); dress() }, shake: k => { chase.trauma = Math.min(1, chase.trauma + k) }, siren: () => { fort.alarm = 3; sound.siren(0.9, 2.6) }, gate: () => { fort.open(); sound.motor(2.8) }, turn: (k, to) => { const q = couriers.people[k]; q.heading = Math.atan2(-(to.x - q.x), to.y - q.y); q.look = 0 },
     kick: () => { const g = manifest.story.garage, n = [-Math.sin(g.heading), Math.cos(g.heading)]; sound.kick(); garage.kick(); chase.trauma = Math.min(1, chase.trauma + 0.7); juice.freeze(90); juice.flash = 0.7; juice.particles.burst(DUST, 30, g.x, g.y, g.bottom + 0.9, -n[0] * 1.6, -n[1] * 1.6, 0.5, 2, 1.6, 0.6); juice.particles.burst(SPARK, 16, g.x, g.y, g.bottom + 1.1, -n[0] * 2, -n[1] * 2, 1.2, 3, 0.5, 0.03); scare(g.x, g.y, 20) },
   }, scene, casters); drama.dress(folk, null); drama.robber.strap(g => model.load(g)); const tall = model.load(hatGeometry(), -0.772, 1.012); let riding = true
@@ -136,7 +136,7 @@ async function start() {
   function tell() {
     const now = story.points().reverse(); places.points = map.points = [...manifest.points.filter(p => !now.some(q => Math.hypot(p.x - q.x, p.y - q.y) < 15)), ...now];   // a place of the story hides the ordinary one next to it
     map.goal = aimNow()
-    drama.stage.owner = story.passed('watch') && !story.passed('jump'); fort.calm = story.passed('jump'); drama.settle(story.passed('finale')); drama.robber.settle(story); tall.visible = story.passed('finale'); chatter.topic(story.passed('beers') ? BEER : [], story.passed('finale') ? KAMIL : []); hud.tin(tins, story.passed('photos') ? STICKERS.kompot : STICKERS.can, story.passed('photos') ? 'Kompot' : 'Ciuchex Soda');
+    drama.stage.owner = story.passed('watch') && !story.passed('jump'); fort.calm = story.passed('launch'); drama.liftoff(story); drama.settle(story.passed('finale')); drama.robber.settle(story); tall.visible = story.passed('finale'); chatter.topic([...(story.passed('beers') ? BEER : []), ...(story.passed('launch') ? MOON : [])], story.passed('finale') ? KAMIL : []); hud.tin(tins, story.passed('photos') ? STICKERS.kompot : STICKERS.can, story.passed('photos') ? 'Kompot' : 'Ciuchex Soda');
     jacket.visible = jacketShade.visible = story.passed('campfire') && !story.passed('jacket'); roll.visible = story.passed('jacket') && !story.passed('finale'); document.getElementById('swap')!.hidden = !story.passed('car'); document.getElementById('shoot')!.hidden = !story.passed('couriers'); walls.cross(story.crossed); try { localStorage.setItem(KEPT, story.saved) } catch { /* private window */ }
   }
   /** Shows what is being driven. Until Domel has it, the car waits in the yard. */
@@ -220,6 +220,7 @@ async function start() {
   /** After a scene: the next goal, and what follows from it. */
   function after2(id: string) {
     speech.clear(); places.rest(time); hud.goal(aimNow()); tell(); if (id === 'gate') drama.startTins(); if (id === 'harnas') window.setTimeout(() => say('Wjeżdżaj w złote kółka. Czerwone krzyżyki omijaj.', 6), 400)
+    if (id === 'gnome') { const [x, y] = fort.at(8.8, -4.6); Object.assign(bike, spawn(world, x, y, fort.south, bike.car)); Object.assign(before, bike); chase.snap(bike); dress() }   // his nose to the gate: he has twelve seconds
     if (id === 'car') hud.fade(() => { const [x, y] = fort.at(...manifest.fort.car); Object.assign(bike, spawn(world, x, y, fort.south, true)); Object.assign(before, bike); chase.snap(bike); dress(); sound.swap(true); jukebox.set('radio'); tip = true })
   }
   let tip = false
@@ -260,7 +261,7 @@ async function start() {
   /** He hangs in the net: over the village, to the hill and the stamp, and then he is on the road from Bukowina, at the edge of the map. */
   /** Three aerials look at the airfield, and it is 3:33. */
   function arrive() { speech.clear(); chatter.hush(time + 5); story.finish('antennas'); tell(); drama.play('arrive', [], () => { input.forget(); canvas.focus({ preventScroll: true }) }) }
-  function land() { speech.clear(); chatter.hush(time + 5); drama.soar(() => { story.finish('jump'); hud.fade(() => { const j = manifest.story.spots.jacket; Object.assign(bike, spawn(world, j.x - 3, j.y + 5, 0.75, false)); Object.assign(before, bike); chase.snap(bike); dress() }); after2('jump'); input.forget(); canvas.focus({ preventScroll: true }) }) }
+  function land() { speech.clear(); chatter.hush(time + 5); drama.soar(() => { story.finish('jump'); hud.fade(() => { const j = manifest.story.spots.jacket; Object.assign(bike, spawn(world, j.x - 3, j.y + 5, 0.75, false)); Object.assign(before, bike); chase.snap(bike); dress() }); after2('jump'); speech.add(ROCKET.call); input.forget(); canvas.focus({ preventScroll: true }) }) }
   /** Both ways meet at the warehouse; then a television, a fence and a fire, and the last card. */
   function goodEnd() { speech.clear(); drama.play('finale', [], () => drama.play('after', [], () => { story.finish('finale'); window.setTimeout(() => sound.stamp(), 950); finis.show(() => { after2('finale'); input.forget(); canvas.focus({ preventScroll: true }) }) })) }
   /** Back to plot 3 in the morning, with the choice still to make. */
@@ -351,6 +352,7 @@ async function start() {
     halted = halt; if (!halt) { gun.step(dt); if (gun.loading && !loading) sound.reload(); loading = gun.loading }
     const near = places.update(bike.x, bike.y, input.pressed('KeyE'), halt || !!world.deck || speech.talking(time), time); hud.prompt(near.prompt); if (near.fire) near.fire in actions ? actions[near.fire](context) : ask(near.fire)
     if (!halt && drama.waits) drama.begin()
+    if (!halt && story.step?.id === 'launch' && drama.countdown() === 'zero') { speech.clear(); story.finish('launch'); tell(); drama.play('liftoff', [], () => { after2('launch'); speech.add(drama.brows()); input.forget(); canvas.focus({ preventScroll: true }) }) }
     if (!halt && world.deck) { const n = speech.next(time); if (n) hud.say(n.text, Speech.time(n.text), n.who === 'domel', nameOf(n.who)) }
     else if (!halt && !bike.thrown) {
       const v = Math.hypot(bike.vf, bike.vs), l = speech.busy(time) ? null : story.update(time, bike.x, bike.y, v); if (l) speech.add(l)

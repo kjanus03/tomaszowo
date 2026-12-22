@@ -12,15 +12,15 @@ export function feel(h: Hit, o: { reduced?: boolean } = {}): Feel {
   return { stop: o.reduced ? 0 : at(f.stop), trauma: o.reduced ? 0 : at(f.trauma), volume: at(f.volume) }
 }
 
-export const SPARK = 0, DUST = 1, SMOKE = 2, GLASS = 3, SOOT = 4, EMBER = 5, GLOW = 6, LEAF = 7, FLAME = 8, PEPPER = 9, SODA = 10, /** a banknote */ NOTE = 11
+export const SPARK = 0, DUST = 1, SMOKE = 2, GLASS = 3, SOOT = 4, EMBER = 5, GLOW = 6, LEAF = 7, FLAME = 8, PEPPER = 9, SODA = 10, /** a banknote */ NOTE = 11, /** smoke high up, in the light of the moon, that stays */ TRAIL = 12
 export class Particles {
   static readonly MAX = 600
   alive = 0
-  readonly p = new Float32Array(Particles.MAX * 3); readonly v = new Float32Array(Particles.MAX * 3)
-  readonly age = new Float32Array(Particles.MAX); readonly life = new Float32Array(Particles.MAX); readonly size = new Float32Array(Particles.MAX); readonly kind = new Uint8Array(Particles.MAX)
+  readonly p: Float32Array; readonly v: Float32Array; readonly age: Float32Array; readonly life: Float32Array; readonly size: Float32Array; readonly kind: Uint8Array
+  constructor(readonly max = Particles.MAX) { this.p = new Float32Array(max * 3); this.v = new Float32Array(max * 3); this.age = new Float32Array(max); this.life = new Float32Array(max); this.size = new Float32Array(max); this.kind = new Uint8Array(max) }
 
   add(kind: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, size: number) {
-    const k = this.alive < Particles.MAX ? this.alive++ : Math.floor(Math.random() * Particles.MAX)
+    const k = this.alive < this.max ? this.alive++ : Math.floor(Math.random() * this.max)
     this.p.set([x, y, z], k * 3); this.v.set([vx, vy, vz], k * 3); this.age[k] = 0; this.life[k] = life; this.size[k] = size; this.kind[k] = kind
   }
   burst(kind: number, n: number, x: number, y: number, z: number, dx: number, dy: number, dz: number, spread: number, life: number, size: number) {
@@ -30,7 +30,7 @@ export class Particles {
     for (let k = 0; k < this.alive; k++) {
       this.age[k] += dt
       if (this.age[k] >= this.life[k]) { const l = --this.alive, c = k * 3, e = l * 3; if (k !== l) { this.p.copyWithin(c, e, e + 3); this.v.copyWithin(c, e, e + 3); for (const a of [this.age, this.life, this.size, this.kind]) a[k] = a[l] } k--; continue }
-      const i = k * 3, t = this.kind[k], soft = t === DUST || t === SMOKE || t >= SOOT, drag = Math.exp(-dt * (t === LEAF || t === NOTE ? 1.9 : soft ? 2.6 : 0.5))
+      const i = k * 3, t = this.kind[k], soft = t === DUST || t === SMOKE || t >= SOOT, drag = Math.exp(-dt * (t === LEAF || t === NOTE ? 1.9 : t === TRAIL ? 0.3 : soft ? 2.6 : 0.5))
       this.v[i] *= drag; this.v[i + 1] *= drag; this.v[i + 2] = soft ? this.v[i + 2] * drag + (t === SMOKE ? 0.9 : t === SOOT ? 1.5 : t === EMBER ? 3.2 : t === LEAF || t === NOTE ? -2.6 : t === PEPPER ? -1.7 : t === SODA ? -9 : 0.15) * dt : this.v[i + 2] - 12 * dt
       if (t === LEAF || t === NOTE) { this.v[i] += Math.sin(this.age[k] * 9 + k) * 5 * dt; this.v[i + 1] += Math.cos(this.age[k] * 7 + k * 2) * 5 * dt }
       for (let c = 0; c < 3; c++) this.p[i + c] += this.v[i + c] * dt

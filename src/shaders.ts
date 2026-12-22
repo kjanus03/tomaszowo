@@ -1,6 +1,8 @@
 /** GLSL ES 3.00 port of viewer/shaders.py. World frame: x east, y north, z up, metres. */
 export const LIB = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
-uniform vec3 sunDir, sunCol, ambCol, horCol, camPos; uniform float night, time; uniform sampler2D lightmap, noiseTex; uniform sampler2DShadow shadowTex; uniform mat4 shMat; uniform float fogD; uniform vec3 headPos, headDir; uniform vec4 hell, fire, alien; uniform float haze; uniform vec3 dark;
+uniform vec3 sunDir, sunCol, ambCol, horCol, camPos; uniform float night, time; uniform sampler2D lightmap, noiseTex; uniform sampler2DShadow shadowTex; uniform mat4 shMat; uniform float fogD; uniform vec3 headPos, headDir; uniform vec4 hell, fire, alien; uniform float haze; uniform vec3 dark; uniform vec4 pit;
+// The ground is open there: middle, half a side, angle.
+bool hole(vec2 p){if(pit.z<0.)return false; vec2 d=p-pit.xy; float s=sin(pit.w),c=cos(pit.w); vec2 q=abs(vec2(c*d.x+s*d.y,c*d.y-s*d.x)); return max(q.x,q.y)<pit.z;}
 const vec2 CS=vec2(1200.,960.), C0=vec2(-500.,-410.);
 vec2 coreUV(vec2 p){return (p-C0)/CS;}
 // Lamps and windows go out farther than dark.z metres from dark.xy.
@@ -34,7 +36,7 @@ export const TERRAIN = `${LIB}
 uniform sampler2D orto, splat, tint; uniform vec4 tile; uniform int isFar; in vec3 wp, wn; out vec4 o;
 void main(){vec2 u=coreUV(wp.xy); vec3 far=isFar==1?texture(orto,(wp.xy-tile.xy)/tile.zw).rgb:texture(orto,u).rgb; vec3 n=normalize(wn); vec3 c; float wet=0.;
  if(isFar==1){ if(u.x>.002&&u.y>.002&&u.x<.998&&u.y<.998)discard; c=far; }
- else{ float d=length(wp-camPos); vec4 s=texture(splat,vec2(u.x,1.-u.y)); float g=clamp(1.-dot(s,vec4(1.)),0.,1.); vec3 t=texture(tint,u).rgb; vec2 p=wp.xy;
+ else{ if(hole(wp.xy))discard; float d=length(wp-camPos); vec4 s=texture(splat,vec2(u.x,1.-u.y)); float g=clamp(1.-dot(s,vec4(1.)),0.,1.); vec3 t=texture(tint,u).rgb; vec2 p=wp.xy;
   vec4 n1=texture(noiseTex,p*.9),n2=texture(noiseTex,p*.13),n3=texture(noiseTex,p*.021+.3);
   float as=.80+.28*n1.r+.14*(n2.g-.5); vec2 q=fract(p/3.); float jt=smoothstep(.0,.012,min(min(q.x,q.y),min(1.-q.x,1.-q.y))); float sl=(.78+.2*n1.g+.25*(h1(floor(p/3.))-.5)*.5)*mix(.55,1.,jt);
   vec2 b=p*vec2(5.,10.); b.x+=.5*mod(floor(b.y),2.); vec2 bf=fract(b); float pv=(.80+.3*(h1(floor(b))-.5)+.1*n1.b)*mix(.62,1.,smoothstep(0.,.1,min(bf.x,bf.y)));
@@ -158,7 +160,7 @@ void main(){const float S=.42; const int N=${GRASS_SIDE}; vec2 c=floor(mid/S)+ve
 
 export const GRASS = `${LIB}
 uniform sampler2D leaf, tint; in vec3 wp; in vec2 uv; flat in float r, bloom; out vec4 o;
-void main(){vec3 c; float lift=1.; bool head=false;
+void main(){vec3 c; float lift=1.; bool head=false; if(hole(wp.xy))discard;
  if(bloom>.5){vec2 q=(uv-vec2(.5,.80))*vec2(1.25,1.); float l=length(q),a=atan(q.y,q.x); float petals=bloom<1.5?.15:bloom<2.5?.13+.05*abs(cos(a*4.)):.15+.03*cos(a*4.); if(l<petals){head=true; c=bloom<1.5?mix(vec3(.95,.52,.02),vec3(1.,.74,.05),l*6.):bloom<2.5?(l<.055?vec3(.95,.60,.04):vec3(.92,.93,.90)):(l<.045?vec3(.03,.02,.02):vec3(.86,.05,.02)); lift=1.15;} else if(abs(uv.x-.5+.03*sin(uv.y*5.+r*9.))<.022&&uv.y<.8)c=vec3(.12,.24,.05); else discard;}
  else {vec4 t=texture(leaf,uv); if(t.a<.4)discard; float dry=smoothstep(.46,.72,texture(noiseTex,wp.xy*.021+.3).g*.6+texture(noiseTex,wp.xy*.13).b*.4); c=mix(texture(tint,coreUV(wp.xy)).rgb*mix(vec3(.84,1.26,.48),vec3(1.10,1.24,.56),r*.7),vec3(.42,.38,.17),dry*.45); c*=(.50+.98*uv.y)*(.68+.62*t.r);}
  vec3 n=vec3(0.,0.,1.); float sh=shade(wp,n),thru=pow(max(dot(normalize(wp-camPos),sunDir),0.),3.); if(!head)c=mix(c,c*vec3(1.35,1.4,.6),thru*uv.y*.6);

@@ -16,12 +16,16 @@ import type { Looks } from './look'
 import { speaker as nameOf } from './names'
 import type { HeistEvent } from './heist'
 import { heistScenes } from './heistScenes'
-import { AERIALS, CASE, CLUES, DRIVER, GATE, ROOF, TRUCK_LINES } from './quests'
+import { COUNTS, Rocket, type RocketPlan, SAFE } from './rocket'
+import { RocketShow } from './rocketModel'
+import { rocketScenes } from './rocketScenes'
+import { AERIALS, CASE, CLUES, DRIVER, GATE, ROCKET, ROOF, TRUCK_LINES } from './quests'
 import { type HarnasPlan, Robber } from './robber'
 import type { Village } from './scene'
 import { from, HILL, scenes, type Set as Places } from './scenes'
 import { skyScenes } from './scenes2'
 import { Builder } from './shapes'
+import { stick } from './stickers'
 import type { Sound } from './sound'
 import { Sky } from './sky'
 import { type Mark, type Scene, Stage } from './stage'
@@ -34,7 +38,7 @@ import { pyreGeometry } from './witnessModels'
 /** a light so far behind everything that it lights nothing */
 const DARK = { x: -9000, y: 0, h: -Math.PI / 2 }
 export interface Around extends Omit<Places, 'stage' | 'dream' | 'tape' | 'cam' | 'sound' | 'folk' | 'walk' | 'flash' | 'van' | 'snap' | 'photo' | 'fire' | 'mound' | 'tread' | 'tin' | 'black' | 'strike' | 'beam' | 'dim' | 'shade'> {
-  harnas: HarnasPlan; /** a beer is in the crate: the `n`th in a row */ catch(n: number): void
+  rocketry: RocketPlan; harnas: HarnasPlan; /** a beer is in the crate: the `n`th in a row */ catch(n: number): void
   roof: RoofPlan; yard: { at(u: number, v: number): [number, number]; a: number }; /** where the barrel burns */ barrel: [number, number]
   /** the moon behind the man at the warehouse */ moon(on: boolean): void
   /** a bullet of the two on the roof */ incoming(q: { x0: number; y0: number; z0: number; x: number; y: number; z: number; hit: boolean }): void
@@ -55,23 +59,25 @@ export interface Around extends Omit<Places, 'stage' | 'dream' | 'tape' | 'cam' 
 }
 
 export class Drama {
-  readonly stage: Stage; readonly folk: Witnesses; readonly played: Played; readonly sky: Sky; readonly robber: Robber; readonly tins: Tins; readonly tail: Tail; readonly notebook = new Notebook()
-  glass: Glass | null = null; private sc; private was: Village['light'] = 'morning'; private shot = ''; private van: THREE.Mesh; private vanShade: THREE.Mesh; private tinMesh: THREE.Mesh[]; private pins: THREE.Mesh[]; private taped = -1; private tried = 0; private hits = 0; private dusk = false; private shouts = 0; private keys = { x: 0, y: 0 }
+  readonly stage: Stage; readonly folk: Witnesses; readonly played: Played; readonly sky: Sky; readonly robber: Robber; readonly rocket: Rocket; readonly show: RocketShow; readonly tins: Tins; readonly tail: Tail; readonly notebook = new Notebook()
+  glass: Glass | null = null; private sc; private was: Village['light'] = 'morning'; private shot = ''; private van: THREE.Mesh; private vanShade: THREE.Mesh; private convoy: THREE.Mesh[] = []; private tinMesh: THREE.Mesh[]; private pins: THREE.Mesh[]; private taped = -1; private tried = 0; private hits = 0; private dusk = false; private shouts = 0; private keys = { x: 0, y: 0 }
   constructor(private g: Around, scene: THREE.Scene, casters: THREE.Object3D) {
     this.stage = new Stage(g.village.shared, g.world, scene, casters, g.kit); this.stage.onWatch = (what, w) => { if (what === 'glint') g.juice.particles.burst(SPARK, 2, w.x, w.y, w.z, w.vx * 0.5, w.vy * 0.5, w.vz * 0.3, 0.5, 0.22, 0.05); else { g.juice.particles.burst(LEAF, 5, w.x, w.y, w.z + 0.1, 0, 0, 1.6, 1, 0.6, 0.05); g.sound.tick(-4) } }
     this.stage.rider = () => g.kid(); this.folk = new Witnesses(g.night, this.stage, g.world, g.village.shared, scene, casters, g.kit, g.village.depth, g.spots)
     this.sky = new Sky(g.roof, this.stage, g.world, scene, casters, g.kit, g.village.depth, g.hill, pyreGeometry)
     this.robber = new Robber(g.harnas, this.stage, g.world, scene, casters, g.kit, g.village.depth)
+    { const [x, y] = g.yard.at(0, 0); this.rocket = new Rocket(g.rocketry, g.world, { x, y }); this.show = new RocketShow(this.rocket, g.village.shared, scene, casters, g.kit, g.village.depth, g.juice, (u, v) => g.world.ground(u, v)) }
     this.played = new Played({ say: (l, s) => this.speak(l, s), sound: (n, k) => this.noise(n, k), shake: k => g.shake(k), flash: k => { g.juice.flash = Math.max(g.juice.flash, k) }, when: (c, t, h) => g.cinema.when(c, t, h), cam: t => g.cinema.cam(t), pin: (at, up) => { this.goal = at; this.goalUp = up ?? 2.3 }, busy: () => this.time < this.quiet, machines: () => this.sky.machines, bolt: () => this.struck }, this.stage, this.folk, g.night, g.world)
     const set: Places = { ...g, folk: this.folk, walk: p => { g.cinema.say(null); this.played.begin(p); this.shot = ''; g.looks.cut(p === 'garage' || p === 'trail' ? { tv: 1 } : { past: 0.35 }) }, flash: k => { g.juice.flash = Math.max(g.juice.flash, k) }, van: at => { this.parked = at }, snap: () => { this.film = 3 }, photo: on => g.cinema.photo(on ? this.print : null), fire: (at, k) => this.move(at, k), stage: this.stage, dream: on => this.dream(on), tape: on => this.tape(on), cam: t => { g.cinema.cam(t); this.labelled = true }, sound: n => this.noise(n), mound: on => { g.village.mound(on ? HILL : null); this.sky.set('pyre', on) }, black: on => document.body.classList.toggle('black', on), strike: () => { this.next2 = 0; this.forced = true }, beam: at => { this.lamps = at }, dim: (at, secs = 0) => this.dim(at, secs), shade: (a, b, secs) => { this.gloom = { a, b, secs, t: 0 } }, tread: (at, r = 5) => { this.trod = at && { x: at.x, y: at.y, r } }, tin: on => { this.sky.can.by = on ? this.stage.domel : null; this.sky.can.hand = 'L' } }
     this.played.plan0 = g.hill
-    this.sc = { ...scenes(set), ...skyScenes({ ...set, sky: this.sky, robber: this.robber, yard: g.yard, mound: on => g.village.mound(on ? HILL : null), light: (l, s = 0) => g.village.setLight(l, s), puff: (x, y, z, n = 12, big = 1) => this.puff(x, y, z, n, big), search: o => this.seek(o), dreamt: () => g.story.dreamt, spray: (x, y, z, to) => { const p = g.juice.particles, d = to ? Math.hypot(to.x - x, to.y - y) || 1 : 1; p.burst(SODA, 34, x, y, z, to ? (to.x - x) / d * 3.4 : 0, to ? (to.y - y) / d * 3.4 : 0, 3.4, 2.2, 1.3, 0.022) }, hang: on => { this.hung = this.sky.caught.on = on; this.sky.caught.heading = this.sky.deck.heading; this.sky.hang(); g.rider(on) }, deck: on => { g.world.deck = on ? this.sky.deck : null }, moon: g.moon, home: () => this.settle(true) }), ...heistScenes({ ...set, robber: this.robber, rattle: () => { g.sound.motor(1.6); g.shake(0.25) } }) }
+    this.sc = { ...scenes(set), ...skyScenes({ ...set, sky: this.sky, robber: this.robber, yard: g.yard, mound: on => g.village.mound(on ? HILL : null), light: (l, s = 0) => g.village.setLight(l, s), puff: (x, y, z, n = 12, big = 1) => this.puff(x, y, z, n, big), search: o => this.seek(o), dreamt: () => g.story.dreamt, spray: (x, y, z, to) => { const p = g.juice.particles, d = to ? Math.hypot(to.x - x, to.y - y) || 1 : 1; p.burst(SODA, 34, x, y, z, to ? (to.x - x) / d * 3.4 : 0, to ? (to.y - y) / d * 3.4 : 0, 3.4, 2.2, 1.3, 0.022) }, hang: on => { this.hung = this.sky.caught.on = on; this.sky.caught.heading = this.sky.deck.heading; this.sky.hang(); g.rider(on) }, deck: on => { g.world.deck = on ? this.sky.deck : null }, moon: g.moon, home: () => this.settle(true) }), ...heistScenes({ ...set, robber: this.robber, rattle: () => { g.sound.motor(1.6); g.shake(0.25) } }), ...rocketScenes({ ...set, rocket: this.rocket, yard: g.yard, quake: (secs, k) => { this.tremble = { t: secs, k } }, roar: on => { this.engine = on }, light: l => g.village.setLight(l, 0) }) }
     const F = g.fort, [u0, v0] = F.plan.fence, [g0] = F.plan.gate; this.tins = new Tins([0.32, 0.55, 0.78].map(k => { const [x, y] = F.at(u0 + (g0 - u0) * k, v0 - 0.05); return [x, y, g.world.ground(x, y) + 2.66] }))
     const can = new Builder().tube([0, 0, -0.09], [0, 0, 0.09], 0.075, 0.075, [214, 60, 40], [1, 0, 0, 0], 16).tube([0, 0, -0.095], [0, 0, -0.085], 0.078, 0.078, [190, 194, 198], [0, 1.6, -1, 0], 16).tube([0, 0, 0.085], [0, 0, 0.095], 0.078, 0.078, [190, 194, 198], [0, 1.6, -1, 0], 16).tube([0, 0, -0.04], [0, 0, 0.04], 0.0765, 0.0765, [244, 236, 214], [0, 0.5, -1, 0], 16, false).build()
     can.scale(2, 2, 2).translate(0, 0, 0.10); this.tinMesh = this.tins.list.map(() => { const m = new THREE.Mesh(can, g.kit); m.visible = false; scene.add(m); return m })
     const sign = new Builder().tube([0, 0, 0], [0, 0, 0.26], 0.004, 0.15, [255, 170, 40], [10, 1.5, 0, 0], 4).build(); this.pins = this.tins.list.map(() => { const m = new THREE.Mesh(sign, g.kit); m.visible = false; scene.add(m); return m })
     this.mark = new THREE.Mesh(sign.clone().scale(1.5, 1.5, 1.5), g.kit); this.mark.visible = false; this.mark.frustumCulled = false; scene.add(this.mark)
     const road = g.road ?? [[0, 0], [1, 0]]; this.tail = new Tail(road, g.world); const geo = vanGeometry('back').build(); this.van = new THREE.Mesh(geo, g.kit); this.vanShade = new THREE.Mesh(geo, g.village.depth); this.van.visible = this.vanShade.visible = false; scene.add(this.van); casters.add(this.vanShade)
+    this.line = on => { if (!this.convoy.length && on) { const q = (['to0', 'to1'] as const).map(n => { const b = vanGeometry('back'), y = (z: number) => 2.125 - (z - 1.36) * 0.2553; stick(b, n, [[0.72, y(1.42), 1.42], [0.12, y(1.42), 1.42], [0.12, y(1.86), 1.86], [0.72, y(1.86), 1.86]]); return b.build() }); for (let k = 0; k < 9; k++) for (const [m, to] of [[g.kit, scene], [g.village.depth, casters]] as const) { const [x, y] = g.yard.at(-14 - k * 3.4, -4), v = new THREE.Mesh(q[k % 2], m); v.position.set(x, y, g.world.ground(x, y)); v.rotation.z = g.yard.a + Math.PI; to.add(v); this.convoy.push(v) } } for (const v of this.convoy) v.visible = on; if (on !== !!this.ranks.length) { if (on) for (let k = 0; k < 9; k++) for (let v = -2; v <= 2; v += 0.5) this.ranks.push(...g.world.block(...g.yard.at(-14 - k * 3.4, -4 + v), 0.9)); else g.world.unblock(this.ranks.splice(0)) } }
     this.blot = new THREE.Mesh(new THREE.CircleGeometry(4.4, 48), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })); this.blot.visible = false; this.blot.renderOrder = 2; scene.add(this.blot)
     addEventListener('mousemove', e => { if (this.glass) { this.keys.x -= e.movementX * 0.0011; this.keys.y -= e.movementY * 0.0011 } })
   }
@@ -170,7 +176,7 @@ export class Drama {
 
   private noise(n: string, k = 1) {
     const q = this.g.sound; if (this.stage.director.skipping) return
-    const night: Record<string, () => void> = { hiss: () => q.burner(0.42), water: () => q.water(), door: () => q.door(), quiet: () => { this.hushed = true; this.g.quiet(true) }, sneeze: () => q.sneeze(), lift: () => q.lift(), stamp: () => q.stamp(), claps: () => q.claps(), three: () => q.three(), scream: () => q.scream(), unplug: () => q.unplug(), found: () => { q.rattle(); q.ping2() }, gulp: () => q.gulp(), shot: () => { q.bang(1); q.fatal(); q.puff(1) }, foot: () => q.foot(k > 0.5), flash: () => q.bulb(k), thunder: () => q.thunder(), bark: () => q.bark(), cluck: () => q.cluck(), ghost: () => q.ghost(), crash: () => q.crash(), pound: () => q.pound(), punch: () => { q.punch(); q.voice(0.5) }, fall: () => q.fall(), lamp: () => q.lampOn(), grab: () => { q.whoosh(0.8, 0.3); q.punch() }, pet: () => q.whoosh(0.15, 0), motor: () => q.horn(), lock: () => q.lock(), pocket: () => q.pocket(), paper: () => q.paper(), ticking: () => { for (let i = 0; i < 9; i++) window.setTimeout(() => q.tick(i % 2 ? 1 : 3), 400 + i * 500) } }
+    const night: Record<string, () => void> = { hiss: () => q.burner(0.42), grind: () => q.grind(), water: () => q.water(), door: () => q.door(), quiet: () => { this.hushed = true; this.g.quiet(true) }, sneeze: () => q.sneeze(), lift: () => q.lift(), stamp: () => q.stamp(), claps: () => q.claps(), three: () => q.three(), scream: () => q.scream(), unplug: () => q.unplug(), found: () => { q.rattle(); q.ping2() }, gulp: () => q.gulp(), shot: () => { q.bang(1); q.fatal(); q.puff(1) }, foot: () => q.foot(k > 0.5), flash: () => q.bulb(k), thunder: () => q.thunder(), bark: () => q.bark(), cluck: () => q.cluck(), ghost: () => q.ghost(), crash: () => q.crash(), pound: () => q.pound(), punch: () => { q.punch(); q.voice(0.5) }, fall: () => q.fall(), lamp: () => q.lampOn(), grab: () => { q.whoosh(0.8, 0.3); q.punch() }, pet: () => q.whoosh(0.15, 0), motor: () => q.horn(), lock: () => q.lock(), pocket: () => q.pocket(), paper: () => q.paper(), ticking: () => { for (let i = 0; i < 9; i++) window.setTimeout(() => q.tick(i % 2 ? 1 : 3), 400 + i * 500) } }
     if (night[n]) { night[n](); return } if (n === 'snatch') { q.click(); q.whoosh(0.5, 0.3) } else if (n === 'hurl') q.whoosh(1, 0.4); else if (n === 'buzz') q.buzz(); else if (n === 'memory') q.memory(); else if (n === 'mumble') q.mumble(); else if (n === 'radio') q.radio(0.9, 34); else if (n === 'static') q.static()
   }
   /** the songs are off for this scene */ private hushed = false
@@ -203,6 +209,31 @@ export class Drama {
   /** lightning struck in this frame */ private struck = false; private next2 = 3; private forced = false; private bolt = 0; private eye = new THREE.Vector3()
   /** The storm over the hill: a double flash that shows the trees and whoever stands between them, then thunder. */
   private storms(dt: number) { const g = this.g; this.bolt = Math.max(0, this.bolt - dt); if (!this.folk.storm.on || !this.sky.machines && !this.forced) { this.next2 = 3; return } this.forced = false; if ((this.next2 -= dt) > 0) return; this.next2 = 5 + Math.random() * 6; this.bolt = 0.42; this.struck = true; if (!this.stage.director.skipping) g.sound.thunder() }
+  // --- the rocket
+  /** Nine of the thirty yellow vans that are to leave in the morning. */ private line: (on: boolean) => void; private ranks: number[] = []
+  private tremble = { t: 0, k: 0 }; private engine = false; private count2 = 0; private seen = false; private told2 = 99
+  /** Where the story is. */
+  liftoff(s: Story) {
+    const done = s.passed('launch'), over = s.passed('finale'); this.rocket.settle(done ? 'after' : s.step?.id === 'launch' ? 'now' : 'before'); this.show.smoking = done && !over; this.line(done && !over); if (!done) this.seen = false
+    if (s.passed('jump') && !over && this.g.village.light === 'morning') this.g.village.setLight('dream', 0)   // it is still night
+  }
+  /** He counts, and Domel should not be there. 'zero' when it goes. */
+  countdown(): 'zero' | null {
+    const g = this.g, R = this.rocket; if (R.phase !== 'counts') { R.count(); this.count2 = 0; this.told2 = 99; g.siren(); g.speech.clear() } const n = R.left
+    if (n !== this.told2) { this.told2 = n; g.hud.goal(`UCIEKAJ!   ${n}`, 3); g.sound.tick(n % 2 ? 1 : 4); if (n <= 5) { g.sound.blip(0.25); this.tremble = { t: 1, k: 0.1 + 0.07 * (5 - n) } } if (n === 6) g.siren() }
+    if (this.count2 < ROCKET.count.length && R.t > [0.1, 5.6, 8.9][this.count2]) { g.speech.clear(); g.speech.add([ROCKET.count[this.count2++]]) }
+    if (R.t < COUNTS) return null; this.scorched = R.near(g.bike.x, g.bike.y) < SAFE; R.fly(); return 'zero'
+  }
+  /** he was too near */ private scorched = false
+  /** What Domel says when he stands there again. */
+  brows() { const s = this.scorched; this.scorched = false; return s ? [ROCKET.singed] : [] }
+  private fly(dt: number) {
+    const g = this.g, R = this.rocket, b = g.bike, free = !this.busy && g.story.passed('launch') && !g.story.passed('finale')
+    for (const e of R.step(dt, free ? b : null)) { const d = e.drop, n = clamp(1.3 - Math.hypot(d.x - b.x, d.y - b.y) / 160, 0, 1), z = g.world.ground(d.x, d.y); if (e.kind === 'shed') g.sound.whistle(d.T, Math.max(0.35, n)); else if (n > 0 && !this.stage.director.skipping) { g.sound.bang(n); g.sound.crash(); g.shake(0.75 * n); this.puff(d.x, d.y, z + 0.5, 34, 2.2); g.juice.particles.burst(SPARK, 40, d.x, d.y, z + 0.6, 0, 0, 3, 5, 0.9, 0.05); g.juice.savour(0.25 * n, 0.4) } }
+    if (free && !this.seen && R.landed && Math.hypot(R.plan.wash.x - b.x, R.plan.wash.y - b.y) < 34) { this.seen = true; g.speech.clear(); g.speech.add(ROCKET.wash); g.hud.goal('A teraz do magazynu. On liczy o świcie.', 9) }
+    if (this.tremble.t > 0) { this.tremble.t -= dt; if (Math.random() < dt * 14) g.shake(this.tremble.k) }
+    const e = this.eye, l = Math.hypot(R.x - e.x, R.y - e.y, R.z - e.z); g.sound.rocket(R.burning ? clamp(1.15 - l / 1500, 0, 1) * (this.engine || !this.stage.on ? 1 : 0.5) : 0, l)
+  }
   private barrel = 0
   /** The fire at the warehouse, while somebody is there to see it. */
   private burns(dt: number) { const [x, y] = this.g.barrel, z = this.g.world.ground(x, y) + 0.95, p = this.g.juice.particles, r = () => Math.random() - 0.5; for (this.barrel += dt * 22; this.barrel > 1; this.barrel--) { p.add(EMBER, x + r() * 0.4, y + r() * 0.4, z, r() * 0.6, r() * 0.6, 1 + Math.random(), 1 + Math.random(), 0.02); if (Math.random() < 0.27) p.add(SMOKE, x, y, z + 0.3, 0.1, 0.1, 0.8, 2.5, 0.5) } }
@@ -292,7 +323,7 @@ export class Drama {
   }
 
   draw(time: number, dt: number, eye: THREE.Vector3) {
-    this.eye.copy(eye); this.expose(); this.stage.draw(time, dt, eye); this.folk.draw(time, dt, eye, this.g.bike, this.asleep || this.stage.on); if (this.home && !this.stage.on) this.guest(); this.robber.draw(time, dt, eye, this.g.bike, this.asleep || !!this.g.world.deck); this.sky.draw(time, dt, eye, (x, y, z) => { this.puff(x, y, z, 26, 1.2); this.g.sound.puff(0.5) }); if (this.sky.float.on && this.lit2 !== this.sky.burn > 0) { this.lit2 = this.sky.burn > 0; if (this.lit2) this.g.sound.burner(clamp(1.2 - eye.distanceTo(this.v.set(this.sky.float.x, this.sky.float.y, this.sky.float.z)) / 90, 0.1, 1)) } if (this.sky.run.on || this.hung) this.move(this.sky.float); if (this.sky.has('pile')) this.burns(dt); this.spook(dt); this.glows(dt); this.shadow(dt); this.pass(dt); this.watch(dt); this.lastDt = dt
+    this.eye.copy(eye); this.expose(); this.stage.draw(time, dt, eye); this.folk.draw(time, dt, eye, this.g.bike, this.asleep || this.stage.on); if (this.home && !this.stage.on) this.guest(); this.robber.draw(time, dt, eye, this.g.bike, this.asleep || !!this.g.world.deck); this.sky.draw(time, dt, eye, (x, y, z) => { this.puff(x, y, z, 26, 1.2); this.g.sound.puff(0.5) }); if (this.sky.float.on && this.lit2 !== this.sky.burn > 0) { this.lit2 = this.sky.burn > 0; if (this.lit2) this.g.sound.burner(clamp(1.2 - eye.distanceTo(this.v.set(this.sky.float.x, this.sky.float.y, this.sky.float.z)) / 90, 0.1, 1)) } if (this.sky.run.on || this.hung) this.move(this.sky.float); if (this.sky.has('pile')) this.burns(dt); this.spook(dt); this.fly(dt); this.show.draw(time, dt, eye); this.glows(dt); this.shadow(dt); this.pass(dt); this.watch(dt); this.lastDt = dt
     const p = this.mark, q = this.goal; p.visible = !!q; if (q) { p.position.set(q[0], q[1], this.g.world.ground(q[0], q[1]) + this.goalUp + 0.10 * Math.sin(time * 4)); p.rotation.z = time * 1.6 }
   }
   private over = 0

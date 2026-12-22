@@ -34,6 +34,7 @@ import type { RoofPlan } from './world'
 import type { NightPlan } from './night'
 import type { HangarPlan } from './hangar'
 import type { HarnasPlan } from './robber'
+import type { RocketPlan } from './rocket'
 export interface Manifest {
   version: number
   credits: string[]
@@ -50,6 +51,7 @@ export interface Manifest {
   tomaszowo2: EstatePlan
   hangar: HangarPlan
   harnas: HarnasPlan
+  rocket: RocketPlan
   night: NightPlan
   roof: RoofPlan
   story: { spots: Record<string, Spot>; tags: Tag[]; garage: GarageDoor }

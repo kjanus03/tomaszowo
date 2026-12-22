@@ -12,7 +12,7 @@ export const AT = {
   balloon: [1720, 350, 328, 240], sale: [900, 800, 390, 110], glyphs: [900, 915, 390, 105],
   ciuchex: [0, 1024, 1000, 330], soda: [1000, 1024, 760, 1000], skinder: [0, 1360, 380, 150], price: [380, 1360, 380, 240], rear: [0, 1610, 760, 150], can: [760, 1360, 220, 300], vplate: [0, 1770, 400, 100], weather: [0, 1880, 960, 160], kompot: [1770, 1040, 220, 300], school: [1770, 1360, 270, 110], gas: [1770, 1480, 270, 110], meteo: [1770, 1600, 270, 110], zero: [1770, 1720, 270, 110],
   t2: [0, 2048, 1200, 170], etap: [1200, 2048, 848, 170], site: [0, 2218, 640, 342], vote: [640, 2218, 300, 342], skip: [940, 2218, 500, 120], three: [1440, 2218, 200, 240], mesh: [1640, 2218, 256, 256],
-  tani: [940, 2342, 500, 104], people: [940, 2450, 500, 104],
+  tani: [940, 2342, 500, 104], people: [940, 2450, 500, 104], moon: [1440, 2474, 608, 84], cess: [420, 690, 360, 78], to0: [1896, 2218, 150, 110], to1: [1896, 2330, 150, 110],
 } as const
 export type Sticker = keyof typeof AT
 
@@ -46,6 +46,8 @@ export async function stickers() {
   on('visitors', (w, h) => { board(w, h, '#e4dcc6'); brush('ZAKAZ WSTĘPU', w / 2, 74, 74, INK, 0.1); brush('OD 1989', w / 2, 174, 80, RED) })
   on('dog', (w, h) => { board(w, h, '#e7c531'); g.fillStyle = INK; text('UWAGA, ZŁY', w / 2, 52, 56); text('PIES', w / 2, 128, 84); g.strokeStyle = RED; g.lineWidth = 13; g.beginPath(); g.moveTo(126, 116); g.lineTo(300, 144); g.moveTo(134, 148); g.lineTo(290, 108); g.stroke(); brush('JA', w / 2, 206, 72, RED, 0.6) })
   on('y2k', (w, h) => { board(w, h, '#20242a'); g.fillStyle = '#e9e6da'; text('KOMPUTERY STANĄ ZA', w / 2, 36, 37, 'Barlow Condensed', w - 40); g.fillStyle = '#ffcf3a'; text('195', w / 2 - 6, 150, 178); g.fillStyle = '#e9e6da'; text('DNI', w / 2, 262, 54); g.strokeStyle = '#e9e6da'; g.lineWidth = 4; for (let k = 0; k < 24; k++) { const x = 40 + k * 14 + Math.floor(k / 5) * 8, y = 300; g.beginPath(); if (k % 5 === 4) { g.moveTo(x - 60, y + 22); g.lineTo(x - 6, y + 4) } else { g.moveTo(x, y); g.lineTo(x + 2, y + 27) } g.stroke() } })
+  on('moon', (w, h) => { brush('KSIĘŻYC ALBO NIC', w / 2, h / 2, 76, '#a81f16', 0.15) }); on('cess', (w, h) => { board(w, h, '#d9d2c0'); brush('SZAMBO. TYLKO SZAMBO.', w / 2, h / 2, 40, INK, 0.1) })
+  for (const [n, a, b] of [['to0', 'WARSZAWA', ''], ['to1', 'ZIELONA', 'GÓRA']] as const) on(n, (w, h) => { board(w, h, '#e9e6da'); g.fillStyle = INK; if (b) { text(a, w / 2, 34, 40, 'Barlow Condensed', w - 20); text(b, w / 2, 78, 40, 'Barlow Condensed', w - 20) } else text(a, w / 2, h / 2, 46, 'Barlow Condensed', w - 14) })
   on('eye', (w, h) => { brush('WIDZĘ CIĘ', w / 2, h / 2 + 62, 130, '#1a1a1c', 0.45); g.strokeStyle = '#1a1a1c'; g.lineWidth = 12; g.beginPath(); g.moveTo(w / 2 - 120, 62); g.quadraticCurveTo(w / 2, -30, w / 2 + 120, 62); g.quadraticCurveTo(w / 2, 140, w / 2 - 120, 62); g.stroke(); g.fillStyle = RED; g.beginPath(); g.arc(w / 2, 58, 30, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(w / 2, 58, 12, 0, 7); g.fill() })
   on('smile', (w, h) => { board(w, h, '#eceae2'); g.fillStyle = INK; text('UŚMIECH?', w / 2, 62, 62); g.fillStyle = RED; text('NIE. PRZESTAŃ.', w / 2, 152, 38) })
   on('side', (w, h) => { board(w, h, '#cfc7b2'); brush('TĘ STRONĘ TEŻ WIDZĘ', w / 2, h / 2 - 4, 60, INK, 0.2) })

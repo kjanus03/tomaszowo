@@ -226,7 +226,8 @@ export const STEPS: Step[] = [
   {
     id: 'rockyta', branch: 'kamil', spot: 'rockyta', label: 'Trzy psy', goal: 'Znajdź Rockytę i trzy psy', prompt: 'Naciśnij E, aby zagadać do Rockyty', hint: 'Trzy psy, jeden Rockyta. Na drodze między blokami.',
     lines: [
-      rockyta('Luna, sit. Leon, sitz. Binladen, siad.'), domel('Każdy w innym języku?'), rockyta('Leon udaje, że nie zna niemieckiego.'), domel('Co to znaczy „etap weryfikacji”? Duchy tak mówią.'),
+      rockyta('Luna, sit. Leon, sitz. Binladen, siad.'), domel('Każdy w innym języku?'), rockyta('Rockyta jestem. Tłumacz. Znam wszystkie języki.'), domel('Jak to wszystkie?'), rockyta('No wszystkie. Ludzkie, psie i te, co już ich nie ma.'), rockyta('Leon też zna niemiecki. Tylko udaje, że nie.'),
+      domel('To co znaczy „etap weryfikacji”? Duchy tak mówią.'),
       rockyta('E, to nie po duchowemu. To po urzędowemu.'), rockyta('Czekają na pieczątkę. Od czterdziestego piątego.'), domel('A Kamila widziałeś?'), rockyta('Psy go pierwsze zobaczyły.'), domel('Gdybym był Kamilem...'),
     ],
   },
@@ -278,8 +279,28 @@ export const STEPS: Step[] = [
   { id: 'roof', branch: 'kamil', spot: 'roof', label: 'Długi blok', goal: 'Bądź na dachu długiego bloku o 3:33', prompt: 'Naciśnij E, aby wsadzić motor do windy', hint: 'Długi blok. Jest tam winda.', lines: [domel('Motor jedzie windą. Nie pytajcie jak.')] },
   { id: 'antennas', branch: 'kamil', spot: 'roof', label: 'Długi blok', goal: 'Przekręć trzy duże anteny na lotnisko', prompt: '', hint: 'Anteny z czerwonym światełkiem. Wystarczy podjechać.', auto: true, from: 'roof', lines: [] },
   { id: 'jump', branch: 'kamil', spot: 'roof', label: 'Długi blok', goal: 'Wskocz na balon', prompt: '', hint: 'Deski na końcu dachu. Pełny gaz.', auto: true, from: 'roof', lines: [] },
-  { id: 'finale', branch: 'kamil', spot: 'hangar', label: 'Magazyn', goal: 'Jedź do magazynu. On liczy o świcie.', prompt: '', hint: 'Magazyn przy lotnisku, ten z palmami.', auto: true, lines: [] },
+  // a man who was right for ten years does not stay at home
+  {
+    id: 'gnome', branch: 'kamil', spot: 'gnome', label: 'Krasnal', goal: 'Jedź do domu z kamerami. Szybko!', prompt: 'Naciśnij E, aby dotknąć krasnala', hint: 'Krasnal stoi na jego podwórku, przy bramie.',
+    near: man('No WŁAŹ! Dotknij krasnala!'),
+    lines: [
+      domel('Kazałeś nie dotykać krasnala.'), man('Teraz MOŻESZ. Za czapkę. Mocno.'), domel('Co to tak buczy?'), man('Szambo.'), domel('To nie jest szambo.'), man('Dziesięć lat kopałem. Sąsiedzi myśleli, że to krety.'), domel('To jest RAKIETA.'), man('Sto osiem pralek. Wszystko na baterie.'),
+      domel('I dokąd ty tym lecisz?'), man('Na Księżyc. Gazownia go co rano wyłącza.'), man('Ktoś musi wreszcie przypilnować włącznika.'), domel('A na czym to lata?'), man('Na Ciuchex Sodzie. Czterysta puszek. WSTRZĄŚNIĘTYCH.'), domel('...'), man('Masz dwanaście sekund. UCIEKAJ!'),
+    ],
+  },
+  { id: 'launch', branch: 'kamil', spot: 'gnome', label: 'Rakieta', goal: 'UCIEKAJ!', prompt: '', hint: 'Dalej! Jeszcze dalej!', auto: true, from: 'gnome', lines: [] },
+  { id: 'finale', branch: 'kamil', spot: 'hangar', label: 'Magazyn', goal: 'Jedź na lotnisko. Tam spadła pralka.', prompt: '', hint: 'Dym na niebie pokazuje drogę. Na lotnisko, na północ.', auto: true, lines: [] },
 ]
+/** Before he goes, while he counts, and from above: what the boss is about to do can only be seen from up there. */
+export const ROCKET: { call: Line[]; count: Line[]; liftoff: Line[]; singed: Line; wash: Line[] } = {
+  call: [man('MŁODY! Rzuć wszystko i PRZYJEŻDŻAJ!'), domel('Jadę do magazynu.'), man('Magazyn poczeka. KSIĘŻYC NIE!')],
+  count: [man('Dwanaście! Jedenaście! Gdzie są pasy?!'), man('Sześć! Pięć! Stefan, ZOSTAW to!'), man('Trzy! Dwa! Co się mówi po jeden?!')],
+  liftoff: [
+    man('LECĘ! Młody, JA LECĘ!'), domel('Nie pytajcie jak.'), man('Wszystko widać! Szkoła DALEJ nie ma dachu!'), man('I lotnisko widzę. Tam się świeci. Młody...'), man('Stoi trzydzieści żółtych busów. Ładują puszki!'), domel('Dokąd one jadą?'),
+      man('Mają kartki na szybach. Żagań. Zielona Góra. WARSZAWA!'), domel('To jutro całą Polskę będzie bolała głowa.'), man('I na kogo zagłosują, jak nic nie pamiętają?'), domel('...Na trójkę.'), man('O. Coś mi odpadło.'), domel('Co?'), man('Pralka. Spadła na lotnisko. To ŻONY! Przywieź ją!'), domel('Dobra. Jadę po pralkę.'),
+  ],
+  singed: domel('Au. Moje brwi.'), wash: [domel('Jest pralka. Leży na samym wyjeździe.'), domel('Tędy już żaden bus nie przejedzie.')],
+}
 /** What Kamil lived through. `night`: said in the scene; `walk`: said on the way, one after another; `after`: when Domel is himself again. */
 export const NIGHTS: Record<'watch' | 'jurek' | 'kids' | 'rockyta' | 'skinder' | 'trail', { clock: string; night: Line[]; walk: Line[]; after: Line[] }> = {
   watch: {
@@ -350,7 +371,7 @@ export const SKY: Record<'roof' | 'arrive' | 'flight' | 'hill' | 'finale' | 'aft
   flight: [
     c(3, 'W mojej siatce jest motor!'), domel('Dobry wieczór.'), c(3, 'Ta siatka jest na POGODĘ!'), man('Kamera cztery widzi... balon.'), man('To naprawdę jest balon. Z motorem.'), domel('Przykro mi.'), man('To co się rozbiło na lotnisku?'),
       c(3, 'No, raz w coś walnęliśmy. Nad lotniskiem, dziesięć lat temu.'), c(3, 'Świeciło na zielono.'), c(3, 'Rano przyjechał pan z rządu. Kazał mówić, że to był balon.'), domel('To ten z lasu? On chodzi w dresie.'), man('KTO chodzi w dresie?'), domel('Kosmita.'), man('...'),
-      man('Czyli UFO JEST. A oni w nie WJECHALI. Balonem.'), man('Dzięki, młody. Teraz mogę spać.'), domel('Pat, gdzie to ląduje?'), c(3, 'Na Wzgórzu Kammlera. Koło Bukowiny.'), domel('O nie. Tylko nie tam.'), c(3, 'No wiem. Ja też tam nie lubię siadać.'),
+      man('Czyli UFO JEST. A oni w nie WJECHALI. Balonem.'), man('To co ja TU jeszcze robię?'), domel('Pat, gdzie to ląduje?'), c(3, 'Na Wzgórzu Kammlera. Koło Bukowiny.'), domel('O nie. Tylko nie tam.'), c(3, 'No wiem. Ja też tam nie lubię siadać.'),
   ],
   hill: [
     c(3, 'Kasa tu, puszki tam. I spadamy, nie lubię tu być.'), domel('A ten czwarty to kto?'), c(3, 'Nowy. Też Pat.'), domel('Kto tam się tak drze?'), c(3, 'Nie wiem. Ja w tamtą stronę nie patrzę.'), c(3, 'Jak pierwszy raz tu siadaliśmy, to już krzyczało.'),
@@ -359,8 +380,8 @@ export const SKY: Record<'roof' | 'arrive' | 'flight' | 'hill' | 'finale' | 'aft
       domel('Słoik. Po kompocie.'), domel('Kamil tu był.'), domel('Jadę do magazynu. Póki jeszcze pamiętam.'),
   ],
   finale: [
-    boss('Brawo. Brawo. Brawo. Trzy razy, Domel. Zawsze trzy razy.'), domel('Przyszedłem po telewizor.'), lizard('Telewizor jest na etapie weryfikacji. Ssss.'), boss('Stoisz tu piąty raz, wiesz? Nie wiesz. Nigdy nie wiesz.'), boss('Całe Tomaszowo to pije. Zapomina, co było, i głosuje.'), boss('Miałem raz wielkiego rywala. Numer Dwa.'), boss('Jedna puszka i po wielkim rywalu. Dziś karmi gołębie.'), boss('Napij się, Domel. Zero procent. Obudzisz się przy ognisku.'),
-      domel('Nie. Po tym zawsze boli mnie głowa.'), boss('I kto będzie pamiętał tę noc? Nikt.'), domel('Wszyscy. Dziś cała wieś piła tanie piwo.'), jurek('Za dwadzieścia druga. Mam zdjęcie.'), kid(1, 'Dziesięć po drugiej. Dalej jestem mokra.'), rockyta('Za kwadrans trzecia. Trzy psy to podpiszą.'), skinder('Dwadzieścia po trzeciej. Ja nie jestem niewolnikiem!'), man('TRZECIA TRZYDZIEŚCI DWA. KAMERA JEDEN.'),
+    boss('Brawo. Brawo. Brawo. Trzy razy, Domel. Zawsze trzy razy.'), domel('Przyszedłem po telewizor. I po pralkę.'), lizard('Telewizor jest na etapie weryfikacji. Ssss.'), boss('Stoisz tu piąty raz, wiesz? Nie wiesz. Nigdy nie wiesz.'), boss('Całe Tomaszowo to pije. Zapomina, co było, i głosuje.'), boss('A rano trzydzieści busów rusza w Polskę.'), domel('Nie ruszy. Na wyjeździe leży pralka.'), boss('...Jaka pralka?'), boss('Miałem raz wielkiego rywala. Numer Dwa.'), boss('Jedna puszka i po wielkim rywalu. Dziś karmi gołębie.'), boss('Napij się, Domel. Zero procent. Obudzisz się przy ognisku.'),
+      domel('Nie. Po tym zawsze boli mnie głowa.'), boss('I kto będzie pamiętał tę noc? Nikt.'), domel('Wszyscy. Dziś cała wieś piła tanie piwo.'), jurek('Za dwadzieścia druga. Mam zdjęcie.'), kid(1, 'Dziesięć po drugiej. Dalej jestem mokra.'), rockyta('Za kwadrans trzecia. Trzy psy to podpiszą.'), skinder('Dwadzieścia po trzeciej. Ja nie jestem niewolnikiem!'), man('TU KSIĘŻYC! TRZECIA TRZYDZIEŚCI DWA. KAMERA JEDEN.'),
       sz('A 3:33? Kto był tam o 3:33?'), boss('Nikt. Trzecia trzydzieści trzy jest moja.'), domel('Czwarty kurier. Zdejmij czapkę. Kamil?'), driver('Jaki Kamil? Ja zgubiłem czterdzieści skrzynek.'), driver('Teraz odrabiam. I mam na imię Pat.'),
       boss('Liczę do trzech. Raz.'), lizard('Dwa... Ssss.'), boss('Trzy to...'), boss('A to kto?'), lizard('Bajka, szefie. Dla dzieci. Ssss.'), harnas('Harnaś, hej! Bierem bogatym, dajem biydnym.'), harnas('Ciupogom cie ciupognę!'),
       sz('Zamknąć BUZIE! To nie było pytanie!'), boss('Ja... Ja jestem...'), boss('Kim ja jestem?'), sz('Nazwisko?'), boss('Etap... weryfikacji.'), lizard('Telewizor... zweryfikowany. Ssss.'),
@@ -369,7 +390,7 @@ export const SKY: Record<'roof' | 'arrive' | 'flight' | 'hill' | 'finale' | 'aft
       domel('Skąd mam wiedzieć, że ty to ty?'), kamil('Domel. To ja.'), domel('Tak by powiedział Harnaś. Ile gołębi jest prawdziwych?'), kamil('...Jeden. Stefan. Miałem czas pomyśleć.'), domel('Masz swój zegarek.'), kamil('Przecież stanął, jak go rzuciłeś.'), domel('Ruszył, jak przestałeś uciekać.'), kamil('Czyli mi wierzysz?'), domel('Nie.'), domel('Wsiadaj.'), jurek('Nikt się nie rusza! Wszyscy patrzą na kurę.'),
   ],
   after: [
-    skinder('Cicho. Wiadomości lecą.'), domel('Wiem.'), skinder('W pogodzie pokazali balon. Zielony.'), domel('Nasz był żółty.'), man('Mam nową listę: rzeczy prawdziwe.'), man('Raz: UFO. Dwa: Stefan. Trzy: balony, ale rzadko.'), man('A, i ten chłopak kazał ci przekazać: nie pij żółtego.'), domel('Dzięki.'),
+    skinder('Cicho. Wiadomości lecą.'), domel('Wiem.'), skinder('W pogodzie były dwa balony. Zielony i taki z ogniem.'), domel('Nasz był żółty.'), man('Halo, tu KSIĘŻYC. Mam nową listę: rzeczy prawdziwe.'), man('Raz: UFO. Dwa: Stefan. Trzy: balony, ale rzadko.'), man('A, i ten chłopak kazał ci przekazać: nie pij żółtego.'), domel('Dzięki.'),
       seat(4, 'Mówiłem, że Bukowina. Mówiłem czy nie mówiłem?'), seat(5, 'Piwko, Domel? Najtańsze.'), domel('Nareszcie. A co z resztą?'), kamil('Jak to co? Rozdamy!'), seat(1, 'A kto robił te duchy na wzgórzu?'), kamil('Myślałem, że wy.'), seat(3, 'My myśleliśmy, że kurierzy.'),
       // and it begins again
       domel('Co ty mi wtedy powiedziałeś?'), kamil('Nie pij tego, chuju.'), domel('I to wszystko?'), kamil('I to wszystko.'), domel('Mnie chujem??'), kamil('Domel. Zostaw zegarek.'), seat(0, 'Uważaj na gitarę!'), domel('Wracaj i się bij!'), ghost('Eeetaaap...'),
@@ -466,7 +487,7 @@ export const EXTRAS: Extra[] = [{
   talks: [[domel('Co leci?'), skinder('Pogoda. Pan z rządu mówi, że zielonych balonów nie ma.')], [domel('A gdzie domofon?'), skinder('W studni. Niech teraz spróbują wejść.')], [domel('Dobry film?'), skinder('Cicho. Teraz będzie najlepsze.')]],
 }, {
   id: 'list', after: 'finale', spot: 'gate', label: 'Dom z kamerami', prompt: 'Naciśnij E, aby zadzwonić',
-  talks: [[man('Balony są prawdziwe. Zapisałem.'), domel('A gołębie?'), man('Nie wszystko naraz.')], [domel('Spałeś?'), man('Jedenaście godzin. Kamera cztery też.')], [domel('Rząd dzwonił?'), man('Dzwonił. Mówią, że to był balon. HA!')]],
+  talks: [[man('Balony są prawdziwe. Zapisałem.'), domel('A gołębie?'), man('Nie wszystko naraz.')], [domel('I jak jest na Księżycu?'), man('Jak w Żaganiu. Tylko parkować jest gdzie.')], [domel('Gazownia już była?'), man('Jeszcze nie. Trzymam włącznik ręką.')], [domel('Mam twoją pralkę.'), man('Oddaj żonie. Jest w gazowni.')], [domel('Rząd dzwonił?'), man('Dzwonił. Mówią, że to był balon. HA!')]],
 }, {
   id: 'tongues', after: 'rockyta', spot: 'rockyta', label: 'Trzy psy', prompt: 'Naciśnij E, aby poprosić Rockytę o słówko',
   talks: [[domel('Jak jest po fińsku „przepraszam”?'), rockyta('Tego się nie mówi. Przynosi się drewno.')], [domel('Co powiedziała Luna?'), rockyta('Że śmierdzisz ogniskiem. I że to twoja wina.')], [domel('Znasz kurierski?'), rockyta('Trzy słowa. Daj, jeszcze, Prezes.')]],
@@ -478,9 +499,9 @@ export const EXTRAS: Extra[] = [{
 export const BUZZER = [man('Nikt tu nie mieszka. Idź stąd.'), man('Abonament zapłaciłem. W 1994. Idź sobie.'), man('W styczniu staną komputery. Wtedy pogadamy.'), man('Nie, nie chcę Internetu.'), man('Jesteś z gazowni? Pokaż ręce.')]
 /** What comes out of his loudspeaker. */
 export const FORT_LINES = {
-  near: ['Kamera dwa cię widzi.', 'Kamera cztery cię widzi. Kamera cztery nigdy nie śpi.', 'Dalej ani kroku.', 'Jedź dalej. Nic tu nie ma. To normalny dom.', 'Znam twój wydech. Mam go na taśmie.', 'Na lotnisku nie ma żadnego balonu. NIGDY NIE BYŁO.'],
-  /** after the night of the balloon */
-  calm: ['Kamera cztery spała w nocy. Ja też.', 'To był balon. Mam go na taśmie. BALON.', 'To czego chce ten w dresie?', 'Pomachałem dziś gołębiowi. Odmachał. Hm.', 'UFO jest prawdziwe. Balony czasem też.', 'Balony są prawdziwe. Jedź dalej.'],
+  near: ['Kamera dwa cię widzi.', 'Kamera cztery cię widzi. Kamera cztery nigdy nie śpi.', 'Dalej ani kroku.', 'Jedź dalej. Nic tu nie ma. To normalny dom.', 'Znam twój wydech. Mam go na taśmie.', 'Na lotnisku nie ma żadnego balonu. NIGDY NIE BYŁO.', 'Ta płyta za płotem to szambo. ZWYKŁE szambo.', 'Kopię studnię. Dziesięć lat. GŁĘBOKĄ studnię.'],
+  /** from the Moon, if that is where he is */
+  calm: ['Tu Księżyc. Kamera cztery cię stąd widzi.', 'Halo, halo. Ale tu jest echo.', 'Nie ma tu gołębi. Jest tylko Stefan.', 'Fasolki mam na dziesięć lat. Policzyłem.', 'Widzę stąd Żagań. Z daleka nawet ładny.', 'UFO przejeżdżało. Pomachali.'],
   /** to somebody who has seen one of the wrecks */
   seen: ['Ty też to widziałeś. Nie kłam. Kamera dwa widziała twoją minę.', 'Balon pogodowy. HA!', 'Zadzwoń do rządu. Powiedzą ci, że BALON.'],
   fence: ['SŁYSZAŁEM TO.', 'Ten płot był droższy niż ty.', 'To pierwsze ostrzeżenie. Liczę.', 'KTO DOTKNĄŁ PŁOTU?'],

@@ -173,6 +173,16 @@ export class Sound {
     const d = this.diesel, f = 38 + v * 2.6; d.saw.frequency.setTargetAtTime(f, c.currentTime, 0.2); d.knock.frequency.setTargetAtTime(f / 3.2, c.currentTime, 0.2); d.tone.frequency.setTargetAtTime(300 + v * 26, c.currentTime, 0.2); d.gain.gain.setTargetAtTime(near * 0.10, c.currentTime, 0.15); this.dieselBeat!.gain.setTargetAtTime(near * 0.06, c.currentTime, 0.15)
   }
   private dieselBeat: GainNode | null = null
+  /** The rocket: `near` 0 to 1, `d` metres away, so that far off only the lowest part is left. */
+  rocket(near: number, d: number) {
+    const c = this.c; if (!c) return; if (!this.blast) { if (near <= 0) return; const s = c.createBufferSource(), low = c.createBiquadFilter(), gain = c.createGain(), crack = c.createBiquadFilter(), top = c.createGain(), flutter = c.createOscillator(), beat = c.createGain(); s.buffer = this.noise; s.loop = true; low.type = 'lowpass'; crack.type = 'bandpass'; crack.frequency.value = 900; crack.Q.value = 0.5; flutter.type = 'sawtooth'; flutter.frequency.value = 23; beat.gain.value = 0; gain.gain.value = 0; top.gain.value = 0; s.connect(low).connect(gain).connect(this.out); s.connect(crack).connect(top).connect(this.out); flutter.connect(beat).connect(gain.gain); s.start(); flutter.start(); this.blast = { low, gain, top, beat } }
+    const b = this.blast, t = c.currentTime, k = near * near; b.low.frequency.setTargetAtTime(70 + 420 * Math.exp(-d / 260), t, 0.2); b.gain.gain.setTargetAtTime(1.5 * k, t, 0.18); b.beat.gain.setTargetAtTime(0.35 * k, t, 0.18); b.top.gain.setTargetAtTime(0.5 * k * Math.exp(-d / 160), t, 0.18)
+  }
+  private blast: { low: BiquadFilterNode; gain: GainNode; top: GainNode; beat: GainNode } | null = null
+  /** Concrete on concrete, and something heavy under it. */
+  grind() { for (let k = 0; k < 16; k++) { const t = k * 0.2 + Math.random() * 0.1; this.burst(180 + Math.random() * 160, 1.2, 0.3, 0.55, 'bandpass', this.out, t); this.burst(900 + Math.random() * 900, 2.5, 0.12, 0.10, 'bandpass', this.echoIn, t) } this.ping(41, 3.6, 0.7, 'sawtooth', 33, this.out); this.ping(27, 4.2, 0.8, 'sine', 24, this.out) }
+  /** Something comes down from very high. */
+  whistle(secs: number, near: number) { this.ping(2300, secs, 0.16 * near, 'sine', 520); this.ping(2330, secs, 0.08 * near, 'triangle', 540, this.echoIn, 0.02) }
   tin() { this.metal(1150, 0.34, 0.7); this.burst(3400, 1, 0.05, 0.5); this.ping(2300, 0.35, 0.10, 'sine', 2250, this.out, 0.02) }
   static() { this.burst(3000, 0.4, 0.5, 0.4); this.burst(6200, 0.6, 0.9, 0.16, 'highpass'); this.ping(50, 0.8, 0.2, 'square') }
   /** Last night: ears that ring, a heart, somebody shouting on the other side of a wall. */

@@ -9,6 +9,8 @@ export const LIFE = [
 ]
 /** once there are crates at the doors */
 export const BEER = ['Ktoś mi zostawił piwo pod drzwiami.', 'Kto rozdaje piwo? Nie, żebym narzekał.', 'Skrzynka piwa! I to za darmo!', 'Harnaś? Przecież to bajka.']
+/** once something has left the ground beside the garages */
+export const MOON = ['W radiu mówią, że to był balon. Taki z ogniem.', 'Szambo mu wybuchło. Mówiłam, że wybuchnie.', 'Ktoś w garnku na głowie chodzi po żwirowni.', 'Widziałeś? Pralki latały.']
 /** x, y, how far it is heard, and what is said there */
 export const PLACES: { at: [number, number, number]; lines: string[] }[] = [
   { at: [448, 88, 90], lines: ['Trzeci remont dachu w tym roku.', 'W szkole nie ma ławek. Są w remoncie.'] }, { at: [-34, 112, 70], lines: ['Ksiądz mówi, żeby jeździć wolniej.', 'Znowu ktoś dzwonił bez powodu.'] },

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { BUZZER, CASE, CIUCHEX, CLUES, CONFESS, DEVICES, DREAMT, EXTRAS, FORT_LINES, INTRO, LETTER, LOOP, MONOLOGUE, NIGHTS, PRINTS, SKY, STEPS, TAG_LINE, TRUCK_LINES } from '../src/quests'
+import { ROCKET, BUZZER, CASE, CIUCHEX, CLUES, CONFESS, DEVICES, DREAMT, EXTRAS, FORT_LINES, GATE, INTRO, LETTER, LOOP, MONOLOGUE, NIGHTS, PRINTS, SKY, STEPS, TAG_LINE, TRUCK_LINES } from '../src/quests'
 import * as quests from '../src/quests'
 import { CAMPFIRE, COMPLAINTS, WRECKS } from '../src/words'
 import { Speech, Story, type Line, type Step } from '../src/story'
@@ -41,7 +41,7 @@ test('lines are said one after another, longer ones stay longer', () => {
 })
 
 test('the real story: campfire, a beer truck, jacket, garage, kick, letter, gate, car, couriers, with a place in the world for each', () => {
-  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'harnas', 'beers', 'jacket', 'garage', 'kick', 'letter', 'gate', 'tins', 'car', 'couriers', 'shootout', 'waybill', 'szelma', 'villa', 'choice', 'follow', 'hangar', 'ask', 'watch', 'jurek', 'kids', 'rockyta', 'skinder', 'trail', 'pepper', 'photos', 'confess', 'radio', 'roof', 'antennas', 'jump', 'finale']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
+  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'harnas', 'beers', 'jacket', 'garage', 'kick', 'letter', 'gate', 'tins', 'car', 'couriers', 'shootout', 'waybill', 'szelma', 'villa', 'choice', 'follow', 'hangar', 'ask', 'watch', 'jurek', 'kids', 'rockyta', 'skinder', 'trail', 'pepper', 'photos', 'confess', 'radio', 'roof', 'antennas', 'jump', 'gnome', 'launch', 'finale']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
   const said = STEPS[0].lines.map(l => l.text), k = said.findIndex(t => t.includes('nic nie pamiętasz')); expect(STEPS[0].lines[k + 1]).toMatchObject({ who: 'domel', text: 'No nie. Nic.' })   // between the two the player sees what he did with the watch
   expect(STEPS[0].lines.some(l => l.text === 'Pewnie jest już w Bukowinie...' && l.who !== 'domel')).toBe(true); for (const l of STEPS.flatMap(s => s.lines)) if (typeof l.who === 'number') expect(l.who).toBeLessThan(7)
 })
@@ -120,7 +120,7 @@ test('the case in the notebook can be proved with what the player has seen, and 
 
 test('the way of Kamil: from the choice to the good ending, one witness after another, and what belongs to the other way never counts as done', () => {
   const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story, s = new Story(STEPS, EXTRAS, m.spots, m.tags, JSON.stringify({ done: 'villa', told: true })); expect(s.choose(1)!.length).toBeGreaterThan(0); expect(s.branch).toBe('kamil')
-  const ids: string[] = []; while (s.step) { ids.push(s.step.id); expect(s.passed('hangar')).toBe(false); expect(s.passed('follow')).toBe(false); expect(s.step.auto ? s.finish(s.step.id) : s.use('story:' + s.step.id)).not.toBeNull() } expect(ids).toEqual(['ask', 'watch', 'jurek', 'kids', 'rockyta', 'skinder', 'trail', 'pepper', 'photos', 'confess', 'radio', 'roof', 'antennas', 'jump', 'finale']); expect(s.goal).toBeNull(); expect(s.passed('trail')).toBe(true)
+  const ids: string[] = []; while (s.step) { ids.push(s.step.id); expect(s.passed('hangar')).toBe(false); expect(s.passed('follow')).toBe(false); expect(s.step.auto ? s.finish(s.step.id) : s.use('story:' + s.step.id)).not.toBeNull() } expect(ids).toEqual(['ask', 'watch', 'jurek', 'kids', 'rockyta', 'skinder', 'trail', 'pepper', 'photos', 'confess', 'radio', 'roof', 'antennas', 'jump', 'gnome', 'launch', 'finale']); expect(s.goal).toBeNull(); expect(s.passed('trail')).toBe(true)
   const money = new Story(STEPS, EXTRAS, m.spots, m.tags, JSON.stringify({ done: 'follow', told: true, branch: 'money' })); expect(money.step!.id).toBe('hangar'); expect(money.passed('jurek')).toBe(false)
   const old = new Story(STEPS, EXTRAS, m.spots, m.tags, JSON.stringify({ done: 'choice', told: true, branch: 'kamil' })); expect(old.step!.id).toBe('ask')   // somebody who chose Kamil when it still said "To be continued"
 })
@@ -175,6 +175,13 @@ test('Harnaś: from the campfire to the beer truck; he gives everything away, do
 })
 test('something did fall on the airfield, and the government says it was a weather balloon: the village, Szelma, the man with the cameras and at last the pilot say so', () => {
   const step = (id: string) => STEPS.find(s => s.id === id)!.lines.map(l => l.text).join(' | '), t = (l: { text: string }[]) => l.map(q => q.text).join(' | '); expect(step('campfire')).toMatch(/zanim zaczęło buczeć/); expect(step('car')).toMatch(/do rządu.*balon pogodowy/); expect(step('szelma')).toMatch(/spadło na lotnisko\? Czemu rząd mówi, że balon/); expect(step('confess')).toMatch(/balon pogodowy\? \| Rząd\./)
-  expect(step('radio')).toMatch(/Dzisiaj wracają.*Tak mówi RZĄD/s); expect(t(SKY.flight)).toMatch(/Nad lotniskiem.*na zielono.*pan z rządu.*Kosmita.*UFO JEST/s); expect(t(SKY.after)).toMatch(/Zielony\. \| Nasz był żółty.*Raz: UFO/s)
+  expect(step('radio')).toMatch(/Dzisiaj wracają.*Tak mówi RZĄD/s); expect(t(SKY.flight)).toMatch(/Nad lotniskiem.*na zielono.*pan z rządu.*Kosmita.*UFO JEST/s); expect(t(SKY.after)).toMatch(/Zielony i taki z ogniem\. \| Nasz był żółty.*tu KSIĘŻYC.*Raz: UFO/s)
 })
 test('old Skinder was robbed through his intercom, and is no slave', () => { const s = STEPS.find(q => q.id === 'skinder')!.lines; expect(s.filter(l => l.who === 'skinder').map(l => l.text).join(' ')).toMatch(/DOMOFON.*Ja nie jestem niewolnikiem!/); expect(NIGHTS.skinder.night.some(l => l.who === 'skinder' && l.text === 'Ja nie jestem niewolnikiem!')).toBe(true) })
+test('the man with the cameras leaves for the Moon: the gnome that must not be touched, a cesspit that is none, and from above what the boss is about to do; a washing machine shows the way', () => {
+  const t = (l: { text: string }[]) => l.map(q => q.text).join(' | '), step = (id: string) => STEPS.find(s => s.id === id)!; expect(t(GATE.open)).toMatch(/Nie dotykaj.*krasnala/); expect(FORT_LINES.near.join(' ')).toMatch(/szambo/); expect(t(SKY.flight)).toMatch(/UFO JEST.*To co ja TU jeszcze robię\?/s)
+  expect(step('gnome').prompt).toMatch(/krasnala/); expect(t(step('gnome').lines)).toMatch(/Teraz MOŻESZ.*Szambo\..*RAKIETA.*Na Księżyc\. Gazownia go co rano wyłącza.*UCIEKAJ!/s); expect(step('launch')).toMatchObject({ auto: true, from: 'gnome' })
+  expect(t(ROCKET.liftoff)).toMatch(/LECĘ!.*trzydzieści żółtych busów.*WARSZAWA!.*Na trójkę.*Pralka\. Spadła na lotnisko.*Jadę po pralkę/s); expect(step('finale').goal).toMatch(/lotnisko.*pralka/i); expect(t(SKY.finale)).toMatch(/I po pralkę.*trzydzieści busów.*Na wyjeździe leży pralka.*Jaka pralka\?.*TU KSIĘŻYC! TRZECIA/s)
+  for (const l of [...ROCKET.call, ...ROCKET.count, ...ROCKET.liftoff, ROCKET.singed, ...ROCKET.wash]) expect(l.text.length, l.text).toBeLessThan(66); const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story, s = new Story(STEPS, EXTRAS, m.spots, m.tags, JSON.stringify({ done: 'jump', told: true, branch: 'kamil' })); expect(s.use('story:gnome')).not.toBeNull(); expect(s.step!.id).toBe('launch'); expect(new Story(STEPS, EXTRAS, m.spots, m.tags, s.saved).step!.id).toBe('gnome'); expect(s.finish('launch')).toEqual([]); expect(new Story(STEPS, EXTRAS, m.spots, m.tags, s.saved).step!.id).toBe('finale')
+})
+test('Rockyta says himself what he is: a translator who knows every language, and then he translates', () => { const l = STEPS.find(s => s.id === 'rockyta')!.lines, his = l.filter(q => q.who === 'rockyta').map(q => q.text), k = his.findIndex(q => /Tłumacz\. Znam wszystkie języki/.test(q)); expect(k).toBeGreaterThan(0); expect(k).toBeLessThan(his.findIndex(q => q.includes('po urzędowemu'))) })

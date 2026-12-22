@@ -20,7 +20,7 @@ export class Fort {
   slit = 1
   /** seconds of siren left */
   alarm = 0
-  /** he has seen a balloon that was a balloon */
+  /** he is not at home any more, only his voice is */
   calm = false
   /** the three televisions are on */
   tv = false
