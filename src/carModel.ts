@@ -1,4 +1,5 @@
 /** The blue car: a Japanese hatchback of the late nineties with everything bolted on. Local frame: x right, y forward, z up, origin on the ground. */
+import type { Aim } from './sidearm'
 import * as THREE from 'three'
 import type { Bike } from './bike'
 import { clamp } from './frame'
@@ -112,10 +113,10 @@ export function makeCar(mat: THREE.Material, depth: THREE.Material, shared: Unif
   const part = (g: THREE.BufferGeometry, into: THREE.Object3D) => { const m = new THREE.Mesh(g, mat), s = new THREE.Mesh(g, depth); s.matrixAutoUpdate = s.matrixWorldAutoUpdate = false; into.add(m); shadow.add(s); pairs.push([m, s]); return m }
   part(shell().put(cabin()).put(trim()).build(), body); const round = wheel(), wheels = ([[-1, FRONT], [1, FRONT], [-1, REAR], [1, REAR]] as const).map(([s, y]) => { const g = new THREE.Group(); g.position.set(s * TRACK, y, WHEEL); g.rotation.order = 'ZXY'; group.add(g); part(round, g); return g })
   // Domel drives with one hand, the other arm hangs over the door
-  const kid = new Human(shared).dress(people.domel, DOMEL); kid.group.position.set(-0.36, -0.26, 0); body.add(kid.group); shadow.add(kid.shadow); const left = new THREE.Vector3(), right = new THREE.Vector3()
+  const kid = new Human(shared).dress(people.domel, DOMEL); kid.group.position.set(-0.36, -0.26, 0); body.add(kid.group); shadow.add(kid.shadow); const left = new THREE.Vector3(), right = new THREE.Vector3(), out = new THREE.Vector3()
   let spin = 0, turn = 0, roll = 0, squat = 0, pop = 1, clock = 0
   return {
-    group, shadow, kid,
+    group, shadow, kid, /** his left arm with the pistol, out of the window */ aim: undefined as Aim | undefined,
     show(on: boolean) { kid.show(on); if (on && !group.visible) pop = 0; group.visible = shadow.visible = on },
     /** Stands still at a place, engine off. */
     park(x: number, y: number, z: number, heading: number) { pop = 1; kid.show(false); group.visible = shadow.visible = true; group.position.set(x, y, z); group.rotation.set(0, 0, heading); this.settle() },
@@ -127,7 +128,7 @@ export function makeCar(mat: THREE.Material, depth: THREE.Material, shared: Unif
       pop = Math.min(1, pop + dt / 0.28); const k = 1 - (1 - pop) ** 2 * (1 - pop * 3.2) * 0.55; group.scale.set(1, 1, 1).multiplyScalar(pop < 1 ? k : 1)
       group.position.set(b.x, b.y, b.z); group.rotation.set(slope, bank, b.heading, 'ZXY'); body.rotation.set(squat, roll, 0); body.position.z = -b.squash * 0.5
       wheels.forEach((w, n) => { w.rotation.set(spin * (b.sliding && n > 1 ? 0.15 : 1), 0, n < 2 ? turn : 0); w.position.z = WHEEL + clamp(b.squash * 0.2, -0.02, 0.03) }); this.settle(); clock += dt; kid.live(dt)
-      kid.rig.sit({ seat: 0.36, lean: -0.58 + b.accel * -0.006, turn: turn * 0.9 + roll * 2, nod: -0.05, knees: 0, apart: 0.05, sway: roll * 1.6 }, dt, (_, l, r) => { l.copy(left.set(-0.56, 0.36, 0.955 + 0.01 * Math.sin(clock * 7))); const a = 0.9 - turn * 1.6; r.copy(right.set(0.17 * Math.sin(a), 0.70 - 0.17 * Math.cos(a) * 0.41 - 0.02, 0.92 + 0.17 * Math.cos(a) * 0.91)) }); kid.done()
+      kid.rig.sit({ seat: 0.36, lean: -0.58 + b.accel * -0.006, turn: turn * 0.9 + roll * 2, nod: -0.05, knees: 0, apart: 0.05, sway: roll * 1.6 }, dt, (_, l, r) => { l.copy(left.set(-0.56, 0.36, 0.955 + 0.01 * Math.sin(clock * 7))); const a = 0.9 - turn * 1.6; r.copy(right.set(0.17 * Math.sin(a), 0.70 - 0.17 * Math.cos(a) * 0.41 - 0.02, 0.92 + 0.17 * Math.cos(a) * 0.91)); const m = this.aim; if (m?.k) l.lerp(out.set(-0.62 - Math.sin(m.yaw) * 0.3, 0.52 - 0.10 * m.kick, 1.10 + 0.09 * m.kick), m.k) }); if (this.aim?.k) kid.rig.point('L', (1.5708 + 0.4 * this.aim.kick) * this.aim.k, this.aim.yaw * this.aim.k); kid.done()
     },
   }
 }

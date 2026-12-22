@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, expect, test } from 'vitest'
-import { Balloon, Guards, RoofRun } from '../src/balloon'
-import { Machines } from '../src/hill'
+import { AERIAL_AT, Aerials, NEAR } from '../src/aerials'
+import { Balloon, CLOUD, DROP, Guards, RoofRun } from '../src/balloon'
+import { grove, GROVE, Machines, PLACES } from '../src/hill'
 import { type Bike, DT, spawn, step } from '../src/bike'
 import { Deck, type World } from '../src/world'
 import { makeWorld } from './helpers'
@@ -36,4 +37,24 @@ test('one try on the roof ends in the net, in the street, or with a balloon that
 })
 test('three machines make the noise on the hill; each goes off once, from close by', () => {
   const q = new Machines(100, 50); expect(q.left).toBe(3); expect(q.off(100, 50)).toBeNull(); for (const m of [...q.list]) { expect(q.running(m.kind)).toBe(true); expect(q.off(m.x + 1, m.y)).toBe(m.kind); expect(q.running(m.kind)).toBe(false); expect(q.off(m.x + 1, m.y)).toBeNull() } expect(q.left).toBe(0)
+})
+test('the forest stands thick round the bare top: nobody and nothing of the scene is in a tree', () => {
+  const g = grove(), d = (t: { x: number; y: number }) => Math.hypot(t.x, t.y); expect(g.length).toBeGreaterThan(180); expect(g.every(t => d(t) >= GROVE.from && d(t) <= GROVE.to)).toBe(true); expect(g).toEqual(grove()); expect(g.filter(t => d(t) < 30).length).toBeGreaterThan(60)
+  for (const [x, y] of Object.values(PLACES)) expect(Math.min(...g.map(t => Math.hypot(t.x - x, t.y - y)))).toBeGreaterThan(2.5); for (let a = 0; a < 6.28; a += 0.52) if (Math.abs(a - 4.05) > 0.5) expect(g.some(t => Math.abs(Math.atan2(Math.sin(Math.atan2(t.y, t.x) - a), Math.cos(Math.atan2(t.y, t.x) - a))) < 0.3), `${a}`).toBe(true)
+})
+test('at first there are only voices: a machine is known when he comes close, and whoever finds nothing for a while hears where to go', () => {
+  const q = new Machines(0, 0), [a] = q.list; expect(q.search(0, 0, 1)).toBeNull(); expect(q.hint(0, 0)).toBeNull(); expect(q.search(a.x + 4, a.y, 0.1)).toBe(a); expect(q.search(a.x + 4, a.y, 0.1)).toBeNull(); expect(q.hint(0, 0)).toBe(a); q.off(a.x, a.y); expect(q.hint(0, 0)).toBeNull(); for (let t = 0; t < 25; t++) q.search(0, 0, 1); expect(q.hint(0, 0)).not.toBeNull()
+})
+test('three aerials stand free on the roof, far from each other; one turns while he is beside it and slow, and not while he flies past', () => {
+  const A = new Aerials(d); for (const a of A.list) { expect(d.on(a.x, a.y)).toBe(true); expect(w.blocked(a.x, a.y, 0.8)).toBe(false); expect(d.ramp(a.x, a.y)).toBe(0) } expect(Math.abs(AERIAL_AT[0][0] - AERIAL_AT[1][0])).toBeGreaterThan(15); expect(A.step({ x: A.list[0].x, y: A.list[0].y, vf: 0, vs: 0 }, 1)).toBeNull()
+  A.begin(); const [a, b2, c] = A.list, by = (q: { x: number; y: number }, v = 2) => { for (let t = 0; t < 3; t += DT) { const e = A.step({ x: q.x + 1, y: q.y, vf: v, vs: 0 }, DT); if (e) return e } return null }; expect(by(a, 15)).toBeNull(); expect(A.left).toBe(3); expect(by(a)).toBe('turned'); expect(by(a)).toBeNull(); expect(A.step({ x: b2.x + NEAR + 0.2, y: b2.y, vf: 0, vs: 0 }, 5)).toBeNull(); expect(by(b2)).toBe('turned'); expect(A.clock).toMatch(/^3:(29|3[012])$/); expect(by(c)).toBe('all'); expect(A.on).toBe(false); expect(A.left).toBe(0); A.begin(); expect(A.left).toBe(3)
+})
+test('the run over the roof: pepper comes down where he is going and is shown before, a cloud makes him sneeze once, money flies when he rides through it', () => {
+  const r = new RoofRun(d, w), seen: string[] = []; const [x, y] = d.at(-37, -4.35); b = spawn(w, x, y, d.heading); r.begin(); let first = 0, burst = 0; for (let t = 0; t < 12 && r.on; t += DT) { step(b, { throttle: 1, steer: 0, slide: false }, w, undefined as never); for (const e of r.step(b, DT).more) { seen.push(e.kind); if (e.kind === 'bomb') first ||= t; if (e.kind === 'burst') burst ||= t; if (e.kind === 'bomb') expect(d.local(e.x, e.y)[0]).toBeLessThan(17) } }
+  expect(seen).toContain('bomb'); expect(burst - first).toBeCloseTo(DROP, 1); expect(seen).toContain('cash'); expect(CLOUD).toBeGreaterThan(2)
+  r.begin(); const c = r.cash[0]; expect(r.step({ ...b, x: c.x, y: c.y, z: plan.z }, DT).more.map(e => e.kind)).toContain('cash'); expect(r.step({ ...b, x: c.x, y: c.y, z: plan.z }, DT).more.map(e => e.kind)).not.toContain('cash'); r.begin(); expect(r.cash.every(q => q.on)).toBe(true)
+  r.begin(); r.bombs.push({ x: b.x, y: b.y, t: DROP + 0.1, hit: false }); let n = 0; for (let t = 0; t < 1; t += DT) n += r.step({ ...b, z: plan.z }, DT).more.filter(e => e.kind === 'sneeze').length; expect(n).toBeLessThanOrEqual(1)
+})
+test('the two on the roof go from one chimney to the next, on the roof and never through anything', () => {
+  const g = new Guards(d, w), [x, y] = d.at(-30, -4), was = g.men.map(m => [m.x, m.y]); let far = [0, 0], ran = false; for (let t = 0; t < 40; t += DT) { g.step({ x, y, z: plan.z, vf: 0, vs: 0 }, DT); g.men.forEach((m, k) => { far[k] = Math.max(far[k], Math.hypot(m.x - was[k][0], m.y - was[k][1])); ran ||= m.pace > 3; expect(d.on(m.x, m.y)).toBe(true); expect(w.solid(m.x, m.y)).toBe(false) }) } expect(Math.min(...far)).toBeGreaterThan(3); expect(ran).toBe(true)
 })

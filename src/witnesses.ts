@@ -7,7 +7,7 @@ import { type NightPlan, Pack } from './night'
 import type { Uniforms } from './scene'
 import { Actor, type Stage } from './stage'
 import { Rain } from './weather'
-import { BICYCLE, bicycleGeometry, cameraGeometry, cloudGeometry, cottageGeometry, crankGeometry } from './witnessModels'
+import { BICYCLE, bicycleGeometry, cameraGeometry, cloudGeometry, cottageGeometry, crankGeometry, tuftGeometry } from './witnessModels'
 import type { World } from './world'
 
 type XY = [number, number]
@@ -28,7 +28,7 @@ export class Witnesses {
     this.bikes = [[52, 150, 92], [206, 58, 120], [58, 96, 190]].map(col => { const frame = put(bicycleGeometry(col), 0, 0, 0, false), crank = put(crankGeometry(), 0, 0, 0, false); for (const m of [...frame, ...crank]) { m.rotation.order = 'ZYX'; m.matrixAutoUpdate = true } return { x: 0, y: 0, heading: 0, v: 0, lean: 0, ridden: false, turn: 0, on: true, frame, crank } })
     this.cam = new THREE.Mesh(cameraGeometry(), kit); this.cam.matrixAutoUpdate = false; this.cloud = new THREE.Mesh(cloudGeometry(), kit); scene.add(this.cam, this.cloud)
     this.pack = new Pack(plan.rockyta.dogs, world); const [cx, cy] = plan.jurek.hens; this.hens = Array.from({ length: 7 }, (_, k) => { const a = k * 2.4, r = 0.4 + 0.42 * k; return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, heading: a * 3, v: 0, age: k * 1.37, peck: 0, body: null } })
-    const add = (c: Creature) => { scene.add(c.group); casters.add(c.shadow); c.show(false); return c }; this.born = (kind, g) => { if (kind === 'hen') for (const h of this.hens) h.body = add(new Creature(shared, kind, g)); else this.dogs[kind] = add(new Creature(shared, kind, g)) }; this.storm = new Rain(shared, 1500); this.drip = new Rain(shared, 90, false); scene.add(this.storm.mesh, this.drip.mesh); this.home()
+    const add = (c: Creature) => { scene.add(c.group); casters.add(c.shadow); c.show(false); return c }; this.born = (kind, g) => { if (kind === 'hen') for (const h of this.hens) h.body = add(new Creature(shared, kind, g)); else { this.dogs[kind] = add(new Creature(shared, kind, g)); if (!kind) this.dogs[kind].brush(tuftGeometry(), kit) } }; this.storm = new Rain(shared, 1500); this.drip = new Rain(shared, 90, false); scene.add(this.storm.mesh, this.drip.mesh); this.home()
   }
   dress(c: People) {
     const wet = (q: number[]) => q.map(x => x * 0.62); this.jurek.body.dress(c.jurek, { top: [226, 206, 150], extra: [232, 212, 164], hair: [250, 240, 224] }); this.rockyta.body.dress(c.rockyta, { top: [96, 84, 128], extra: [96, 84, 128], hair: [104, 80, 66] }); this.skinder.body.dress(c.skinder, { top: [150, 122, 92], extra: [150, 122, 92], hair: [240, 238, 232] })
@@ -48,7 +48,9 @@ export class Witnesses {
   /** A child on a bicycle, or beside it. */
   mount(k: number, x: number, y: number, heading: number, v: number) { Object.assign(this.bikes[k], { x, y, heading, v, lean: 0, ridden: true, on: true }); this.kids[k].put({ x, y, heading }) }
 
+  /** Somebody has been at his tail since 3:33. */ shorn = true
   draw(t: number, dt: number, eye: THREE.Vector3, visitor: { x: number; y: number }, busy: boolean) {
+    this.dogs[0]?.shorn(this.shorn)
     const w = this.world, near = (x: number, y: number) => Math.hypot(x - eye.x, y - eye.y) < FAR; this.flash = Math.max(0, this.flash - dt); this.sneeze = Math.max(0, this.sneeze - dt); for (const m of this.things) m.visible = Math.hypot(m.position.x - eye.x, m.position.y - eye.y) < 340
     // by day they look at whoever comes, and Jurek takes a picture now and then
     if (!busy) { for (const a of [this.rockyta, this.skinder, ...this.kids]) a.look = Math.hypot(visitor.x - a.x, visitor.y - a.y) < 16 ? visitor : null; if (near(this.jurek.x, this.jurek.y) && (this.next -= dt) < 0) { this.next = 5 + Math.random() * 6; this.flash = 0.12 } }

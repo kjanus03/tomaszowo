@@ -2,6 +2,7 @@
 import { J } from './rig'
 import * as THREE from 'three'
 import { type Couriers, VAN, type Van } from './ciuchex'
+import { STUN } from './fight'
 import { type Dye, Human, type People } from './cast'
 import type { Uniforms } from './scene'
 import { Builder, CLOTH } from './shapes'
@@ -105,6 +106,8 @@ export function ciuchexModel(c: Couriers, world: World, mat: THREE.Material, dep
   const people = c.people.map(() => { const p = new Human(shared); group.add(p.group); shadow.add(p.shadow); return p })
   // the pistols come out only in a fight
   const loose = (g: THREE.BufferGeometry) => { const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.visible = false; group.add(m); return m }, pistol = pistolGeometry(), pistols = c.people.map(() => loose(pistol)), things = c.people.map((_, k) => k === 0 || k === 1 || k === 3 ? loose(held(k)) : null)
+  /** a pistol flies out of the hand of whoever is knocked out, and stays where it falls */
+  const paces = c.people.map(() => 0), lost = c.people.map(() => ({ on: false, had: false, turn: 0, p: new THREE.Vector3(), v: new THREE.Vector3() })), spin = new THREE.Euler(), floor = (x: number, y: number) => world.ground(x, y)
   return {
     group, shadow, people,
     dress(cast: People) { people.forEach((p, k) => p.dress(cast[`courier${k % 5}`], DYE[k % 5])) },
@@ -112,7 +115,9 @@ export function ciuchexModel(c: Couriers, world: World, mat: THREE.Material, dep
       c.vans.forEach((v, k) => { const d = Math.hypot(v.x - eye.x, v.y - eye.y); vans[k][0].visible = d < 320; vans[k][1].visible = d < 110 })
       c.people.forEach((q, k) => {
         const p = people[k], d = Math.hypot(q.x - eye.x, q.y - eye.y), g = pistols[k], o = things[k]; p.show(d < 170, d < 70); g.visible = false; if (o) o.visible = false; if (d >= 170) return
-        p.group.position.set(q.x, q.y, q.z); p.group.rotation.z = q.heading; p.detail(d); p.pose({ state: q.state, t: t + k * 1.7, phase: k, stride: 0, squat: false, look: q.look, timer: 0 }, dt); if (d > 60) return
+        p.group.position.set(q.x, q.y, q.z); p.group.rotation.z = q.heading; p.detail(d); const act = q.state === 'aim' ? q.act : null; if (act === 'run') paces[k] += dt * 9.6; p.pose({ state: act === 'run' ? 'run' : act === 'hit' ? 'hit' : act === 'duck' ? 'stand' : q.state, t: t + k * 1.7, phase: act === 'run' ? paces[k] : k, stride: act === 'run' ? 1 : 0, squat: act === 'duck', look: q.look, timer: act === 'hit' ? 1 - q.stun / STUN : 0 }, dt); if (d > 60) return
+        const f = lost[k]; if (q.state === 'aim') f.had = true; else if (q.state === 'down' && f.had) { f.had = false; f.on = true; f.p.setFromMatrixPosition(g.matrix); f.v.set(q.vx * 1.2 + Math.random() - 0.5, q.vy * 1.2 + Math.random() - 0.5, 3.4) } else if (q.state === 'stand') f.on = f.had = false
+        if (f.on) { const z = floor(f.p.x, f.p.y) + 0.03; f.v.z -= 9.8 * dt; f.p.addScaledVector(f.v, dt); f.turn += dt * 16; if (f.p.z < z) { f.p.z = z; f.v.set(f.v.x * 0.4, f.v.y * 0.4, Math.abs(f.v.z) > 1 ? -f.v.z * 0.3 : 0); f.turn = f.v.z ? f.turn : 0 } g.visible = true; g.matrix.makeRotationFromEuler(spin.set(f.v.z ? f.turn : 0, Math.PI / 2, 0.7 + k)).setPosition(f.p); return }
         g.visible = q.state === 'aim'; if (g.visible) p.hold('R', g.matrix); else if (k === 2 && q.state === 'stand') { g.visible = true; g.matrix.multiplyMatrices(p.group.matrixWorld, p.rig.m[J.hips]).multiply(BELT) } else if (o && q.state !== 'down') { o.visible = true; p.hold(k === 1 ? 'L' : 'R', o.matrix) }
       })
     },

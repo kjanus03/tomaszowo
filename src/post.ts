@@ -28,6 +28,8 @@ const UP = HEAD + `uniform sampler2D tex,big; uniform vec2 px; void main(){vec3 
 /** Shafts of light: how much open sky lies between a pixel and the sun. */
 const RAYS = HEAD + `uniform sampler2D depth; uniform vec2 sun; void main(){vec2 d=(sun-uv)/22.; float s=0.,w=1.,t=0.; vec2 p=uv+d*ign(gl_FragCoord.xy); for(int i=0;i<22;i++){float in1=step(0.,p.x)*step(p.x,1.)*step(0.,p.y)*step(p.y,1.); s+=w*mix(.35,step(.99999,texture(depth,p).r),in1); t+=w; w*=.965; p+=d;} o=vec4(vec3(s/t),1.);}`
 const ADAPT = HEAD + `uniform sampler2D tex,was; uniform float k; void main(){float s=0.; for(int i=0;i<4;i++)for(int j=0;j<3;j++){vec3 c=texture(tex,vec2(.14+.24*float(i),.18+.28*float(j))).rgb; s+=log(dot(c,vec3(.25,.65,.1))+.0008);} float l=exp(s/12.),w=texture(was,vec2(.5)).r; o=vec4(w>0.?mix(w,l,k):l,0.,0.,1.);}`
+/** By day glow (.028) and shafts are kept low, and a little is taken from the dark: with more there is a milky veil over everything, worst toward the sun.
+ *  Measured: the darkest hundredth of the picture lies at 0.07 of full brightness on photographs of the village, at 0.14 with glow .038 and shafts .052, at 0.11 now. */
 const GRADE = HEAD + DEPTH + `uniform sampler2D tex,glow,ao,rays,lum; uniform vec2 mid,sun; uniform vec3 beam; uniform float blur,flash,aspect,dark,time,sharp,shade,night,punch,tv,eyes,past,print,pulse; uniform vec2 px;
 vec3 curve(vec3 c){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2));}
 void main(){vec2 q=uv; float mask=1.;
@@ -40,11 +42,11 @@ void main(){vec2 q=uv; float mask=1.;
  if(flash>.02){vec2 k=d*flash*.022; c.r=mix(c.r,texture(tex,q-k).r,.7); c.b=mix(c.b,texture(tex,q+k).b,.7);}
  if(past>.01){vec2 k=vec2(.013+.007*sin(time*1.3),.005*cos(time*1.9))*past; c=mix(c,(texture(tex,q+k).rgb+texture(tex,q-k).rgb)*.5,.42*past);}
  float a=mix(1.,texture(ao,q).r,shade); c*=mix(vec3(a),vec3(1.),vec3(.10,.05,0.)*(1.-a));
- c=mix(c,texture(glow,q).rgb,mix(.038,.10,night)+pulse*.05);
+ c=mix(c,texture(glow,q).rgb,mix(.028,.10,night)+pulse*.05);
  c+=beam*texture(rays,q).r*(.35+.65*smoothstep(1.1,.0,length((q-sun)*vec2(aspect,1.))));
  float l=texture(lum,vec2(.5)).r; c*=mix(clamp(pow(.30/max(l,.02),.42),.80,1.26),1.,night);
- c*=1.+flash*.16; c=curve(c);
- float y=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(y),c,mix(1.20,1.08,night)+punch*.1);
+ c*=1.+flash*.16; c=curve(max(c-.003*(1.-night),0.));
+ float y=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(y),c,mix(1.16,1.08,night)+punch*.1);
  c=mix(c,c*c*(3.-2.*c),mix(.30,.12,night)); c*=mix(vec3(.955,.985,1.045),vec3(1.035,1.005,.955),smoothstep(.08,.75,y));
  c*=1.-(.10+.22*blur)*pow(length((uv-.5)*vec2(1.25,1.1)),2.4)*2.2;
  if(dark>.01){float w=dot(c,vec3(.3,.59,.11)),b=.5+.5*sin(time*5.2)*sin(time*2.1),v=smoothstep(.15,.95,length((uv-.5)*vec2(1.25,1.15))+.06*b); c=mix(c,vec3(w*1.02,w*.86,w*.84),dark*.72*(1.-smoothstep(.2,.5,c.r-max(c.g,c.b)))); c=mix(c,c*vec3(.75,.10,.08),v*dark*.62); c+=dark*.05*(h(gl_FragCoord.xy+time)-.5);}
@@ -125,7 +127,7 @@ export class Post {
     const out = Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)), shafts = q.rays && front > 0.1 ? THREE.MathUtils.clamp((1.15 - out) / 0.6, 0, 1) * (1 - f.night) : 0
     if (shafts > 0.01) this.pass(F.rays, this.rays, { depth, sun: [sx, sy] })
     this.v.set(camera.position.x + f.dir[0] * 200, camera.position.y + f.dir[1] * 200, camera.position.z).project(camera); const mid = F.grade.uniforms.mid.value as THREE.Vector2; if (!mid.x) mid.set(0.5, 0.5); if (this.v.z < 1) mid.set(THREE.MathUtils.clamp(this.v.x * 0.5 + 0.5, 0.2, 0.8), THREE.MathUtils.clamp(this.v.y * 0.5 + 0.5, 0.3, 0.7))
-    const L = f.look, beam = F.grade.uniforms.beam.value as THREE.Vector3; beam.copy(f.light).multiplyScalar(0.052 * shafts)
+    const L = f.look, beam = F.grade.uniforms.beam.value as THREE.Vector3; beam.copy(f.light).multiplyScalar(0.032 * shafts)
     this.pass(F.grade, f.style > 0.003 ? this.plain : null, {
       tex: this.target.texture, glow: q.glow ? this.back[0].texture : this.target.texture, ao: q.ao ? this.ao[1].texture : this.white, rays: shafts > 0.01 ? this.rays.texture : this.black, lum: q.glow ? this.lum[this.turn].texture : this.mean, depth, lens,
       sun: [sx, sy], px: [1 / w, 1 / h], blur: f.blur, flash: f.flash, aspect: camera.aspect, dark: f.dark, time: f.time, sharp: 0.55, shade: q.ao ? 0.9 : 0, night: f.night, punch: f.style, tv: L.tv, eyes: L.eyes, past: L.past, print: L.print, pulse: this.pulse,

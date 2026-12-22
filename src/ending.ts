@@ -1,4 +1,4 @@
-/** The bad end as a cutscene: a quiet wide shot, the man with no name talks, raises the revolver, fires once. The player only watches. Rules only. */
+/** The bad end as a cutscene: a quiet wide shot, the man with no name talks, raises the revolver, fires once. E goes on to the next line, Escape to the count. Rules only. */
 import { clamp } from './frame'
 import type { Line } from './story'
 
@@ -23,6 +23,10 @@ export class Ending {
   get since() { return this.at < 0 ? 0 : this.t - this.starts[this.at] }
   /** 0 to 1 through the current shot, for a slow push in */
   get progress() { const k = this.at, a = k < 0 ? 0 : this.starts[k], b = k < 0 ? INTRO : k === this.lines.length - 1 ? this.bang : this.starts[k + 1]; return clamp((this.t - a) / (b - a), 0, 1) }
+  /** Escape: to the count, and once he counts, to the last words. The shot itself is never skipped. */
+  skip() { const k = this.at < this.aimFrom ? this.aimFrom : this.lines.length - 1; if (this.t < this.starts[k]) { this.t = this.starts[k]; this.said = k - 1 } }
+  /** E: enough of this line. */
+  next() { const k = this.at + 1; if (k < this.lines.length && (this.at < 0 || this.since > 0.5)) this.t = this.starts[k] }
   get done() { return this.ended }
   step(dt: number): { line: Line | null; bang: boolean; over: boolean } {
     this.t += dt; const k = this.at, out = { line: null as Line | null, bang: false, over: false }

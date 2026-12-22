@@ -129,10 +129,15 @@ export class Sound {
   /** A shot: `near` 1 next to it, 0 far away. */
   bang(near = 1) { const v = near * near; this.burst(1700, 0.5, 0.12, v * 0.95, 'lowpass'); this.burst(4400, 0.7, 0.05, v * 0.6, 'highpass'); this.ping(120, 0.16, v * 0.8, 'sine', 38); this.burst(700, 0.6, 0.6, v * 0.3, 'lowpass', this.echoIn) }
   ricochet(near: number) { const f = 2400 + Math.random() * 1600; this.ping(f, 0.28, near * 0.1, 'sine', f * 0.35) }
+  /** A bullet meets somebody: a dull blow, a slap of cloth, a grunt; `out`: the last one, with the weight of a falling man and a can that bursts. */
+  thud(near: number, out = false) {
+    this.ping(165, 0.10, 0.95 * near, 'sine', 46); this.burst(520, 0.8, 0.07, 0.9 * near, 'lowpass'); this.burst(2100, 1.2, 0.030, 0.55 * near); this.ping(210 + Math.random() * 50, 0.14, 0.16 * near, 'sawtooth', 120, this.out, 0.05)
+    if (!out) return; this.ping(74, 0.42, 1.0 * near, 'sine', 30, this.out, 0.02); this.burst(3600, 0.6, 0.45, 0.30 * near, 'highpass', this.out, 0.06); this.ping(1250, 0.22, 0.12 * near, 'triangle', 760, this.out, 0.05); this.burst(240, 0.7, 0.22, 0.8 * near, 'lowpass', this.out, 0.42); this.ping(98, 0.2, 0.7 * near, 'sine', 40, this.out, 0.42)
+  }
   /** a bullet going past the ear */
   whiz() { this.burst(3200, 2.5, 0.09, 0.35) }
   empty() { this.burst(5200, 5, 0.025, 0.35) }
-  reload() { for (const t of [0, 0.5, 1.2]) this.burst(3600 - t * 900, 4, 0.03, 0.3, 'bandpass', this.out, t) }
+  reload(near = 1) { for (const t of [0, 0.5, 1.2]) this.burst(3600 - t * 900, 4, 0.03, 0.3 * near, 'bandpass', this.out, t) }
   /** hit: a thump in the chest */
   ouch() { this.ping(80, 0.3, 0.9, 'sine', 40); this.burst(300, 0.8, 0.2, 0.6, 'lowpass') }
   /** One more link in the chain: each a step higher on the scale. */
@@ -145,6 +150,8 @@ export class Sound {
     const c = this.c; if (!c) return; const t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = this.noise; b.type = 'bandpass'; b.Q.value = 1.1; b.frequency.setValueAtTime(500, t); b.frequency.exponentialRampToValueAtTime(2600, t + 0.07); b.frequency.exponentialRampToValueAtTime(300, t + 0.26)
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25 + 0.75 * k, t + 0.07); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.3); p.pan.setValueAtTime(side * 0.35, t); p.pan.linearRampToValueAtTime(side, t + 0.12); s.connect(b).connect(g).connect(p).connect(this.out); s.start(t, Math.random()); s.stop(t + 0.32)
   }
+  /** somebody comes out of a river */ water() { for (const [t, f, g] of [[0, 700, 0.5], [0.5, 520, 0.35], [1.1, 900, 0.4], [1.8, 620, 0.35], [2.6, 480, 0.3]]) { this.burst(f, 1.2, 0.5, g, 'bandpass', this.out, t); this.burst(2600, 0.8, 0.22, g * 0.3, 'bandpass', this.echoIn, t + 0.05) } this.ping(46, 3.4, 0.35, 'sine', 38, this.out) }
+  /** the door of a car, from inside */ door() { this.burst(170, 0.8, 0.22, 1, 'lowpass'); this.ping(64, 0.28, 0.9, 'sine', 40); this.burst(1500, 2, 0.05, 0.4); this.burst(2300, 3, 0.03, 0.35, 'bandpass', this.out, 0.05) }
   /** A crown cap, fizz, and then the kick. */
   gulp() { this.ping(900, 0.05, 0.3, 'square', 260); this.burst(6500, 0.6, 0.5, 0.22, 'highpass', this.out, 0.03); this.ping(60, 0.7, 0.7, 'sawtooth', 210, this.out, 0.05); this.burst(420, 0.7, 0.5, 0.7, 'lowpass', this.out, 0.05) }
   private jet: GainNode | null = null
@@ -157,6 +164,15 @@ export class Sound {
   shutter() { this.burst(4200, 2, 0.04, 0.6); this.burst(1500, 2, 0.06, 0.5, 'bandpass', this.out, 0.07); this.ping(1900, 0.5, 0.05, 'sine', 2600, this.out, 0.12) }
   /** A rubber stamp comes down on a wooden table. */
   stamp() { this.ping(110, 0.22, 1, 'sine', 46); this.burst(420, 0.8, 0.14, 0.9, 'lowpass'); this.burst(2300, 1.4, 0.04, 0.35) }
+  /** A bottle lands among the others; with every one in a row a little higher. */
+  clink(n: number) { const f = 1650 * 2 ** (Math.min(n, 9) * 1.5 / 12); this.ping(f, 0.24, 0.20, 'sine'); this.ping(f * 1.506, 0.16, 0.12, 'sine', undefined, this.out, 0.02); this.ping(f * 2.76, 0.09, 0.07, 'sine', undefined, this.out, 0.012); this.ping(170, 0.09, 0.42, 'sine', 96); this.burst(900, 0.9, 0.05, 0.4) }
+  private diesel: { saw: OscillatorNode; knock: OscillatorNode; gain: GainNode; tone: BiquadFilterNode } | null = null
+  /** The truck: `near` 0 to 1, `v` how fast it goes. */
+  lorry(near: number, v: number) {
+    const c = this.c; if (!c) return; if (!this.diesel) { if (near <= 0) return; const saw = c.createOscillator(), knock = c.createOscillator(), beat = c.createGain(), tone = c.createBiquadFilter(), gain = c.createGain(); saw.type = 'sawtooth'; knock.type = 'square'; beat.gain.value = 0.5; tone.type = 'lowpass'; tone.frequency.value = 420; gain.gain.value = 0; knock.connect(beat).connect(gain.gain); saw.connect(tone).connect(gain).connect(this.out); saw.start(); knock.start(); this.diesel = { saw, knock, gain, tone }; this.dieselBeat = beat }
+    const d = this.diesel, f = 38 + v * 2.6; d.saw.frequency.setTargetAtTime(f, c.currentTime, 0.2); d.knock.frequency.setTargetAtTime(f / 3.2, c.currentTime, 0.2); d.tone.frequency.setTargetAtTime(300 + v * 26, c.currentTime, 0.2); d.gain.gain.setTargetAtTime(near * 0.10, c.currentTime, 0.15); this.dieselBeat!.gain.setTargetAtTime(near * 0.06, c.currentTime, 0.15)
+  }
+  private dieselBeat: GainNode | null = null
   tin() { this.metal(1150, 0.34, 0.7); this.burst(3400, 1, 0.05, 0.5); this.ping(2300, 0.35, 0.10, 'sine', 2250, this.out, 0.02) }
   static() { this.burst(3000, 0.4, 0.5, 0.4); this.burst(6200, 0.6, 0.9, 0.16, 'highpass'); this.ping(50, 0.8, 0.2, 'square') }
   /** Last night: ears that ring, a heart, somebody shouting on the other side of a wall. */
@@ -223,6 +239,7 @@ export class Sound {
   /** the flame under a balloon */ burner(near: number) { this.burst(420, 0.5, 1.4, 0.75 * near, 'lowpass'); this.burst(1500, 0.5, 1.3, 0.30 * near, 'bandpass', this.out, 0.04) }
   /** a lift that has seen better days */ lift() { this.burst(900, 2, 0.12, 0.5); this.ping(58, 1.5, 0.35, 'sawtooth', 66, this.out, 0.12); this.ping(116, 1.5, 0.12, 'square', 132, this.out, 0.12); for (let k = 0; k < 4; k++) this.burst(420, 2, 0.05, 0.35, 'bandpass', this.out, 0.3 + k * 0.33); this.ping(1318, 0.7, 0.18, 'sine', undefined, this.out, 1.62) }
   /** out of a loudspeaker, side B */ scream() { const f = 620 + Math.random() * 260; this.ping(f, 1.3, 0.16, 'sawtooth', f * 1.9, this.echoIn); this.ping(f * 1.02, 1.5, 0.12, 'square', f * 0.6, this.echoIn, 0.35); this.burst(1900, 2.2, 1.4, 0.3, 'bandpass', this.echoIn, 0.05) }
+  /** something stands there in the dark */ ping2() { this.ping(61, 0.9, 0.7, 'sine', 40); this.ping(92, 0.7, 0.3, 'triangle', 58, this.echoIn, 0.04); this.burst(700, 1.5, 0.5, 0.18, 'bandpass', this.echoIn) }
   rattle() { for (let k = 0; k < 9; k++) { const t = k * 0.11 + Math.random() * 0.05, f = 900 + Math.random() * 1500; this.ping(f, 0.12, 0.09, 'triangle', f * 0.8, this.echoIn, t); this.burst(f * 2, 3, 0.05, 0.3, 'bandpass', this.out, t) } }
   /** a plug comes out, and something slows down */ unplug() { this.burst(2600, 3, 0.04, 0.5); this.ping(190, 1.1, 0.3, 'sawtooth', 34, this.out, 0.05); this.burst(500, 0.8, 0.8, 0.3, 'lowpass', this.out, 0.05) }
   /** three slow claps */ claps() { for (const t of CLAPS) { this.burst(1300, 0.8, 0.1, 0.6, 'bandpass', undefined, t); this.burst(1300, 0.8, 0.3, 0.25, 'bandpass', this.echoIn, t) } }

@@ -37,3 +37,7 @@ test('the count to three is filmed close, and the lizard says two', () => {
   const { said } = run(), k = MONOLOGUE.findIndex(l => l.text.startsWith('Liczę do trzech'))
   expect(said[k].shot).toBe('close'); expect(MONOLOGUE[k + 1]).toMatchObject({ who: 'lizard' }); expect(MONOLOGUE[k + 1].text).toMatch(/^Dwa/); expect(said[k + 2].shot).toBe('close'); expect(MONOLOGUE[k + 2].text).toMatch(/^Trzy to ja/)
 })
+test('Escape goes to the count, again to the last words, and never past the shot; E goes on line by line', () => {
+  const e = new Ending(MONOLOGUE, AIM_FROM), said: string[] = [], run = (s: number) => { for (let t = 0; t < s; t += 1 / 60) { const r = e.step(1 / 60); if (r.line) said.push(r.line.text); if (r.bang) said.push('BANG') } }
+  run(4); expect(said).toEqual([MONOLOGUE[0].text]); e.next(); run(0.6); expect(said.at(-1)).toBe(MONOLOGUE[1].text); e.skip(); run(0.2); expect(said.at(-1)).toMatch(/^Liczę do trzech/); expect(said).toHaveLength(3); e.skip(); run(0.2); expect(said.at(-1)).toBe(MONOLOGUE.at(-1)!.text); e.skip(); expect(said).not.toContain('BANG'); run(12); expect(said.filter(s => s === 'BANG')).toHaveLength(1); expect(e.done).toBe(true)
+})

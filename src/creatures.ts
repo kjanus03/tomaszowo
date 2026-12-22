@@ -26,6 +26,10 @@ export class Creature {
   private r = new THREE.Matrix4(); private e = new THREE.Euler(); private body = new THREE.Matrix4(); private p = new THREE.Vector3(); private o = new THREE.Matrix4()
   /** Turns bone `k` about its joint, carried by the body or not. */
   private turn(k: number, x: number, y = 0, z = 0, carried = true) { const [a, b, c] = this.joint[k]; this.p.set(a, b, c); if (carried) this.p.applyMatrix4(this.body); this.r.makeRotationFromEuler(this.e.set(x, y, z)); if (carried && k < 3) this.r.premultiply(this.o.extractRotation(this.body)); this.r.setPosition(this.p); this.limbs[k].multiplyMatrices(this.r, this.o.makeTranslation(-a, -b, -c)) }
+  /** hair on the end of the tail, as long as nobody has cut it off */ private tuft: THREE.Mesh | null = null
+  brush(g: THREE.BufferGeometry, m: THREE.Material) { const [, y, z] = this.joint[2]; this.tuft = new THREE.Mesh(g.translate(0, y, z), m); this.tuft.matrixAutoUpdate = false; this.group.add(this.tuft) }
+  /** Cut off, or not yet. */
+  shorn(yes: boolean) { if (this.tuft) this.tuft.visible = !yes }
   show(on: boolean) { this.group.visible = this.shadow.visible = on }
   /** `glad`: the tail; `sit`: it waits; `peck`: 0 to 1, how far the head is down. */
   draw(x: number, y: number, z: number, heading: number, v: number, t: number, dt: number, o: { glad?: number; sit?: boolean; peck?: number; look?: number; bark?: number } = {}) {
@@ -37,6 +41,7 @@ export class Creature {
       this.turn(1, -0.50 * w + 0.05 * Math.sin(t * 1.7) + 0.35 * (o.bark ?? 0), 0, (o.look ?? 0) + 0.10 * Math.sin(t * 0.9) * (1 - k)); this.turn(2, -0.5 * w, 0, Math.sin(t * (9 + 6 * (o.glad ?? 0))) * (0.12 + 0.55 * (o.glad ?? 0)))
       this.turn(3, 0.62 * s * k); this.turn(4, -0.62 * s * k); this.turn(5, -0.60 * s * k + 1.25 * w); this.turn(6, 0.60 * s * k + 1.25 * w)
     }
+    if (this.tuft) { this.tuft.matrix.copy(this.limbs[2]); this.tuft.matrixWorldNeedsUpdate = true }
     this.group.updateMatrixWorld(); this.shadow.matrix.copy(this.group.matrixWorld); this.shadow.matrixWorldNeedsUpdate = true
   }
 }

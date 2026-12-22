@@ -37,12 +37,14 @@ export async function loadPeople(base: string, file: string): Promise<People> {
 const SKINNING = `in vec4 position; in vec4 bone, weight; uniform mat4 bones[${BONES}]; mat4 limb(){return bones[int(bone.x)]*weight.x+bones[int(bone.y)]*weight.y+bones[int(bone.z)]*weight.z+bones[int(bone.w)]*weight.w;}`
 const VS = `precision highp float; precision highp int; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; ${SKINNING} in vec4 normal, part; in vec2 uvs; out vec3 wp, wn; out vec2 uv; out float deep; flat out int kind;
 void main(){mat4 m=modelMatrix*limb(); vec4 w=m*vec4(position.xyz*${SCALE.toExponential()},1.); wp=w.xyz; wn=mat3(m)*normal.xyz; uv=uvs; deep=part.y/255.; kind=int(part.x+.5); gl_Position=projectionMatrix*viewMatrix*w;}`
-/** Skin lets light through where it turns away from the sun, hair shines in a band, eyes are wet, cloth is only cloth. */
+/** Skin lets light through where it turns away from the sun, hair shines in a band, eyes are wet, cloth is only cloth.
+ *  `SUN`: how much of the sun skin and the rest take by day. With all of it a sunlit face lay at 0.91 of full brightness and a third of it was clipped; a well exposed one is at 0.6 to 0.8. */
+const SUN = 'vec2(.52,.66)'
 const FS = `${LIB}
 uniform sampler2D picture; uniform vec3 dye[8]; uniform float glowing; uniform vec2 phantom; in vec3 wp, wn; in vec2 uv; in float deep; flat in int kind; out vec4 o;
 void main(){vec4 t=texture(picture,uv); if(kind==4&&t.a<.34)discard; vec3 n=normalize(wn),v=normalize(wp-camPos); if(dot(n,v)>.12)n=-n; vec3 c=t.rgb*dye[kind]*(kind==0?.74:.84)*mix(vec3(1.),vec3(.085,.028,.024),clamp(deep,0.,1.)); if(kind==0)c=mix(vec3(dot(c,vec3(.34,.56,.10))),c,.84); float sh=shadow(wp,n),nl=dot(n,sunDir),face=max(-dot(n,v),0.),rim=pow(1.-face,4.);
  vec3 lit=kind==0?clamp((nl+vec3(.30,.21,.17))/(1.+vec3(.30,.21,.17)),0.,1.):vec3(kind==4?clamp(nl*.7+.3,0.,1.):max(nl,0.));
- vec3 l=ambCol*(.62+.38*n.z)+sunCol*lit*sh+street(wp.xy+n.xy*.3)*(.75+.25*n.z)+fireAt(wp.xy)*(.10+max(dot(n,normalize(vec3(fire.xy-wp.xy,.35))),0.)*.75)*mix(.6,.62,night); vec3 r=reflect(v,n); float s=max(dot(r,sunDir),0.); vec3 sky=mix(horCol,ambCol,clamp(r.z*1.4,0.,1.)); c*=l;
+ vec3 l=ambCol*(.62+.38*n.z)+sunCol*lit*sh*mix(kind==0?${SUN}.x:${SUN}.y,1.,night)+street(wp.xy+n.xy*.3)*(.75+.25*n.z)+fireAt(wp.xy)*(.10+max(dot(n,normalize(vec3(fire.xy-wp.xy,.35))),0.)*.75)*mix(.6,.62,night); vec3 r=reflect(v,n); float s=max(dot(r,sunDir),0.); vec3 sky=mix(horCol,ambCol,clamp(r.z*1.4,0.,1.)); c*=l;
  if(kind==0)c+=sunCol*sh*(pow(s,18.)*.045+pow(s,70.)*.05)+sky*rim*.10; else if(kind==4)c+=sunCol*sh*pow(max(1.-abs(dot(normalize(sunDir-v),normalize(vec3(n.xy*.25,1.)))),0.),9.)*.10*t.r+sky*rim*.10; else if(kind==6)c+=sunCol*sh*pow(s,240.)*1.6+sky*(.04+.4*rim); else if(kind==3)c+=sunCol*sh*pow(s,40.)*.12+sky*rim*.16; else c+=sky*rim*.07;
  if(kind==6&&glowing>0.&&t.r>.45&&t.g<.35)c+=vec3(1.,.04,.01)*glowing*3.; if(hell.w>.01&&length(wp.xy-hell.xy)<.8)c+=vec3(1.,.045,.012)*hell.w*.55*pow(1.-face,2.5);
  if(phantom.x>0.){float e=pow(1.-face,1.5),low=smoothstep(.10,1.0,wp.z-phantom.y),w=.75+.25*sin(time*7.+wp.z*13.+wp.x*5.); o=vec4(kind==6?vec3(1.6,1.9,2.2)*phantom.x*low:vec3(.30,.50,.86)*(.10+1.05*e)*phantom.x*low*w,.30*phantom.x*low); return;}

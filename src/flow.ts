@@ -6,7 +6,7 @@ import { clamp } from './frame'
 import { tune } from './tune'
 import type { World } from './world'
 
-export type Trick = 'slide' | 'close' | 'air' | 'smash' | 'bottle'
+export type Trick = 'slide' | 'close' | 'air' | 'smash' | 'bottle' | 'beer'
 export interface Chain { points: number; times: number; list: { trick: Trick; text: string; points: number }[]; left: number }
 export type Best = { slide: number; air: number; chain: number; speed: number }
 export type FlowEvent = { kind: 'trick'; trick: Trick; points: number; text: string; times: number } | { kind: 'paid'; points: number; text: string; full: boolean } | { kind: 'lost'; points: number } | { kind: 'best'; what: keyof Best; value: number }
@@ -15,7 +15,7 @@ export const HOLD = 2.3
 const FAST = 11, SIP = 0.1, DRINK = 0.31, FULL = 1000, SEE = 1.15
 const WORDS: Record<Trick, [number, string][]> = {
   slide: [[34, 'POŚLIZG BEZ KOŃCA'], [18, 'DŁUGI POŚLIZG'], [0, 'POŚLIZG']], air: [[1.7, 'LOT DO BUKOWINY'], [1.05, 'WIELKI SKOK'], [0, 'SKOK']],
-  close: [[0.8, 'O WŁOS'], [0.5, 'ZA BLISKO'], [0, 'BLISKO']], smash: [[0, 'ROZWAŁKA']], bottle: [[14, 'CO ZA RZUT'], [0, 'PROSTO W CEL']],
+  close: [[0.8, 'O WŁOS'], [0.5, 'ZA BLISKO'], [0, 'BLISKO']], smash: [[0, 'ROZWAŁKA']], bottle: [[14, 'CO ZA RZUT'], [0, 'PROSTO W CEL']], beer: [[6, 'HARNAŚ PŁACZE ZE SZCZĘŚCIA'], [4, 'ZBÓJNICKA KREW'], [2, 'JEST NASTĘPNE'], [0, 'MAM PIWO']],
 }
 const PRAISE: [number, string][] = [[1600, 'LEGENDA TOMASZOWA'], [900, 'KAMIL POWINIEN TO ZOBACZYĆ'], [450, 'KTO GO TEGO NAUCZYŁ?'], [160, 'NIEŹLE, MŁODY'], [0, 'ŁADNIE']]
 const say = (l: [number, string][], x: number) => l.find(([a]) => x >= a)![1]

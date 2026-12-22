@@ -13,6 +13,7 @@ void main(){kind=ib.w; t=age; q=position.xy; wp=ia.xyz; vec4 c=viewMatrix*vec4(i
 const DOT = LIB + `in vec2 q; in vec3 wp; flat in float kind, t, near; out vec4 o;
 void main(){float r=length(q); vec3 l=ambCol+sunCol*.35+lamps(wp.xy)*1.2; float g=night>.5?2.1:.6;
  if(kind<.5){float a=max(0.,1.-r)*(1.-t*t); o=vec4(mix(vec3(1.,.15,.006),vec3(1.,.72,.30),a)*a*7.,0.); return;}
+ if(kind>10.5){vec2 e=vec2(q.x/max(.18,abs(sin(t*21.+wp.x*3.))),q.y*2.0); if(max(abs(e.x),abs(e.y))>1.)discard; float rim=step(.78,max(abs(e.x),abs(e.y))),m=step(length(e*vec2(1.,.55)),.34); o=vec4(expose(mix(mix(vec3(.16,.26,.11),vec3(.52,.50,.36),rim),vec3(.40,.42,.26),m)*(l*(night>.5?2.2:1.)+.05)),1.)*(1.-smoothstep(.85,1.,t)); return;}
  if(kind>9.5){if(r>1.)discard; o=vec4(expose(mix(vec3(.75,.52,.03),vec3(1.,.86,.30),fract(wp.x*13.3+wp.z*7.1))*(l*(night>.5?1.5:.9)+.10)),1.)*(1.-smoothstep(.75,1.,t)); return;}
  if(kind>8.5){if(r>1.)discard; o=vec4(expose(mix(vec3(.035,.020,.010),vec3(.16,.10,.05),fract(wp.x*17.3+wp.y*9.1))*(l*(night>.5?1.7:.9)+.02)),1.)*(1.-smoothstep(.75,1.,t)); return;}
  if(kind>7.5){float a=max(0.,1.-r); a*=a; o=vec4(mix(vec3(.12,.35,1.),vec3(1.,.30,.02),smoothstep(.0,.35,t))*a*(1.-t)*9.,0.); return;}

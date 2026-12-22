@@ -12,6 +12,7 @@ export const AT = {
   balloon: [1720, 350, 328, 240], sale: [900, 800, 390, 110], glyphs: [900, 915, 390, 105],
   ciuchex: [0, 1024, 1000, 330], soda: [1000, 1024, 760, 1000], skinder: [0, 1360, 380, 150], price: [380, 1360, 380, 240], rear: [0, 1610, 760, 150], can: [760, 1360, 220, 300], vplate: [0, 1770, 400, 100], weather: [0, 1880, 960, 160], kompot: [1770, 1040, 220, 300], school: [1770, 1360, 270, 110], gas: [1770, 1480, 270, 110], meteo: [1770, 1600, 270, 110], zero: [1770, 1720, 270, 110],
   t2: [0, 2048, 1200, 170], etap: [1200, 2048, 848, 170], site: [0, 2218, 640, 342], vote: [640, 2218, 300, 342], skip: [940, 2218, 500, 120], three: [1440, 2218, 200, 240], mesh: [1640, 2218, 256, 256],
+  tani: [940, 2342, 500, 104], people: [940, 2450, 500, 104],
 } as const
 export type Sticker = keyof typeof AT
 
@@ -88,7 +89,7 @@ export async function stickers() {
     g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(x + 12, y + 18, 9, H2 - 40); g.fillStyle = '#f6f1df'; g.save(); g.translate(w / 2, y + H2 * 0.42); g.rotate(-0.05); g.fillRect(-W2 * 0.40, -32, W2 * 0.80, 64); g.fillStyle = '#20306e'; text('kompot', 0, 0, 52, 'Caveat'); g.restore()
     for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#d32d36' : '#f7f1ea'; g.fillRect(w * 0.06 + i * w * 0.098, h * 0.045 + j * h * 0.042, w * 0.1, h * 0.044) } g.fillStyle = '#8a6a3c'; g.fillRect(w * 0.1, h * 0.198, w * 0.8, 7)
   })
-  for (const [n, a, b, col] of [['school', 'WŁASNOŚĆ SZKOŁY', 'DYSKOTEKA', '#e9e2cc'], ['gas', 'NIE DOTYKAĆ', 'GAZOWNIA', '#f2c22b'], ['meteo', 'INSTYTUT', 'POGODY', '#dfe6ea'], ['zero', 'CIUCHEX', '0,0%', '#ffd21f']] as const) on(n, (w, h) => { board(w, h, col); g.fillStyle = INK; text(a, w / 2, h * 0.30, 32, 'Barlow Condensed'); text(b, w / 2, h * 0.68, n === 'zero' ? 58 : 44, 'Anton', w - 30) })
+  for (const [n, a, b, col] of [['school', 'WŁASNOŚĆ SZKOŁY', 'DYSKOTEKA', '#e9e2cc'], ['gas', 'NIE DOTYKAĆ', 'GAZOWNIA', '#f2c22b'], ['meteo', 'INSTYTUT', 'POGODY', '#dfe6ea'], ['zero', 'CIUCHEX', '0,0%', '#ffd21f']] as const) on(n, (w, h) => { board(w, h, col); g.fillStyle = INK; text(a, w / 2, h * (n === 'zero' ? 0.19 : 0.30), n === 'zero' ? 27 : 32, 'Barlow Condensed'); text(b, w / 2, h * 0.68, n === 'zero' ? 58 : 44, 'Anton', w - 30) })
   on('weather', (w, h) => { g.clearRect(0, 0, w, h); brush('BALON POGODOWY', w / 2, h / 2, 118, '#1a1a1c', 0.55) })
   on('soda', (w, h) => {
     const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#fff04a'); q.addColorStop(0.6, '#ffd21f'); q.addColorStop(1, '#8fd33a'); g.fillStyle = q; g.fillRect(0, 0, w, h)
@@ -139,6 +140,8 @@ export async function stickers() {
   })
   on('skip', (w, h) => { g.fillStyle = '#e9c22a'; g.fillRect(0, 0, w, h); g.fillStyle = INK; text('GRUZ · REMONT SZKÓŁ', w / 2, 42, 50, 'Barlow Condensed'); text('ŻAGAŃ · ETAP III', w / 2, 92, 40, 'Barlow Condensed') })
   on('mesh', (w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#9ea3a8'; g.lineWidth = 3; for (let k = 2; k < w; k += 16) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, h); g.stroke() } for (let k = 2; k < h; k += 32) { g.beginPath(); g.moveTo(0, k); g.lineTo(w, k); g.stroke() } g.lineWidth = 8; g.strokeRect(4, 4, w - 8, h - 8) })
+  on('tani', (w, h) => { g.fillStyle = '#efe6c8'; g.fillRect(0, 0, w, h); g.fillStyle = '#a81f1c'; g.fillRect(0, 0, w, 9); g.fillRect(0, h - 9, w, 9); text('BROWAR TANI', w / 2, 46, 58); g.fillStyle = '#1f4a30'; text('PIWO DOBRE, BO TANIE', w / 2, 82, 21, 'Barlow Condensed') })
+  on('people', (w, h) => { g.fillStyle = '#f4f0e2'; g.fillRect(0, 0, w, h); brush('DLA LUDZI', w / 2, h / 2 + 4, 78, '#a81f1c', 0.2) })
   on('three', (w, h) => { g.clearRect(0, 0, w, h); brush('3', w / 2, h / 2 + 6, 220, '#c8191f', 1) })
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t
 }

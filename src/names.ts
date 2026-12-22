@@ -4,15 +4,15 @@ import type { Line } from './story'
 
 /** the seven at the campfire, seat by seat; the first one plays the guitar */
 export const SEATS = ['ALAN', 'MATI', 'CHUDY', 'KACPER', 'ŁYSY', 'BOBIK', 'SEBA']
-/** three at the van by the playground (the one who counts the money is told to shut up by name: Zbychu, who also drives, as on the waybill), three selling T-shirts on Brzozowa */
-export const COURIERS = ['MIETEK', 'ZBYCHU', 'PAT', 'HENIEK', 'ROMEK', 'JANUSZ']
+/** six couriers and one name: it was in the contract */
+export const COURIERS = Array.from({ length: 6 }, () => 'PAT')
 /** villagers have no names: they are called by how they look */
 export const PEOPLE: Record<Kind, string> = { hoodie: 'CHŁOPAK W BLUZIE', tracksuit: 'DRES', skater: 'SKEJT', gran: 'BABCIA', dad: 'SĄSIAD', grunge: 'DŁUGOWŁOSY', football: 'KIBIC', girl: 'DZIEWCZYNA' }
 /** a voice with nobody to be seen */
 export const SOMEBODY = 'KTOŚ'
 
-/** those who met Kamil in the night before */
-const NIGHT_PEOPLE: Partial<Record<string, string>> = { kamil: 'KAMIL', jurek: 'JERZY „JUREK”', k0: 'PRZEMOKNIĘTY', k1: 'BARDZIEJ PRZEMOKNIĘTA', k2: 'NAJBARDZIEJ PRZEMOKNIĘTY', rockyta: 'ROCKYTA', skinder: 'SKINDER', ghost: 'DUCHY' }
+/** those who met Kamil in the night before, and the two on the beer truck */
+const NIGHT_PEOPLE: Partial<Record<string, string>> = { kamil: 'KAMIL', jurek: 'JERZY „JUREK”', k0: 'PRZEMOKNIĘTY', k1: 'BARDZIEJ PRZEMOKNIĘTA', k2: 'NAJBARDZIEJ PRZEMOKNIĘTY', rockyta: 'ROCKYTA', skinder: 'SKINDER', ghost: 'DUCHY', harnas: 'HARNAŚ', driver: 'KIEROWCA' }
 export function speaker(who: Line['who']): string {
   if (typeof who === 'number') return SEATS[who]
   if (who === 'domel') return 'DOMEL'

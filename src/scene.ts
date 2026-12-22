@@ -7,6 +7,7 @@ import * as S from './shaders'
 import { geometry, lampGeometry, tuftGeometry } from './shapes'
 import { grassTexture, noiseTexture } from './textures'
 import { buildTrees } from './trees'
+import { grove } from './hill'
 import { mound, BOUNDS, GRID } from './world'
 
 export type Uniforms = Record<string, THREE.IUniform>
@@ -67,7 +68,7 @@ function instanced(g: THREE.BufferGeometry, ia: Float32Array, ib: Float32Array) 
 export function buildScene(d: WorldData, renderer: THREE.WebGLRenderer, sheet: THREE.Texture) {
   const scene = new THREE.Scene(), casters = new THREE.Scene(); scene.matrixAutoUpdate = casters.matrixAutoUpdate = false
   const v3 = () => ({ value: new THREE.Vector3() }), num = (value: number) => ({ value })
-  const shared: Uniforms = { sunDir: v3(), sunCol: v3(), ambCol: v3(), horCol: v3(), zenCol: v3(), camPos: v3(), headPos: v3(), headDir: v3(), hell: { value: new THREE.Vector4() }, fire: { value: new THREE.Vector4() }, alien: { value: new THREE.Vector4() }, night: num(0), time: num(0), fogD: num(0), haze: num(0), lightmap: { value: picture(d.images.lightmap, false, false) }, noiseTex: { value: noiseTexture() }, shadowTex: { value: null }, shMat: { value: new THREE.Matrix4() } }
+  const shared: Uniforms = { sunDir: v3(), sunCol: v3(), ambCol: v3(), horCol: v3(), zenCol: v3(), camPos: v3(), headPos: v3(), headDir: v3(), hell: { value: new THREE.Vector4() }, fire: { value: new THREE.Vector4() }, big: num(1), dark: { value: new THREE.Vector3(0, 0, 1e5) }, alien: { value: new THREE.Vector4() }, night: num(0), time: num(0), fogD: num(0), haze: num(0), lightmap: { value: picture(d.images.lightmap, false, false) }, noiseTex: { value: noiseTexture() }, shadowTex: { value: null }, shMat: { value: new THREE.Matrix4() } }
   const mat = (vs: string, fs: string, own: Uniforms = {}, o: THREE.ShaderMaterialParameters = {}) => material(shared, vs, fs, own, o)
 
   // ground
@@ -120,6 +121,7 @@ export function buildScene(d: WorldData, renderer: THREE.WebGLRenderer, sheet: T
     for (const [n, v] of [['sunDir', now.dir], ['sunCol', now.sun], ['ambCol', now.amb], ['horCol', now.hor], ['zenCol', now.zen]] as const) shared[n].value.set(...v as [number, number, number])
     shared.sunDir.value.normalize(); shared.night.value = now.night; shared.haze.value = now.haze; shared.fogD.value = 0.00042 + 0.0006 * now.night; glow.visible = now.night > 0
   }
+  let stems: number[] = []   // nobody walks through the trees on the hill
   let level = LEVELS[0], hill: { x: number; y: number; r: number; h: number } | null = null
   const api = {
     scene, casters, shared, props, depth, trees,
@@ -130,7 +132,7 @@ export function buildScene(d: WorldData, renderer: THREE.WebGLRenderer, sheet: T
     setLight(n: Light, seconds = 0) { api.light = n; from = now; to = LIGHTS[n]; span = seconds; gone = 0; light(seconds ? 0 : 1) },
     /** Puts up a hill as a film set, or takes it away: the ground, the grass and whoever walks on it know it. */
     mound(m: { x: number; y: number; r: number; h: number } | null) {
-      if (!!m === !!flat) return; const at = m ?? hill!; if (m) { flat = mound(H, m); hill = m } else { flat!(); flat = null }
+      if (!!m === !!flat) return; const at = m ?? hill!; if (m) { flat = mound(H, m); hill = m; trees.plant(grove().map(t => ({ ...t, x: m.x + t.x, y: m.y + t.y, z: d.world.ground(m.x + t.x, m.y + t.y) }))); stems = grove().filter(t => Math.hypot(t.x, t.y) < 30).flatMap(t => d.world.block(m.x + t.x, m.y + t.y, 0.3)) } else { flat!(); flat = null; trees.plant([]); d.world.unblock(stems.splice(0)) }
       for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) { const x0 = BOUNDS.x0 + a * 300, y0 = BOUNDS.y0 + b * 320; if (at.x + at.r < x0 - 5 || at.x - at.r > x0 + 305 || at.y + at.r < y0 - 5 || at.y - at.r > y0 + 325) continue; const q = tiles[a][b]; q.geometry.dispose(); q.geometry = tileOf(a, b) } halves(); hmap.needsUpdate = true
     },
     setNight(n: number, seconds = 0) { api.setLight(n > 0.5 ? 'night' : 'morning', seconds) },

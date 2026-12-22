@@ -8,8 +8,10 @@ interface P { x: number; y: number; z: number }
 export interface Shot { from: V; to?: V; at: V; at2?: V; fov: number; fov2?: number; secs?: number; hand?: number; look?: Partial<Look>; roll?: number; /** something that moves: the shot goes with it, all points counted from it */ on?: P; /** something that moves: the eye follows it, `at` counted from it */ aim?: P }
 export interface Beat {
   shot?: string; line?: Line
-  /** seconds, instead of the time it takes to read the line */
+  /** seconds; a line stays at least as long as it takes to read it */
   hold?: number
+  /** somebody interrupts this line: `hold` is all it gets */
+  cut?: true
   do?: string
   /** stops here until `done` is called with the same word */
   wait?: string
@@ -19,17 +21,17 @@ export interface Beat {
 }
 export interface Question { id: string; options: { text: string; then: Beat[] }[] }
 
-const FIRM = 0.28
+const FIRM = 0.28, /** whoever has just pressed E to talk may press it twice */ START = 0.8
 export class Director {
   asking: Question | null = null; waiting: string | null = null
-  private queue: Beat[] = []; private left = 0; private age = 0; private shots: Record<string, Shot> = {}; private name = ''; private shotAge = 0; private over: () => void = () => {}; private last: Question | null = null; private fast = false; private events: string[] = []
+  private queue: Beat[] = []; private left = 0; private age = 0; private since = 0; private shots: Record<string, Shot> = {}; private name = ''; private shotAge = 0; private over: () => void = () => {}; private last: Question | null = null; private fast = false; private events: string[] = []
   on = false
 
-  play(beats: Beat[], shots: Record<string, Shot>, over: () => void) { this.queue = [...beats]; this.shots = shots; this.over = over; this.on = true; this.left = 0; this.name = ''; this.asking = this.last = null; this.waiting = null; this.fast = false; this.events = [] }
+  play(beats: Beat[], shots: Record<string, Shot>, over: () => void) { this.queue = [...beats]; this.shots = shots; this.over = over; this.on = true; this.left = this.since = 0; this.name = ''; this.asking = this.last = null; this.waiting = null; this.fast = false; this.events = [] }
   /** the shot now, and 0 to 1 how far along it is */
   get view() { const s = this.shots[this.name]; return s ? { name: this.name, shot: s, k: Math.min(1, this.shotAge / (s.secs ?? 5)), age: this.shotAge } : null }
   /** E: enough of this line. */
-  next() { if (this.on && !this.asking && !this.waiting && this.age > FIRM) this.left = 0 }
+  next() { if (this.on && !this.asking && !this.waiting && this.age > FIRM && this.since > START) this.left = 0 }
   /** Escape: enough of all of it. Questions and things to do still stop it. */
   skip() { if (this.on && !this.asking && !this.waiting) { this.fast = true; this.left = 0 } }
   /** what still has to happen, for the one who is told that the scene is over */
@@ -42,13 +44,13 @@ export class Director {
 
   step(dt: number): { line: Line | null; events: string[] } {
     let line: Line | null = null; if (!this.on) return { line, events: [] }
-    this.age += dt; this.shotAge += dt; this.left -= dt
+    this.age += dt; this.since += dt; this.shotAge += dt; this.left -= dt
     while (this.on && !this.asking && !this.waiting && this.left <= 1e-9) {
       const b = this.queue.shift(); if (!b) { this.on = false; this.name = ''; this.over(); break }
       this.age = 0; if (b.shot && b.shot !== this.name) { this.name = b.shot; this.shotAge = 0 } if (b.do) this.events.push(b.do)
       if (b.again) { this.asking = this.last; this.fast = false; break } if (b.ask) { this.asking = b.ask; this.fast = false; break } if (b.wait) { this.waiting = b.wait; this.fast = false; break }
       if (this.fast) continue
-      if (b.line) line = b.line; this.left = b.hold ?? (b.line ? Speech.time(b.line.text) : 0)
+      if (b.line) line = b.line; this.left = Math.max(b.hold ?? 0, b.line && !b.cut ? Speech.time(b.line.text) : 0)
     }
     return { line, events: this.events.splice(0) }
   }

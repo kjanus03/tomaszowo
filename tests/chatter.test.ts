@@ -1,14 +1,16 @@
 import { expect, test } from 'vitest'
-import { Chatter, DOMEL, KAMIL } from '../src/chatter'
+import { BEER, Chatter, DOMEL, EVENTS, KAMIL, LIFE, PLACES } from '../src/chatter'
 import { rng } from '../src/textures'
 
-const listen = (s: number, c = new Chatter(rng(3))) => { const out: [number, string][] = []; for (let t = 0; t < s; t += 0.1) { const l = c.idle(t); if (l) out.push([t, l]) } return out }
-test('nobody talks over somebody who has just spoken', () => { const c = new Chatter(rng(3)); c.hush(6); for (let t = 6; t < 11.9; t += 0.1) expect(c.idle(t)).toBeNull() })
-test('the village has its four lines', () => expect([...KAMIL, ...DOMEL]).toEqual(expect.arrayContaining(['Muszę zadzwonić do Kamila.', 'Gdzie jest Kamil?', 'Domel jest niebezpieczny', 'Domel znowu pijany!'])))
-test('somebody says something now and then, starting within 12 s, never the same twice in a row', () => {
-  const l = listen(300); expect(l[0][0]).toBeLessThan(12); expect(l.length).toBeGreaterThan(12); expect(l.length).toBeLessThan(26)
-  for (let k = 1; k < l.length; k++) { expect(l[k][1]).not.toBe(l[k - 1][1]); expect(l[k][0] - l[k - 1][0]).toBeGreaterThan(8) }
-  expect(new Set(l.map(q => q[1]))).toEqual(new Set([...KAMIL, ...DOMEL]))
+const listen = (s: number, c = new Chatter(rng(3)), at?: { x: number; y: number }) => { const out: [number, string][] = []; for (let t = 0; t < s; t += 0.1) { const l = c.idle(t, at); if (l) out.push([t, l]) } return out }, all = [...KAMIL, ...DOMEL, ...LIFE, ...BEER, ...PLACES.flatMap(p => p.lines)]
+test('nobody talks over somebody who has just spoken', () => { const c = new Chatter(rng(3)); c.hush(8); for (let t = 8; t < 13.9; t += 0.1) expect(c.idle(t)).toBeNull() })
+test('the four lines the village began with are still there, among more than thirty; none twice, and every one fits on the screen', () => { expect(all).toEqual(expect.arrayContaining(['Muszę zadzwonić do Kamila.', 'Gdzie jest Kamil?', 'Domel jest niebezpieczny', 'Domel znowu pijany!'])); expect(all.length).toBeGreaterThan(30); expect(new Set(all).size).toBe(all.length); for (const l of [...all, ...Object.values(EVENTS).flat()]) expect(l.length, l).toBeLessThan(56) })
+test('somebody says something now and then, every half a minute or so, and nothing comes back within ten minutes', () => {
+  const l = listen(1500); expect(l[0][0]).toBeLessThan(12); expect(l.length).toBeGreaterThan(24); expect(l.length).toBeLessThan(60); const last = new Map<string, number>()
+  l.forEach(([t, s], k) => { if (k) expect(t - l[k - 1][0]).toBeGreaterThan(24); if (last.has(s)) expect(t - last.get(s)!).toBeGreaterThan(600); last.set(s, t) }); expect(new Set(l.map(q => q[1])).size).toBeGreaterThan(18)
 })
-test('a fall is always noticed: Domel is drunk again', () => { const c = new Chatter(rng(1)); expect(c.about('fall', 5)).toBe('Domel znowu pijany!'); expect(c.idle(6)).toBeNull(); expect(c.idle(11)).toBeNull() })
-test('knocking someone over makes Domel dangerous, but not every time', () => { const c = new Chatter(rng(2)); let n = 0; for (let k = 0; k < 40; k++) { const l = c.about('person', k * 20); if (l) { n++; expect(DOMEL).toContain(l) } } expect(n).toBeGreaterThan(8); expect(n).toBeLessThan(36) })
+test('they talk about where he is', () => { const [school] = PLACES, l = listen(300, new Chatter(rng(5)), { x: school.at[0], y: school.at[1] }).map(q => q[1]); expect(l.some(s => school.lines.includes(s))).toBe(true); expect(listen(900, new Chatter(rng(5)), { x: -440, y: -138 }).some(q => PLACES.flatMap(p => p.lines).includes(q[1]))).toBe(false) })
+test('what is new is talked about, and what is over is not', () => { const c = new Chatter(rng(4)); c.topic(BEER, KAMIL); const l = listen(1200, c).map(q => q[1]); expect(l.some(s => BEER.includes(s))).toBe(true); expect(l.some(s => KAMIL.includes(s))).toBe(false) })
+test('a fall is always noticed: Domel is drunk again, and the next time they have something else to say', () => { const c = new Chatter(rng(1)); expect(c.about('fall', 5)).toBe('Domel znowu pijany!'); expect(c.idle(6)).toBeNull(); expect(c.idle(11)).toBeNull(); expect(EVENTS.fall.slice(1)).toContain(c.about('fall', 40)) })
+test('knocking someone over makes Domel dangerous, but not every time; shots are noticed once in a while', () => { const c = new Chatter(rng(2)); let n = 0; for (let k = 0; k < 40; k++) { const l = c.about('person', k * 20); if (l) { n++; expect(EVENTS.person).toContain(l) } } expect(n).toBeGreaterThan(8); expect(n).toBeLessThan(36); const d = new Chatter(rng(2)); expect(EVENTS.shot).toContain(d.about('shot', 10)); expect(d.about('shot', 12)).toBeNull(); expect(d.about('shot', 200)).not.toBeNull() })
+test('the first thing anybody says is about Kamil, wherever the rider is', () => { for (const r of [0, 0.3, 0.99]) { const c = new Chatter(() => r); expect(KAMIL).toContain(c.idle(10, { x: 448, y: 88 })) } const c = new Chatter(() => 0); c.topic([], KAMIL); expect(KAMIL).not.toContain(c.idle(10)) })

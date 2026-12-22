@@ -16,8 +16,10 @@ export interface Stagehands {
   /** the clock and what to do, null puts it away */ when(clock: string | null, task?: string, hint?: string): void
   cam(text: string | null): void; pin(at: XY | null, up?: number): void; busy(): boolean
   /** what is still running on the hill, while Domel is there */ machines(): Machines | null
+  /** lightning, just now */ bolt(): boolean
 }
-const TASK: Record<Part, string> = { flee: 'Biegnij. Z Shiftem szybciej.', jurek: 'Idź do światła.', kids: 'Od latarni do latarni. One nie znoszą światła.', rockyta: 'Uspokój psy. E głaszcze.', skinder: 'UCIEKAJ!', garage: 'Garaż 14. Masz klucz.', trail: 'Dom z kamerami!', plugs: 'Wyłącz maszyny.' }
+const TASK: Record<Part, string> = { flee: 'Biegnij. Z Shiftem szybciej.', jurek: 'Idź do światła.', kids: 'Od latarni do latarni. One nie znoszą światła.', rockyta: 'Uspokój psy. E głaszcze.', skinder: 'UCIEKAJ!', garage: 'Garaż 14. Masz klucz.', trail: 'Dom z kamerami!', plugs: 'Znajdź, kto tam krzyczy.' }
+const FOUND = 'Wyłącz maszyny.'
 const facing = (a: XY, b: XY) => Math.atan2(-(b[0] - a[0]), b[1] - a[1])
 
 export class Played {
@@ -70,13 +72,16 @@ export class Played {
   }
   /** E switches off the one in reach; with every machine two of the ghosts are gone. True when it is quiet. */
   private pull(E: boolean, dt: number) {
-    const q = this.o.machines(), w = this.walker, D = this.stage.domel; if (!q) return true; const at = q.reach(w.x, w.y), n = q.list.length; this.o.when('4:04', at ? 'Naciśnij E, aby wyłączyć' : `${TASK.plugs} ${n - q.left}/${n}`)
-    const next = q.list.filter(m => m.on).sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0]; this.o.pin(next ? [next.x, next.y] : null, next?.kind === 'smoke' ? 1.3 : 2.9)
+    const q = this.o.machines(), w = this.walker, D = this.stage.domel; if (!q) return true; const found = q.search(w.x, w.y, dt); if (found) { this.o.sound('found'); this.o.shake(0.25) }
+    const at = q.reach(w.x, w.y), n = q.list.length, known = q.list.some(m => m.seen); this.o.when('4:04', at ? 'Naciśnij E, aby wyłączyć' : known ? `${FOUND} ${n - q.left}/${n}` : TASK.plugs)
+    const next = q.hint(w.x, w.y); this.o.pin(next ? [next.x, next.y] : null, next?.kind === 'smoke' ? 1.3 : 2.9)
+    // in the light of a bolt one of them stands right in front of him
+    const near = this.folk.ghosts.find(g => g.here); if (this.o.bolt() && near && !w.held) { this.close = 0.55; const s = Math.sin(w.heading), c = Math.cos(w.heading); near.x = w.x - s * 5.2 + c * 0.9; near.y = w.y + c * 5.2 + s * 0.9; near.heading = facing([near.x, near.y], [w.x, w.y]); this.o.sound('ghost') } this.close = Math.max(0, this.close - dt)
     if (E && at && !w.held) { const k = q.off(w.x, w.y)!; w.heading = facing([w.x, w.y], [at.x, at.y]); w.held = 0.7; D.grip = new THREE.Vector3(at.x, at.y, this.world.ground(at.x, at.y) + 0.5); D.act('snatch', 0.8); this.o.sound('unplug'); this.o.say(DEVICES[k]); this.folk.ghosts.slice((n - q.left - 1) * 2, (n - q.left) * 2).forEach(g => g.leave()); this.done = 0 }
-    this.folk.ghosts.forEach((g, k) => { const a = this.t * 0.16 * (k % 2 ? 1 : -1) + k * 1.05, r = 8.5 + 2 * Math.sin(this.t * 0.3 + k * 2); if (!g.here) return; g.x = this.plan0.x + Math.cos(a) * r; g.y = this.plan0.y + Math.sin(a) * r; g.heading = facing([g.x, g.y], [w.x, w.y]) })
+    this.folk.ghosts.forEach((g, k) => { const a = this.t * 0.16 * (k % 2 ? 1 : -1) + k * 1.05, r = 9.5 + 2.5 * Math.sin(this.t * 0.3 + k * 2); if (!g.here || g === near && this.close > 0) return; g.x = (this.plan0.x + w.x) / 2 + Math.cos(a) * r; g.y = (this.plan0.y + w.y) / 2 + Math.sin(a) * r; g.heading = facing([g.x, g.y], [w.x, w.y]) })
     this.done += dt; return !q.left && this.done > 3.2
   }
-  private done = 0
+  private done = 0; private close = 0
   private others(dt: number) {
     const w = this.walker, f = this.folk, D = this.stage.domel
     if (this.flight) { const q = this.flight; if (q.step(w, dt) === 'fell') { D.state = 'down'; this.o.sound('fall'); this.lines = [NIGHTS.watch.walk[2]]; this.cues = [this.t + 0.7] } D.x = q.x; D.y = q.y; D.heading = q.heading; D.pace = q.down ? 0 : q.v }

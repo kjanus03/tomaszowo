@@ -1,4 +1,5 @@
 /** The older brother's bike, around 2002, and its rider. Local frame: x right, y forward, z up, origin on the ground. */
+import type { Aim } from './sidearm'
 import * as THREE from 'three'
 import type { Bike } from './bike'
 import { clamp } from './frame'
@@ -47,6 +48,9 @@ function painted() {
 function chassis() {
   const b = new Builder()
   b.add(loft([[-0.62, 0.95, 0.1, 0.03], [-0.42, 0.89, 0.13, 0.04], [-0.2, 0.85, 0.11, 0.035]]), [38, 38, 42], MATTE)                                                                     // seat
+  // the seat behind him has a round hole in it, as wide as a head: somebody has cut out the foam
+  b.add(loft([[-0.93, 1.008, 0.070, 0.016], [-0.78, 0.990, 0.100, 0.026], [-0.63, 0.958, 0.105, 0.024]]), [34, 34, 38], MATTE).tube([0, -0.768, 0.985], [0, -0.775, 1.0195], 0.074, 0.074, [204, 180, 112], MATTE, 22).tube([0, -0.768, 1.0], [0, -0.775, 1.0215], 0.052, 0.052, [22, 20, 19], MATTE, 20)
+  for (const [x, y, a] of [[0.070, -0.71, 0.7], [-0.072, -0.83, 0.5], [-0.066, -0.70, -0.8]]) b.put(new Builder().box([0, 0, 0], [0.045, 0.014, 0.002], [186, 190, 194], METAL), x, y, 1.012 - (y + 0.77) * 0.17, a)
   b.box([0, 0.12, 0.42], [0.13, 0.2, 0.13], [58, 60, 64], METAL, 0.8).tube([-0.16, 0.06, 0.36], [0.16, 0.06, 0.36], 0.1, 0.1, STEEL, METAL, 14).box([0, 0.26, 0.6], [0.1, 0.08, 0.1], BLACK, MATTE)
   for (const s of [-1, 1]) b.tube([s * 0.09, 0.5, 0.82], [s * 0.15, -0.2, 0.5], 0.026, 0.03, GOLD, METAL, 8).tube([s * 0.13, -0.18, 0.42], [s * 0.1, -0.7, 0.31], 0.032, 0.024, STEEL, METAL, 8).tube([s * 0.14, -0.22, 0.34], [s * 0.25, -0.24, 0.34], 0.012, 0.012, STEEL, METAL, 6)
   for (const s of [-1, 1]) b.tube([s * 0.1, 0.34, 0.34], [s * 0.12, -0.2, 0.24], 0.024, 0.026, [120, 104, 88], METAL, 8).tube([s * 0.13, -0.2, 0.26], [s * 0.2, -0.46, 0.42], 0.026, 0.03, [120, 104, 88], METAL, 8).tube([s * 0.2, -0.44, 0.41], [s * 0.21, -0.9, 0.62], 0.055, 0.062, [176, 178, 182], METAL, 14).tube([s * 0.21, -0.9, 0.62], [s * 0.21, -0.915, 0.627], 0.045, 0.045, [14, 14, 15], MATTE, 12)
@@ -108,8 +112,8 @@ export function makeBike(colour: string, mat: THREE.Material, depth: THREE.Mater
   }
   const api = {
     /** Something strapped on behind the rider. */
-    load(g: THREE.BufferGeometry) { const m = part(g, body), s = new THREE.Mesh(g, depth); m.position.set(0, -0.76, 1.0); s.matrixAutoUpdate = s.matrixWorldAutoUpdate = false; shadow.add(s); pairs.push([m, s]); m.visible = false; return m },
-    group, shadow, lean, body, man, steer, kid,
+    load(g: THREE.BufferGeometry, y = -0.76, z = 1.0) { const m = part(g, body), s = new THREE.Mesh(g, depth); m.position.set(0, y, z); s.matrixAutoUpdate = s.matrixWorldAutoUpdate = false; shadow.add(s); pairs.push([m, s]); m.visible = false; return m },
+    group, shadow, lean, body, man, steer, kid, /** his right arm with the pistol */ aim: undefined as Aim | undefined,
     colour,
     /** New paint; with `seconds` it runs over the bike from front to back. */
     paint(c: string, seconds = 0) {
@@ -145,7 +149,7 @@ export function makeBike(colour: string, mat: THREE.Material, depth: THREE.Mater
       if (fly.on) kid.rig.tumble(clock, dt)
       else {
         back.copy(man.matrixWorld).invert(); GRIPS.forEach((g, k) => hold[k].copy(g).applyMatrix4(steer.matrixWorld).applyMatrix4(back)); PEGS.forEach((g, k) => rest[k].copy(g).applyMatrix4(body.matrixWorld).applyMatrix4(back))
-        kid.rig.ride({ hold, rest, tuck: clamp(b.vf / 24, 0, 1), side: side * 2.2, look: clamp(turn * 1.3 + side * 1.6, -0.7, 0.7) + look, air, swing, free: hands, t: clock }, dt)
+        kid.rig.ride({ hold, rest, tuck: clamp(b.vf / 24, 0, 1), side: side * 2.2, look: clamp(turn * 1.3 + side * 1.6, -0.7, 0.7) + look, air, swing, free: hands, t: clock, aim: api.aim }, dt)
       }
       kid.done(); for (const [a, m] of pairs) { m.matrixWorld.copy(a.matrixWorld); m.visible = a.visible }
     },

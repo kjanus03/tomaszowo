@@ -8,7 +8,7 @@ export const PARENT = [-1, 0, 1, 2, 3, 4, 2, 2, 6, 7, 8, 9, 10, 11, 0, 0, 14, 15
 /** A grown man of 1.8 m, for figures whose own measures have not arrived yet. */
 export const REST = [[0, 0, 0.96], [0, 0.03, 1.09], [0, 0.0, 1.28], [0, -0.03, 1.5], [0, 0.0, 1.6], [0, 0.02, 1.62], [-0.03, 0.02, 1.46], [0.03, 0.02, 1.46], [-0.18, -0.02, 1.45], [0.18, -0.02, 1.45], [-0.215, -0.025, 1.19], [0.215, -0.025, 1.19], [-0.225, 0.03, 0.95], [0.225, 0.03, 0.95], [-0.1, 0, 0.93], [0.1, 0, 0.93], [-0.11, 0.01, 0.5], [0.11, 0.01, 0.5], [-0.12, -0.02, 0.09], [0.12, -0.02, 0.09], [0, 0.08, 1.68], [-0.032, 0.08, 1.68], [0.032, 0.08, 1.68], [-0.23, 0.05, 0.86], [0.23, 0.05, 0.86]]
 
-export interface Pose { state: 'walk' | 'stand' | 'dodge' | 'down' | 'angry' | 'dark' | 'aim' | 'scheme' | 'kick' | 'point' | 'run' | 'show' | 'snatch' | 'clutch' | 'hurl' | 'clap' | 'snap' | 'shove' | 'pet' | 'up'; t: number; phase: number; stride: number; squat: boolean; look: number; timer: number; /** what the right hand goes for, in the frame of the figure */ grip?: THREE.Vector3 }
+export interface Pose { state: 'walk' | 'stand' | 'dodge' | 'down' | 'angry' | 'dark' | 'aim' | 'scheme' | 'kick' | 'point' | 'run' | 'show' | 'snatch' | 'clutch' | 'hurl' | 'clap' | 'snap' | 'shove' | 'pet' | 'up' | 'hit' | 'ache' | 'raise'; t: number; phase: number; stride: number; squat: boolean; look: number; timer: number; /** what the right hand goes for, in the frame of the figure */ grip?: THREE.Vector3 }
 /** how much of a throw is over when the hand lets go */
 export const RELEASE = 0.5
 /** when the palms meet in three slow claps, seconds */
@@ -85,7 +85,10 @@ export class Rig {
       if (dark) { this.both('arm', 0.02, 0.02); this.both('fore', 0.08); this.both('fingers', 0, 0.12); tc = 0.3 }
     }
     if (p.state === 'run') { const u = 1; this.sink(0, 0, 0.03 * Math.abs(c) - 0.05); this.turn('hips', -0.16, 0, -s * 0.16); this.turn('spine', -0.10, 0, s * 0.10); this.turn('chest', -0.06, 0, s * 0.22); this.turn('neck', 0.12); this.turn('head', 0.14, 0, look); this.turn('thighL', s * 0.95 * u + 0.25); this.turn('thighR', -s * 0.95 * u + 0.25); this.turn('shinL', -(0.35 + Math.max(0, c) * 1.5)); this.turn('shinR', -(0.35 + Math.max(0, -c) * 1.5)); this.turn('footL', -0.25); this.turn('footR', -0.25); this.turn('armL', -s * 0.95, -0.10); this.turn('armR', s * 0.95, 0.10); this.both('fore', 1.45, -0.25); this.both('fingers', 0, 0.9); tc = 0.05 }
+    if (p.state === 'hit') { const k = Math.sin(Math.min(1, p.timer) * Math.PI) ** 0.7; this.sink(0, -0.12 * k, -0.07 * k); this.turn('hips', 0.16 * k); this.turn('spine', 0.24 * k); this.turn('chest', 0.26 * k, 0, 0.45 * k * this.side); this.turn('neck', -0.12 * k); this.turn('head', 0.34 * k, 0, -0.4 * k * this.side); this.turn('armL', 0.95 * k, -1.05 * k); this.turn('armR', 0.75 * k, 1.0 * k); this.both('fore', 0.7 * k); this.turn('thighL', 0.35 * k); this.turn('shinL', -0.60 * k); this.turn('thighR', -0.25 * k); this.turn('shinR', -0.30 * k); tc = 0.028 }
     if (p.state === 'up') { this.turn('spine', 0.10); this.turn('chest', 0.12); this.turn('neck', 0.42, 0, look * 0.3); this.turn('head', 0.52, 0, look * 0.6); this.turn('armR', 1.25, 0.25); this.turn('foreR', 0.75); this.turn('armL', 0.35, -0.2); this.turn('foreL', 0.5); tc = 0.10 }
+    if (p.state === 'ache') { const w = 0.03 * Math.sin(t * 1.9); this.turn('spine', -0.14); this.turn('chest', -0.16 + w); this.turn('neck', -0.16); this.turn('head', -0.22, 0.10, look * 0.3 + w); this.turn('fingersR', 0, 0.6); tc = 0.12 }
+    if (p.state === 'raise') { this.turn('spine', 0.06); this.turn('chest', 0.10, 0, 0.16); this.turn('neck', -0.12); this.turn('head', -0.16, 0, look * 0.6 - 0.10); this.turn('thighL', 0.12, -0.16); this.turn('thighR', -0.10, 0.16); this.turn('armL', 0.1, -0.7); this.turn('foreL', 1.35); this.turn('fingersR', 0, 1.0); tc = 0.08 }
     if (p.state === 'pet') { this.sink(0, -0.05, -0.30); this.turn('hips', -0.35); this.turn('spine', -0.42); this.turn('chest', -0.30); this.turn('neck', 0.25); this.turn('head', 0.10, 0, look); this.both('thigh', 1.35, 0, -0.1); this.both('shin', -1.35); this.turn('armR', 1.05 + 0.12 * Math.sin(t * 9), 0, -0.05); this.turn('foreR', 0.15); this.turn('armL', 0.6); this.turn('foreL', 0.7); tc = 0.08 }
     if (p.state === 'point') { this.turn('chest', -0.02, 0, 0.30); this.turn('head', 0, 0, -0.15); this.turn('armR', 1.55 + 0.04 * Math.sin(t * 7), 0.02, -0.30); this.turn('foreR', 0); this.turn('armL', -0.1, -0.35); this.turn('foreL', 0.4); tc = 0.08 }
     if (p.state === 'kick') {   // `timer` 0 to 1: up with the knee, then the sole
@@ -106,6 +109,8 @@ export class Rig {
     if (took >= 0) { this.held = 1; if (p.grip && !pulled) { this.where('handR', to).lerp(p.grip, ease(took / 0.26)); this.gripped.copy(p.grip) } else to.copy(this.gripped).lerp(chest, pulled); this.last.copy(to) }
     else if (p.state === 'hurl') { this.held = 1; to.copy(chest).lerp(this.knee.set(0.40, -0.34, z + 0.20), ease(p.timer / 0.34)).lerp(this.knee.set(0.16, 0.70, z + 0.12), ease((p.timer - 0.40) / 0.17)).lerp(this.knee.set(-0.10, 0.44, z - 0.55), ease((p.timer - 0.62) / 0.3)); this.last.copy(to) }
     if (p.state === 'clap') { const near = Math.min(...CLAPS.map(c => Math.abs(p.timer - c))), g = 0.045 + 0.20 * ease(near / 0.30) * (p.timer > CLAPS[2] + 0.9 ? 0.3 : 1); SIDES.forEach(s => this.reach('arm', s, this.knee.set(sgn[s] * g, 0.40, z - 0.16 + sgn[s] * 0.02), this.elbow.set(sgn[s] * 0.9, -0.3, -0.8))) }
+    if (p.state === 'ache') { const e = this.at[J.lids]; this.reach('arm', 'L', this.knee.set(-0.105, e.y + 0.035, e.z + 0.035), this.elbow.set(-1, 0.25, -0.5)); this.reach('arm', 'R', this.knee.set(0.17, 0.36, z - 0.20), this.elbow.set(0.8, -0.3, -1)) }
+    if (p.state === 'raise') this.reach('arm', 'R', this.knee.set(0.26, 0.06, z + 0.50 + 0.02 * Math.sin(t * 5)), this.elbow.set(1, 0.3, 0.1))
     if (p.state === 'snap') { const e = this.at[J.lids]; SIDES.forEach(s => this.reach('arm', s, this.knee.set(sgn[s] * 0.075, e.y + 0.15, e.z - 0.035), this.elbow.set(sgn[s] * 0.7, -0.1, -1))) }
     if (p.state === 'shove') { const k = ease(p.timer / 0.22) * (1 - ease((p.timer - 0.5) / 0.5)); SIDES.forEach(s => this.reach('arm', s, this.where(`hand${s}`, this.knee).lerp(this.throwing.set(sgn[s] * 0.15, 0.62, z - 0.10), k), this.elbow.set(sgn[s] * 0.9, -0.4, -0.7))) }
     if (this.held > 0.02) { this.where('handR', to).lerp(this.last, this.held); this.reach('arm', 'R', to, this.elbow.set(0.9, -0.5, -0.8)) }
@@ -113,7 +118,7 @@ export class Rig {
   }
   private aimed = 0; private shown = 0; private held = 0; private gripped = V(); private last = V()
   /** Turns a hand so that what it holds along the fingers points `a` radians up from hanging; the thumb comes out on top. */
-  point(s: 'L' | 'R', a: number) { const k = J[`hand${s}`], m = this.m[k], p = this.p.setFromMatrixPosition(m); m.makeRotationFromEuler(this.e.set(a, 0, 0)).setPosition(p); this.place(J[`fingers${s}`]) }
+  point(s: 'L' | 'R', a: number, yaw = 0) { const k = J[`hand${s}`], m = this.m[k], p = this.p.setFromMatrixPosition(m); m.makeRotationFromEuler(this.e.set(a, 0, yaw, yaw ? 'ZXY' : 'XYZ')).setPosition(p); this.e.order = 'XYZ'; this.place(J[`fingers${s}`]) }
   /** Thrown on the back, one knee up, arms where they fell. */
   private lie(t: number, g: number, dt: number) {
     const wob = Math.sin(t * 15) * 0.3 * (1 - g); this.fresh(); this.sink(0, -0.30 * g, (-this.at[J.hips].z + 0.13) * g); this.turn('hips', 1.50 * g, wob, 0.1 * this.side); this.turn('spine', -0.05); this.turn('chest', 0.03, 0, 0.12 * this.side); this.turn('neck', -0.05); this.turn('head', 0.02, 0, 0.75 * this.side)
@@ -137,12 +142,13 @@ export class Rig {
 
   private grip = [V(), V()]; private pegs = [V(), V()]; private throwing = V()
   /** On the bike. Hips at 0; `hold` and `rest`: the grips and the pegs in the frame of the figure, left first; `swing`: 1 to 0 while the right arm throws. */
-  ride(o: { hold: V3[]; rest: V3[]; tuck: number; side: number; look: number; air: number; swing: number; free: number; t: number }, dt: number) {
+  ride(o: { hold: V3[]; rest: V3[]; tuck: number; side: number; look: number; air: number; swing: number; free: number; t: number; /** the right arm points a pistol */ aim?: { k: number; yaw: number; kick: number } }, dt: number) {
     this.fresh(); const h = this.at[J.hips].z, up = o.free; this.sink(0, 0, -h); this.turn('hips', -0.30 - 0.16 * o.tuck + 0.08 * up, 0, 0); this.turn('spine', -0.30 - 0.22 * o.tuck + 0.20 * up, o.side * 0.10); this.turn('chest', -0.22 - 0.12 * o.tuck + 0.24 * up, o.side * 0.06, o.look * 0.10 + (o.swing ? -0.35 * Math.sin(o.swing * Math.PI) : 0)); this.turn('neck', 0.30 + 0.20 * o.tuck - 0.16 * up, -o.side * 0.1, o.look * 0.35); this.turn('head', 0.36 + 0.24 * o.tuck - 0.12 * up, -o.side * 0.3, o.look * 0.55); this.both('fingers', 0, 1.25 - 0.9 * up); this.flow(dt, 0.10)
     SIDES.forEach((s, k) => {
       const e = sgn[s], to = this.grip[k].copy(o.hold[k]); if (up > 0) to.lerp(this.throwing.set(e * (0.62 + 0.04 * Math.sin(o.t * 7 + k)), 0.10, 0.92 + 0.05 * Math.sin(o.t * 9 + k * 2)), up)
       if (s === 'R' && o.swing > 0) { const w = 1 - o.swing, a = Math.sin(Math.min(1, w / 0.38) * Math.PI / 2), f = ease((w - 0.38) / 0.24), r = ease((w - 0.68) / 0.32); to.lerp(this.throwing.set(0.36, -0.16, 0.74), a * (1 - f)); to.lerp(this.throwing.set(0.26, 0.66, 0.60), f * (1 - r)) }
-      this.reach('arm', s, to, this.elbow.set(e * 1.0, -0.55, -0.7 + 0.5 * up)); this.reach('thigh', s, this.pegs[k].copy(o.rest[k]), this.knee.set(e * 0.30, 1, 0.35)); this.level(s, -e * 0.10, -0.10)
+      const aim = s === 'R' && o.aim?.k ? o.aim : null; if (aim) to.lerp(this.throwing.set(0.20 - Math.sin(aim.yaw) * 0.62, 0.14 + Math.cos(aim.yaw) * 0.58 - 0.12 * aim.kick, 0.34 + 0.12 * aim.kick), ease(aim.k))
+      this.reach('arm', s, to, this.elbow.set(e * 1.0, -0.55, -0.7 + 0.5 * up)); if (aim) this.point('R', (1.5708 + 0.55 * aim.kick) * ease(aim.k), aim.yaw * aim.k); this.reach('thigh', s, this.pegs[k].copy(o.rest[k]), this.knee.set(e * 0.30, 1, 0.35)); this.level(s, -e * 0.10, -0.10)
     })
   }
   /** Through the air without the bike: arms and legs go their own way. */

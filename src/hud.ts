@@ -40,6 +40,8 @@ export class Hud {
   }
   /** What became of it: paid or lost. */
   settled(how: 'paid' | 'lost', praise?: string) { const l = el('chain'); l.className = how; this.chainLeft = -1; window.setTimeout(() => { if (l.className === how) { l.replaceChildren(); l.className = '' } }, 620); if (praise) this.praise(praise); if (how === 'paid') this.again('fuel', 'plus') }
+  /** Where a bullet met somebody, in window pixels; `out` when he is out of it. */
+  struck(at: { x: number; y: number }, out: boolean) { const m = el('struck'); m.style.left = `${at.x.toFixed(0)}px`; m.style.top = `${at.y.toFixed(0)}px`; m.classList.toggle('out', out); this.again('struck', 'on') }
   praise(text: string) { el('praise').textContent = text; this.again('praise', 'on') }
   private again(id: string, cls: string) { const p = el(id); p.classList.remove(cls); void p.offsetWidth; p.classList.add(cls) }
   /** The can in the corner is the one from the posters: `from` is where it is drawn on the sheet of stickers. */

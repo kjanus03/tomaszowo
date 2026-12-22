@@ -28,6 +28,9 @@ export class Bottles {
   /** Throws so that the bottle comes down at `t` after `time` seconds. */
   throwAt(b: Bike, t: Target, time: number) { if (!this.ready(b)) return false; const dx = t.x - b.x, dy = t.y - b.y, d = Math.hypot(dx, dy) || 1; return this.launch(b, dx * (1 - 0.5 / Math.max(d, 1)) / time, dy * (1 - 0.5 / Math.max(d, 1)) / time, (t.z - b.z - HAND) / time + G * time / 2) }
 
+  /** Somebody else throws one, from there to there in `time` seconds. */
+  fly(from: Target, to: Target, time: number) { this.list.push({ ...from, vx: (to.x - from.x) / time, vy: (to.y - from.y) / time, vz: (to.z - from.z) / time + G * time / 2, turn: 0 }) }
+
   private house(x: number, y: number) {
     for (const h of this.tall) {
       if (x < h.x0 || x > h.x1 || y < h.y0 || y > h.y1) continue

@@ -1,10 +1,12 @@
 /** GLSL ES 3.00 port of viewer/shaders.py. World frame: x east, y north, z up, metres. */
 export const LIB = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
-uniform vec3 sunDir, sunCol, ambCol, horCol, camPos; uniform float night, time; uniform sampler2D lightmap, noiseTex; uniform sampler2DShadow shadowTex; uniform mat4 shMat; uniform float fogD; uniform vec3 headPos, headDir; uniform vec4 hell, fire, alien; uniform float haze;
+uniform vec3 sunDir, sunCol, ambCol, horCol, camPos; uniform float night, time; uniform sampler2D lightmap, noiseTex; uniform sampler2DShadow shadowTex; uniform mat4 shMat; uniform float fogD; uniform vec3 headPos, headDir; uniform vec4 hell, fire, alien; uniform float haze; uniform vec3 dark;
 const vec2 CS=vec2(1200.,960.), C0=vec2(-500.,-410.);
 vec2 coreUV(vec2 p){return (p-C0)/CS;}
+// Lamps and windows go out farther than dark.z metres from dark.xy.
+float power(vec2 p){return smoothstep(dark.z+16.,dark.z,length(p-dark.xy));}
 vec3 street(vec2 p){vec2 u=coreUV(p); if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec3(0.); vec3 c=texture(lightmap,u).rgb; vec2 q=p-headPos.xy; float a=dot(q,headDir.xy),s=abs(q.x*headDir.y-q.y*headDir.x); float h=smoothstep(.2,3.,a)*exp(-a*.045)*smoothstep(1.,.35,s/(.6+a*.42));
- return (c*c*1.55+vec3(1.,.95,.82)*h*.55)*smoothstep(.02,.35,night)+vec3(1.,.05,.015)*hell.w*exp(-dot(p-hell.xy,p-hell.xy)*.045)*mix(.75,.5,night)+vec3(.10,1.,.36)*alien.w*exp(-dot(p-alien.xy,p-alien.xy)*.016)*mix(.2,.75,night);}
+ return (c*c*1.55*power(p)+vec3(1.,.95,.82)*h*.55)*smoothstep(.02,.35,night)+vec3(1.,.05,.015)*hell.w*exp(-dot(p-hell.xy,p-hell.xy)*.045)*mix(.75,.5,night)+vec3(.10,1.,.36)*alien.w*exp(-dot(p-alien.xy,p-alien.xy)*.016)*mix(.2,.75,night);}
 vec3 fireAt(vec2 p){float d=length(p-fire.xy); return vec3(1.,.46,.15)*fire.w*mix(.2,.95,night)/(1.+.07*d*d)*smoothstep(26.,12.,d);}
 vec3 lamps(vec2 p){return street(p)+fireAt(p);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -65,7 +67,7 @@ void main(){vec3 n=normalize(wn); if(!gl_FrontFacing)n=-n; float st=inf.x,H=inf.
   if(uv.y<plinth)base*=door&&abs(q.x*sz.x)<1.2?1.:.62; c=base; vec2 a=abs(q); float fw=fwidth(q.x)+.0001;
   if(ok>.5&&a.x<1.12&&a.y<1.15&&!garage){ if(a.x>1.||a.y>1.)c=q.y<-1.?vec3(.5):base*1.12; else if(ruin)c=vec3(.02); else { float nb=hall?6.:2.; float bx=abs(fract(q.x*nb*.5)-.5)*2.; float by=hall?abs(fract(q.y*2.)-.5)*2.:0.; float fr=max(smoothstep(.86-fw,.86+fw,max(a.x,a.y)),smoothstep(.90-fw*nb,.90+fw*nb,1.-min(bx,1.-by*step(.5,by)*0.+bx))); 
      vec3 v=normalize(wp-camPos),r=reflect(v,n); float F=.06+.94*pow(1.-max(dot(-v,n),0.),4.); float cur=smoothstep(.3,.75,a.x)*step(.4,h1(cell+sd*3.)); vec3 gl=mix(vec3(.035,.04,.045),vec3(.35,.33,.30),cur*.6)*(ambCol+.2*sunCol)+mix(horCol,ambCol,clamp(r.z,0.,1.))*F*1.2; 
-     float on=step(h1(cell*1.7+sd*11.),pl*lit)*night; vec3 wc=mix(vec3(1.,.66,.34),vec3(.85,.9,1.),step(.82,h1(cell+sd*5.))); em=mix(gl+on*wc*(.30+.35*h1(cell+sd))*(1.-.45*cur),vec3(0.),fr); spec=1.-fr; c=mix(vec3(0.),frame,fr);} }
+     float on=step(h1(cell*1.7+sd*11.),pl*lit)*night*power(wp.xy); vec3 wc=mix(vec3(1.,.66,.34),vec3(.85,.9,1.),step(.82,h1(cell+sd*5.))); em=mix(gl+on*wc*(.30+.35*h1(cell+sd))*(1.-.45*cur),vec3(0.),fr); spec=1.-fr; c=mix(vec3(0.),frame,fr);} }
   if(ok>.5&&garage&&a.x<1.&&a.y<1.)c=mix(vec3(.16,.20,.17),vec3(.26,.10,.08),step(.5,h1(cell+sd)))*(.8+.3*step(.1,fract(uv.x*5.)))*(a.x<.02?.4:1.);
  }
  vec3 ll=lamps(wp.xy+n.xy*1.6)*(st>-.5||st<-2.5?mix(1.,.12,smoothstep(3.,9.,uv.y)):.03)*(.9-.2*n.z);
@@ -84,7 +86,7 @@ void main(){vec3 n=normalize(wn); vec3 v=normalize(wp-camPos); float m=inf.x; if
  else if(m>10.5){vec3 an=abs(n); vec2 p=an.z>max(an.x,an.y)?wp.xy:vec2(an.x>an.y?wp.y:wp.x,wp.z); p*=inf.y; vec2 w=fwidth(p); float k=(step(.5,fract(p.x*.5))*2.-1.)*(step(.5,fract(p.y*.5))*2.-1.); k*=1.-smoothstep(.35,.9,max(w.x,w.y)); c=mix(vec3(.012),vec3(.78),k*.5+.5); gl=.12;}
  else if(m>9.5){em=c*inf.y; gl=.5;}
  else if(m>8.5){float k=sin(uv.x*20.)*.5+.5; float far=smoothstep(.15,.6,fwidth(uv.x)*20.); c*=mix(.78+.28*k,.92,far)*(.9+.2*n1.g); gl=.25;}
- else if(m>7.5){float on=step(inf.y,.34)*night; em=on*mix(vec3(1.,.66,.34),c*3.,inf.z)*.45; gl=mix(1.4,.6,inf.z);}
+ else if(m>7.5){float on=step(inf.y,.34)*night*power(wp.xy); em=on*mix(vec3(1.,.66,.34),c*3.,inf.z)*.45; gl=mix(1.4,.6,inf.z);}
  else if(inf.y>.5){vec2 g=abs(fract(uv*20.)-.5),w=fwidth(uv)*20.; float k=max(w.x,w.y); if(k>.15+.08*h1(floor(gl_FragCoord.xy*.5))?h1(floor(gl_FragCoord.xy))>.17:max(g.x,g.y)<.46-min(.04,k*.2))discard; gl=.3;}
  else {vec2 g=fract(uv*vec2(9.,0.)); float bar=step(abs(g.x-.5),.12+min(.3,fwidth(uv.x)*4.)); if(bar<.5)discard;}
  vec3 l=ambCol*(.62+.38*n.z)+sunCol*max(dot(n,sunDir),0.)*shadow(wp,n)+street(wp.xy+n.xy*.8)*(.75+.25*n.z)*(m>.5&&m<2.5?.6:1.)+fireAt(wp.xy)*(.12+max(dot(n,normalize(vec3(fire.xy-wp.xy,.15))),0.)); c*=l;
@@ -120,11 +122,11 @@ void main(){vec4 a=ia; b=ib; float s=sin(b.x),c=cos(b.x); mat2 R=mat2(c,s,-s,c);
 
 export const LAMP = `${LIB}
 in vec3 wp, wn; in vec4 col; flat in vec4 b; out vec4 o;
-void main(){vec3 n=normalize(wn); vec3 l=ambCol*(.6+.4*n.z)+sunCol*max(dot(n,sunDir),0.)*shadow(wp,n)+lamps(wp.xy)*.25; vec3 c=pow(clamp(col.rgb,0.,1.),vec3(2.2))*l; if(col.a<.5)c+=night*b.z*mix(vec3(1.,.5,.14),vec3(1.,.97,.95),b.y)*5.; o=vec4(finish(c,wp),1.);}`
+void main(){vec3 n=normalize(wn); vec3 l=ambCol*(.6+.4*n.z)+sunCol*max(dot(n,sunDir),0.)*shadow(wp,n)+lamps(wp.xy)*.25; vec3 c=pow(clamp(col.rgb,0.,1.),vec3(2.2))*l; if(col.a<.5)c+=night*b.z*power(wp.xy)*mix(vec3(1.,.5,.14),vec3(1.,.97,.95),b.y)*5.; o=vec4(finish(c,wp),1.);}`
 
 export const GLOW_VS = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
-uniform mat4 viewMatrix, projectionMatrix; in vec3 position; in vec4 ia, ib; out vec2 q; flat out vec4 b; out float d;
-void main(){vec4 a=ia; b=ib; q=position.xy; float s=sin(b.x),c=cos(b.x); vec3 h=a.xyz+vec3(0.,0.,a.w); if(b.y<.5)h.xy+=vec2(c,s)*1.15; vec4 v=viewMatrix*vec4(h,1.); d=length(v.xyz); v.xy+=q*(.9+d*.018); v.xyz*=1.-.4/d; gl_Position=projectionMatrix*v;}`
+uniform mat4 viewMatrix, projectionMatrix; uniform vec3 dark; in vec3 position; in vec4 ia, ib; out vec2 q; flat out vec4 b; out float d;
+void main(){vec4 a=ia; b=ib; q=position.xy; float s=sin(b.x),c=cos(b.x); vec3 h=a.xyz+vec3(0.,0.,a.w); if(b.y<.5)h.xy+=vec2(c,s)*1.15; b.z*=smoothstep(dark.z+16.,dark.z,length(h.xy-dark.xy)); vec4 v=viewMatrix*vec4(h,1.); d=length(v.xyz); v.xy+=q*(.9+d*.018); v.xyz*=1.-.4/d; gl_Position=projectionMatrix*v;}`
 
 export const GLOW = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
 uniform float night; in vec2 q; flat in vec4 b; in float d; out vec4 o; void main(){float r=length(q); if(r>1.)discard; float g=pow(1.-r,3.)*.55+exp(-r*r*60.)*.9; o=vec4(mix(vec3(1.,.30,.045),vec3(.78,.88,1.),b.y)*g*night*b.z*exp(-d*.0022)*.85,1.);}`
@@ -162,13 +164,13 @@ void main(){vec3 c; float lift=1.; bool head=false;
  vec3 n=vec3(0.,0.,1.); float sh=shade(wp,n),thru=pow(max(dot(normalize(wp-camPos),sunDir),0.),3.); if(!head)c=mix(c,c*vec3(1.35,1.4,.6),thru*uv.y*.6);
  o=vec4(finish(c*(ambCol*(.80+.55*uv.y)+sunCol*(max(sunDir.z,0.)*.95+.75*thru*uv.y)*sh*lift+lamps(wp.xy)),wp),1.);}`
 
-/** Campfire: cards that turn about the vertical axis. position.z: 0 flame, 1 column of smoke, 2 glow in the air. */
+/** Campfire: cards that turn about the vertical axis; `big`: 1 is a fire for seven people. position.z: 0 flame, 1 column of smoke, 2 glow in the air. */
 export const FIRE_VS = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
-uniform mat4 viewMatrix, projectionMatrix; uniform vec3 camPos; uniform vec4 fire; uniform float time; in vec3 position; out vec2 q; out vec3 wp; flat out float kind;
+uniform mat4 viewMatrix, projectionMatrix; uniform vec3 camPos; uniform vec4 fire; uniform float time, big; in vec3 position; out vec2 q; out vec3 wp; flat out float kind;
 void main(){kind=position.z; q=position.xy; vec3 c=fire.xyz; vec2 d=normalize(camPos.xy-c.xy); vec3 r=vec3(-d.y,d.x,0.);
- if(kind<.5)wp=c+r*q.x*.62+vec3(0.,0.,.06+q.y*1.5);
- else if(kind<1.5)wp=c+r*q.x*(.35+1.9*q.y)+vec3(vec2(.9,.35)*q.y*q.y*4.,.9+q.y*15.);
- else {vec3 f=normalize(camPos-(c+vec3(0.,0.,.6))),u=normalize(cross(f,r)); wp=c+vec3(0.,0.,.6)+(r*q.x+u*(q.y*2.-1.))*3.2+f*.8;}
+ if(kind<.5)wp=c+r*q.x*.62*big+vec3(0.,0.,.06+q.y*1.5*big);
+ else if(kind<1.5)wp=c+r*q.x*(.35+1.9*q.y)*big+vec3(vec2(.9,.35)*q.y*q.y*4.*big,(.9+q.y*15.)*big);
+ else {vec3 f=normalize(camPos-(c+vec3(0.,0.,.6))),u=normalize(cross(f,r)); wp=c+vec3(0.,0.,.6)+(r*q.x+u*(q.y*2.-1.))*3.2*big+f*.8;}
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`
 export const FIRE = `${LIB}
 in vec2 q; in vec3 wp; flat in float kind; out vec4 o;

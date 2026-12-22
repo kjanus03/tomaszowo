@@ -79,7 +79,7 @@ const p = new Human(shared), b = new Builder(); (s.role === 'guitar' ? guitar : 
     group, shadow, fire, people: people.map(q => q.p),
     dress(cast: People) { people.forEach(({ p }, k) => p.dress(cast[`camp${k}`], WEAR[k])) },
     draw(view: { x: number; y: number }, t: number, dt: number, stroke: number) {
-      const d = Math.hypot(view.x - x, view.y - y); light.w = 1 + 0.16 * Math.sin(t * 11.3) * Math.sin(t * 4.7) + 0.1 * Math.sin(t * 23.1 + Math.sin(t * 3)); group.visible = d < 260; shadow.visible = d < 90; if (d > 180) return
+      const d = Math.hypot(view.x - x, view.y - y); light.w = (shared.big.value as number) * (1 + 0.16 * Math.sin(t * 11.3) * Math.sin(t * 4.7) + 0.1 * Math.sin(t * 23.1 + Math.sin(t * 3))); group.visible = d < 260; shadow.visible = d < 90; if (d > 180) return
       const swing = Math.sin(t * Math.PI * 92 / 120); beat += (stroke - beat) * (1 - Math.exp(-dt / 0.035))
       camp.seats.forEach((s, k) => {
         const { p, thing } = people[k], strings = s.role === 'guitar', sway = swing * (strings ? 0.02 : 0.03 * (0.4 + (k * 0.37) % 1)), u = dry[k] = p.talking ? dry[k] * Math.exp(-dt / 0.12) : dry[k] + (s.sip - dry[k]) * (1 - Math.exp(-dt / 0.1)); p.detail(d); p.live(dt)

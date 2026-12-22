@@ -6,6 +6,8 @@ import { Builder, CLOTH, geometry } from './shapes'
 type RGB = number[]
 const M = [0, 0, -1, 0], STEEL = [0, 1.8, -1, 0], GLOSS = [0, 1.3, -1, 0], LAMP = (k: number) => [10, k, 0, 0], RUBBER = [30, 30, 32], CHROME = [206, 210, 214], WOOD = [126, 88, 56]
 /** where a child holds and treads: from the hips, which are at SEAT over the ground */
+/** What Binladen had on his tail until that morning: long and black, hanging down. From the root of the tail. */
+export function tuftGeometry() { const b = new Builder(); for (let k = 0; k < 13; k++) { const u = k / 12, y = -0.05 - 0.13 * u, z = 0.03 + 0.07 * u, x = 0.035 * Math.sin(k * 2.4), l = 0.13 + 0.05 * Math.sin(k * 1.7); b.tube([x * 0.3, y, z], [x, y - 0.03, z - l * 0.55], 0.017, 0.013, [30, 25, 24], CLOTH, 5, false).tube([x, y - 0.03, z - l * 0.55], [x * 1.2, y - 0.035, z - l], 0.013, 0.002, [24, 20, 19], CLOTH, 5, false) } return b.build() }
 export const BICYCLE = { seat: 0.80, grips: [[-0.23, 0.46, 0.12], [0.23, 0.46, 0.12]], crank: [0, 0.13, -0.52], arm: 0.13 }
 /** A small bicycle, front toward +y, the middle under the saddle. */
 export function bicycleGeometry(col: RGB) {
