@@ -198,6 +198,24 @@ export class Sound {
   private spoke = 0
   /** set while the boost works */
   rush = false
+  // --- the night of Kamil
+  foot(hard: boolean) { this.burst(hard ? 1100 : 480, 0.8, 0.05, hard ? 0.10 : 0.13, 'bandpass'); this.burst(150, 0.7, 0.06, 0.16, 'lowpass') }
+  /** The bulb, and the whine while it gathers light again. */
+  bulb(near: number) { this.burst(3200, 0.7, 0.07, 0.6 * near, 'highpass'); this.ping(150, 0.09, 0.4 * near, 'sine', 60); this.ping(3600, 1.5, 0.018 * near, 'sine', 8600, this.out, 0.15) }
+  thunder() { const d = 0.3 + Math.random() * 0.9; this.burst(2100, 0.5, 0.12, 0.35, 'bandpass', this.echoIn, d); for (const [t, f, g] of [[0, 130, 1], [0.35, 85, 0.9], [0.9, 65, 0.7], [1.6, 55, 0.45]]) this.burst(f, 0.6, 1.5, g, 'lowpass', this.echoIn, d + t); this.ping(44, 2.4, 0.5, 'sine', 26, this.out, d) }
+  bark() { const f = 300 + Math.random() * 260; for (const t of Math.random() < 0.5 ? [0] : [0, 0.17]) { this.ping(f, 0.10, 0.22, 'sawtooth', f * 0.48, this.out, t); this.burst(f * 3.2, 1.3, 0.09, 0.42, 'bandpass', this.out, t); this.burst(f * 2, 1, 0.2, 0.1, 'bandpass', this.echoIn, t) } }
+  cluck() { for (const [t, f] of [[0, 520], [0.14, 560], [0.27, 500], [0.40, 840]]) { this.ping(f, t > 0.3 ? 0.16 : 0.05, 0.10, 'triangle', f * 1.25, this.out, t); this.burst(f * 2.4, 3, 0.04, 0.08, 'bandpass', this.out, t) } }
+  /** Many voices that have been dead for a long time. */
+  ghost() { for (const f of [146, 173, 219]) this.ping(f, 1.6, 0.10, 'triangle', f * 0.84, this.echoIn, Math.random() * 0.2); for (const t of [0, 0.35, 0.8]) this.burst(1500 + Math.random() * 900, 4, 0.5, 0.22, 'bandpass', this.echoIn, t) }
+  /** A television, from the height of a man. */
+  crash() { this.burst(170, 0.7, 0.4, 0.9, 'lowpass', this.echoIn); this.burst(3400, 0.7, 0.5, 0.45, 'highpass', this.echoIn, 0.03); for (let k = 0; k < 9; k++) this.ping(2100 + Math.random() * 3200, 0.22, 0.05, 'sine', undefined, this.echoIn, 0.04 + Math.random() * 0.5) }
+  /** Fists on a steel door. */
+  pound() { for (const t of [0, 0.19, 0.38, 0.62, 0.78]) { this.burst(190, 0.8, 0.2, 0.9, 'lowpass', this.out, t); for (const f of [94, 157, 238, 391]) this.ping(f * (0.97 + 0.06 * Math.random()), 0.45, 0.11, 'triangle', undefined, this.out, t) } }
+  punch() { this.ping(150, 0.12, 0.8, 'sine', 50); this.burst(700, 0.8, 0.07, 0.6) }
+  fall() { this.burst(200, 0.7, 0.35, 0.8, 'lowpass'); this.ping(78, 0.25, 0.7, 'sine', 40); this.burst(900, 0.7, 0.3, 0.2, 'bandpass', this.out, 0.06) }
+  lampOn() { this.ping(1960, 0.5, 0.05, 'sine'); this.ping(100, 0.6, 0.10, 'sawtooth') }
+  private pour: GainNode | null = null
+  rain(level: number) { const c = this.c; if (!c) return; if (!this.pour) { this.pour = c.createGain(); this.pour.gain.value = 0; this.loop('highpass', 1700, 0.3).connect(this.pour); this.loop('lowpass', 420, 0.4).connect(this.pour); this.pour.connect(this.out) } this.pour.gain.setTargetAtTime(level * 0.16, c.currentTime, 0.4) }
   /** Words behind a wall of years: somebody says something, and nobody can hear what. */
   mumble() {
     const c = this.c; if (!c) return; const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 330; f.Q.value = 0.8; g.gain.value = 1.1; f.connect(g); g.connect(this.out); g.connect(this.echoIn)

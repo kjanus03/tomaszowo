@@ -4,11 +4,14 @@ import { Builder } from './shapes'
 /** how fast it leaves the hand: along the ground and up, m/s */
 const FAR = 13.5, UP = 7.2, G = 9.81
 export class Watch {
-  where: 'none' | 'wrist' | 'hand' | 'air' | 'grass' = 'none'
+  where: 'none' | 'worn' | 'wrist' | 'hand' | 'air' | 'grass' = 'none'
+  /** the red hand moves */ runs = false
   x = 0; y = 0; z = 0; vx = 0; vy = 0; vz = 0; spin = 0
   private flash = 0
   wear() { this.where = 'wrist'; this.spin = 0 }
   take() { this.where = 'hand' }
+  /** Domel has put it on himself. */
+  put() { this.where = 'worn'; this.spin = 0 }
   drop() { this.where = 'none' }
   /** Thrown toward (nx, ny), from where it is now. */
   hurl(nx: number, ny: number) { this.where = 'air'; this.vx = nx * FAR; this.vy = ny * FAR; this.vz = UP; this.flash = 0 }
@@ -21,6 +24,8 @@ export class Watch {
   }
 }
 
+/** The red hand, from the middle of the dial toward z. */
+export function secondsGeometry() { return new Builder().box([0, 0, 0.007], [0.0007, 0.0004, 0.0115], [226, 40, 30], [0, 0, 0, 0]).box([0, 0, 0], [0.0018, 0.0006, 0.0018], [226, 40, 30], [0, 0, 0, 0]).build() }
 /** A gold case on a gold bracelet, with a dial that glows in the dark, that is closed round z, the face toward y. A little bigger than life: it has to be seen. */
 export function watchGeometry() {
   const b = new Builder(), R = 0.047, steel = [255, 214, 120], strap = [236, 190, 96]

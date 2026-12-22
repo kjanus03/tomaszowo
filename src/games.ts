@@ -1,21 +1,7 @@
-/** Small things to do inside the story: a word to remember, tins to knock off a fence, a pair of binoculars, a case to prove, a van to follow. Rules only. */
+/** Small things to do inside the story: tins to knock off a fence, a pair of binoculars, a case to prove, a van to follow. Rules only. */
 import type { Bike } from './bike'
 import { clamp } from './frame'
 import type { World } from './world'
-
-/** A word typed letter by letter. Nobody shows a list of answers: it was in a letter. */
-export class Word {
-  text = ''; wrong = 0
-  constructor(readonly length: number, private right: string[]) {}
-  /** a key: a letter, Backspace or Enter. What came of it, or null while it is being typed. */
-  type(key: string): 'right' | 'wrong' | null {
-    if (key === 'Backspace') { this.text = this.text.slice(0, -1); return null }
-    if (/^[a-z]$/i.test(key)) { if (this.text.length < this.length) this.text += key.toUpperCase() } else if (key !== 'Enter') return null
-    if (this.right.includes(this.text) && (this.text.length === this.length || key === 'Enter')) return 'right'
-    if (this.text.length < this.length && !(key === 'Enter' && this.text)) return null
-    this.wrong++; this.text = ''; return 'wrong'
-  }
-}
 
 export interface Tin { x: number; y: number; z: number; vx: number; vy: number; vz: number; up: boolean; turn: number }
 /** Tins on the fence. Whoever cannot throw is from the gas company. */

@@ -1,13 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { Case, Glass, Tail, Tins, Word } from '../src/games'
+import { Case, Glass, Tail, Tins } from '../src/games'
 import { road } from './helpers'
 
-const type = (w: Word, s: string) => { let r: ReturnType<Word['type']> = null; for (const k of s) r = w.type(k); return r }
-test('the word is typed, not picked: letters only, wrong ones are counted, the Polish spelling counts too', () => {
-  const w = new Word(7, ['ANTENNA', 'ANTENA']); expect(type(w, 'gas4sta')).toBeNull(); expect(w.text).toBe('GASSTA'); w.type('Backspace'); expect(w.text).toBe('GASST'); expect(type(w, 'xx')).toBe('wrong'); expect(w.wrong).toBe(1); expect(w.text).toBe('')
-  expect(type(w, 'antenna')).toBe('right'); const p = new Word(7, ['ANTENNA', 'ANTENA']); expect(type(p, 'antena')).toBeNull(); expect(p.type('Enter')).toBe('right')
-})
 test('a bottle knocks a tin off, once, and only while the man is watching', () => {
   const t = new Tins([[0, 10, 2], [1.5, 10, 2]]); expect(t.struck(0, 10, 2)).toBe(false); t.on = true; expect(t.struck(0, 10, 4)).toBe(false); expect(t.struck(0.1, 9.9, 2.1, 0, 14)).toBe(true); expect(t.struck(0.1, 9.9, 2.1)).toBe(false); expect(t.left).toBe(1)
   for (let k = 0; k < 300; k++) t.step(1 / 60, () => 0); expect(t.list[0].z).toBeCloseTo(0, 1); expect(t.list[0].y).toBeGreaterThan(10); expect(t.meant(0, 0, 0)).toBe(t.list[1]); expect(t.meant(0, 0, Math.PI)).toBeNull()

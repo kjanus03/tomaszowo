@@ -29,4 +29,6 @@ export { expect }
 /** Waits until the cutscene that runs now, or is about to, is over. */
 export async function ended(page: Page) { await page.waitForFunction(() => !window.__game.drama.stage.on, null, { timeout: 90_000 }) }
 /** Escape: enough of this scene. */
-export async function skip(page: Page) { await page.waitForFunction(() => window.__game.drama.stage.on, null, { timeout: 20_000 }); await page.waitForTimeout(500); for (let k = 0; k < 40 && (await page.evaluate(() => window.__game.drama.stage.on)); k++) { await page.keyboard.press('Escape'); await page.waitForTimeout(250) } await ended(page) }
+export async function skip(page: Page) { await page.waitForFunction(() => window.__game.drama.stage.on, null, { timeout: 20_000 }); await page.waitForTimeout(500); for (let k = 0; k < 40 && (await page.evaluate(() => window.__game.drama.stage.on)); k++) { await page.evaluate(() => { if (window.__game.drama.stage.on) for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'Escape', key: 'Escape', bubbles: true })) }); await page.waitForTimeout(250) }   // only while the scene is on: a moment later the same key opens the pause screen
+  await ended(page); await expect(page.locator('#pause')).toBeHidden()
+}

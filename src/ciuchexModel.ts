@@ -85,7 +85,7 @@ function mural(b: Builder, t: { x: number; y: number; heading: number; w: number
 }
 
 /** What each of them wears besides the yellow, and what he holds: a bat, a wad of notes, a gun in the belt, a can. */
-const DYE: Dye[] = [{ bottom: [70, 72, 84], hair: [92, 74, 66] }, { bottom: [120, 128, 150], hair: [150, 130, 110] }, { bottom: [54, 54, 62], hair: [120, 84, 60] }, { bottom: [150, 160, 190], hair: [110, 90, 74] }, { bottom: [90, 100, 130], hair: [196, 120, 70] }]
+export const DYE: Dye[] = [{ bottom: [70, 72, 84], hair: [92, 74, 66] }, { bottom: [120, 128, 150], hair: [150, 130, 110] }, { bottom: [54, 54, 62], hair: [120, 84, 60] }, { bottom: [150, 160, 190], hair: [110, 90, 74] }, { bottom: [90, 100, 130], hair: [196, 120, 70] }]
 /** A bat, a wad of notes, a can of soda: held where the palm is, the fingers along -z. */
 function held(k: number) {
   const b = new Builder()

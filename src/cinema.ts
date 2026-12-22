@@ -1,6 +1,6 @@
 /** What sits over the picture: the pause screen with the controls, and in the last part of the story a choice of two ways, subtitles for the cutscene, and the screen after the bad end. */
 import { said } from './hud'
-import type { Case, Word } from './games'
+import type { Case } from './games'
 
 const el = (id: string) => document.getElementById(id) as HTMLElement
 
@@ -24,11 +24,13 @@ export class Cinema {
   on(yes: boolean, scene = false) { document.body.classList.toggle('cinema', yes); document.body.classList.toggle('scene', yes && scene); if (!yes) this.say(null) }
   /** What a security camera writes over its picture. */
   cam(text: string | null) { const p = el('cam'); p.hidden = !text; p.textContent = text ?? '' }
-  /** The word, letter by letter; null puts it away. */
-  word(w: Word | null, hint?: string) { const s = el('word'); s.hidden = !w; if (!w) return; s.querySelector('p')!.replaceChildren(...Array.from({ length: w.length }, (_, k) => Object.assign(document.createElement('i'), { textContent: w.text[k] ?? '', className: k === w.text.length ? 'now' : '' }))); if (hint) s.querySelector('small')!.textContent = hint }
-  wrong() { const s = el('word'); s.classList.remove('wrong'); void s.offsetWidth; s.classList.add('wrong') }
   /** Through the binoculars: how many clues, how long this one has been looked at. */
   glass(o: { found: number; all: number; hold: number } | null) { const g = el('glass'); g.hidden = !o; if (!o) return; g.querySelector('b')!.textContent = `${o.found}/${o.all}`; g.style.setProperty('--hold', o.hold.toFixed(3)) }
+  /** The night: what time it is, what to do, which keys. */
+  when(clock: string | null, task = '', hint = '') { const w = el('when'); w.hidden = !clock; if (!clock) return; const [b, p, s] = [w.querySelector('b')!, w.querySelector('p')!, w.querySelector('small')!]; if (b.textContent !== clock) b.textContent = clock; if (p.textContent !== task) p.textContent = task; if (hint || !task) s.textContent = hint }
+  hint(text: string) { el('when').querySelector('small')!.textContent = text }
+  /** Jurek's print; null takes it away. */
+  photo(url: string | null) { const f = el('photo'); f.hidden = !url; if (url) f.querySelector('img')!.src = url }
   shutter() { const s = el('shutter'); s.classList.remove('on'); void s.offsetWidth; s.classList.add('on') }
   say(text: string | null, name?: string) { this.sub.hidden = !text; said(this.sub, text ?? '', text ? name : undefined) }
 }

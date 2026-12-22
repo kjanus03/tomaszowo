@@ -71,7 +71,7 @@ const p = new Human(shared), b = new Builder(); (s.role === 'guitar' ? guitar : 
   const ash = new THREE.Mesh(earth, material(shared, ASH_VS, ASH, {}, { ...blend, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 })); ash.frustumCulled = false; ash.renderOrder = 1; group.add(ash)
   // flames, smoke and the glow in the air
   const cards = [2, 1, 0].flatMap(k => [[-1, 0, k], [1, 0, k], [1, 1, k], [-1, 1, k]]), g = geometry(cards.map(c => [...c, ...Array(13).fill(0)]), [0, 4, 8].flatMap(n => [n, n + 1, n + 2, n, n + 2, n + 3]))
-  const fire = new THREE.Mesh(g, material(shared, FIRE_VS, FIRE, { base: { value: z } }, blend)); fire.frustumCulled = false; fire.renderOrder = 8
+  const fire = new THREE.Mesh(g, material(shared, FIRE_VS, FIRE, {}, blend)); fire.frustumCulled = false; fire.renderOrder = 8
   const light = shared.fire.value as THREE.Vector4; light.set(x, y, z, 1)
 
   const mouth = new V(), away = new V(), rest = new V(), turn = new THREE.Quaternion(), still = new THREE.Quaternion(), at = new V(), one = new V(1, 1, 1), UP = new V(0, 0, 1), tilt = new THREE.Euler(), prop = new THREE.Matrix4(), dry = camp.seats.map(() => 0); let beat = 0

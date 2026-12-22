@@ -10,11 +10,13 @@ import { buildTrees } from './trees'
 import { BOUNDS, GRID } from './world'
 
 export type Uniforms = Record<string, THREE.IUniform>
-export type Light = 'morning' | 'sunset' | 'night'
+export type Light = 'morning' | 'sunset' | 'night' | 'dream'
 /** 21 June from viewer/sky.py at 7:40 (warmed a little), 20:20 and 22:30. */
 const LIGHTS: Record<Light, { dir: number[]; sun: number[]; amb: number[]; hor: number[]; zen: number[]; night: number; haze: number }> = {
   morning: { dir: [0.904, 0.123, 0.41], sun: [4.1, 3.12, 2.02], amb: [0.60, 0.72, 0.96], hor: [0.70, 0.82, 0.98], zen: [0.07, 0.25, 0.78], night: 0, haze: 0.17 },
   sunset: { dir: [-0.8626, 0.4921, 0.1177], sun: [3.5, 1.62, 0.62], amb: [0.48, 0.44, 0.60], hor: [1.02, 0.60, 0.38], zen: [0.17, 0.22, 0.50], night: 0, haze: 0.42 },
+  /** the night before, as it is remembered: more moon than there was */
+  dream: { dir: [0.45, -0.5, 0.74], sun: [0.105, 0.135, 0.215], amb: [0.034, 0.045, 0.082], hor: [0.036, 0.050, 0.098], zen: [0.010, 0.017, 0.046], night: 1, haze: 0.30 },
   night: { dir: [0.45, -0.5, 0.74], sun: [0.034, 0.044, 0.074], amb: [0.011, 0.015, 0.030], hor: [0.013, 0.018, 0.036], zen: [0.003, 0.006, 0.018], night: 1, haze: 0.30 },
 }
 const SHADOW_SPAN = 120, FAR_TILE = [-1400, -1430, 3000, 3000]

@@ -1,8 +1,8 @@
 /** A story told in steps, one after another: go to a place, press E, hear what is said. Rules only; the words are in quests.ts. */
 import type { Point, Spot } from './frame'
 
-/** `who`: Domel himself, the man with the cameras, the number of a seat at the campfire, one of the three couriers at the yellow van, the man in the hedge, or the two at the warehouse */
-export interface Line { who: 'domel' | 'man' | number | 'c0' | 'c1' | 'c2' | 'szelma' | 'boss' | 'lizard'; text: string }
+/** `who`: Domel himself, the man with the cameras, the number of a seat at the campfire, one of the three couriers at the yellow van, the man in the hedge, the two at the warehouse, or somebody from Kamil's night */
+export interface Line { who: 'domel' | 'man' | number | 'c0' | 'c1' | 'c2' | 'szelma' | 'boss' | 'lizard' | 'kamil' | 'jurek' | 'k0' | 'k1' | 'k2' | 'rockyta' | 'skinder' | 'ghost'; text: string }
 /** One way to go on: what the button says, the way it opens and what is said then. */
 export interface Option { text: string; branch: string; lines: Line[] }
 export interface Step {
@@ -56,7 +56,8 @@ export class Story {
   private next() { this.at++; this.skip(); this.greeted = false; this.hintAt = null }
   get step(): Step | null { return this.steps[this.at] ?? null }
   get goal() { return this.step?.goal ?? null }
-  passed(id: string) { const k = this.steps.findIndex(s => s.id === id); return k >= 0 && k < this.at }
+  /** Done, and not only skipped because it belongs to the other way. */
+  passed(id: string) { const k = this.steps.findIndex(s => s.id === id), b = this.steps[k]?.branch; return k >= 0 && k < this.at && (!b || b === this.branch) }
   reset() { this.at = 0; this.branch = null; this.told = this.greeted = false; this.crossed = []; this.seen.clear(); this.turn = {}; this.hintAt = null }
 
   /** Places that answer to E now and belong on the map. */

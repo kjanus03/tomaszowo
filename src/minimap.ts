@@ -7,7 +7,7 @@ export interface Area { x0: number; y0: number; x1: number; y1: number }
 const CORE: Area = { x0: -500, y0: -410, x1: 700, y1: 550 }, SHEET: Area = { x0: -1100, y0: -880, x1: 1300, y1: 1020 }, PX = 1.6
 const SMALL = 190, ACROSS = 220, INK = '#101114', PAPER = '#f4efe2'
 const C = { ground: '#4b4d3c', wood: '#33462e', paved: '#77736a', edge: '#23241f', road: '#e2d8bd', path: '#a39a82', house: '#8f8b84', roof: '#2a2a2b' }
-const BADGE: Record<string, string> = { bottle: '#b8f01e', bell: '#ffb32c', gate: '#e0432b', echo: '#5cc8f2', bus: '#f39ac0', school: '#62d9a8', garage: '#b9a7ff', sun: '#ffe14d', swing: '#ff8f6b', fort: '#c9d2d6' }
+const BADGE: Record<string, string> = { bottle: '#b8f01e', bell: '#ffb32c', gate: '#e0432b', echo: '#5cc8f2', bus: '#f39ac0', school: '#62d9a8', garage: '#b9a7ff', sun: '#ffe14d', swing: '#ff8f6b', hill: '#a9b8e8', fort: '#c9d2d6' }
 
 /** Metres to canvas pixels; the direction `heading` points up. */
 export function project(x: number, y: number, v: View): [number, number] {
@@ -62,6 +62,7 @@ function badge(g: CanvasRenderingContext2D, id: string, x: number, y: number, k:
   else if (id === 'story:reread') { g.rect(-6, -4.2, 12, 8.4); g.moveTo(-6, -4.2); g.lineTo(0, 1); g.lineTo(6, -4.2); g.stroke() }
   else if (id === 'fort') { g.moveTo(-6, 5); g.lineTo(-6, -4.5); g.lineTo(6, -4.5); g.lineTo(6, 5); g.closePath(); g.stroke(); g.beginPath(); g.ellipse(0, 0.3, 4, 2.6, 0, 0, 7); g.fill(); g.beginPath(); g.fillStyle = BADGE.fort; g.arc(0, 0.3, 1.2, 0, 7); g.fill() }
   else if (id.startsWith('story:')) { for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? 3 : 7; g.lineTo(Math.cos(a) * r, Math.sin(a) * r) } g.closePath(); g.fill() }
+  else if (id === 'hill') { g.moveTo(-7, 5.5); g.quadraticCurveTo(0, -5, 7, 5.5); g.stroke(); g.beginPath(); g.moveTo(1.5, -7.5); g.lineTo(-1.5, -3); g.lineTo(1, -3); g.lineTo(-1, 1); g.stroke() }
   else if (id === 'swing') { g.moveTo(-6, 5.5); g.lineTo(-4, -5); g.lineTo(4, -5); g.lineTo(6, 5.5); g.moveTo(-1.8, -5); g.lineTo(-1.8, 2); g.moveTo(1.8, -5); g.lineTo(1.8, 2); g.moveTo(-2.6, 2.4); g.lineTo(2.6, 2.4); g.stroke() }
   else if (id === 'sun') { g.arc(0, 0, 3.2, 0, 7); g.fill(); g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.moveTo(Math.cos(a) * 5, Math.sin(a) * 5); g.lineTo(Math.cos(a) * 7, Math.sin(a) * 7) } g.stroke() }
   else { g.roundRect(-5.5, -4.5, 11, 8, 1.5); g.fill(); g.beginPath(); g.arc(-3, 4.4, 1.6, 0, 7); g.arc(3, 4.4, 1.6, 0, 7); g.fill(); g.fillStyle = BADGE.bus; g.fillRect(-4, -3, 3.4, 2.8); g.fillRect(0.6, -3, 3.4, 2.8) }

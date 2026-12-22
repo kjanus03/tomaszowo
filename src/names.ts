@@ -11,6 +11,8 @@ export const PEOPLE: Record<Kind, string> = { hoodie: 'LAD IN A HOODIE', tracksu
 /** a voice with nobody to be seen */
 export const SOMEBODY = 'SOMEBODY'
 
+/** those who met Kamil in the night before */
+const NIGHT_PEOPLE: Partial<Record<string, string>> = { kamil: 'KAMIL', jurek: 'JERZY "JUREK"', k0: 'WET KID', k1: 'WETTER KID', k2: 'WETTEST KID', rockyta: 'ROCKYTA', skinder: 'SKINDER', ghost: 'GHOSTS' }
 export function speaker(who: Line['who']): string {
   if (typeof who === 'number') return SEATS[who]
   if (who === 'domel') return 'DOMEL'
@@ -18,5 +20,5 @@ export function speaker(who: Line['who']): string {
   if (who === 'szelma') return 'SZELMA'
   if (who === 'boss') return 'SZEF'
   if (who === 'lizard') return 'JASZCZUR'
-  return COURIERS[Number(who.slice(1))]
+  return NIGHT_PEOPLE[who] ?? COURIERS[Number(who.slice(1))]
 }

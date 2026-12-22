@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { BUZZER, CASE, CIUCHEX, CLUES, EXTRAS, FORT_LINES, INTRO, LETTER, MONOLOGUE, STEPS, TAG_LINE } from '../src/quests'
+import { BUZZER, CASE, CIUCHEX, CLUES, EXTRAS, FORT_LINES, INTRO, LETTER, MONOLOGUE, NIGHTS, STEPS, TAG_LINE } from '../src/quests'
 import { Speech, Story, type Line, type Step } from '../src/story'
 
 const spots = { a: { x: 0, y: 0, radius: 6 }, b: { x: 100, y: 0, radius: 5 } }, me = (text: string): Line => ({ who: 'domel', text })
@@ -39,13 +39,13 @@ test('lines are said one after another, longer ones stay longer', () => {
 })
 
 test('the real story: campfire, jacket, garage, kick, letter, gate, car, couriers, with a place in the world for each', () => {
-  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage', 'kick', 'letter', 'gate', 'tins', 'car', 'couriers', 'shootout', 'waybill', 'szelma', 'villa', 'choice', 'follow', 'hangar']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
+  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage', 'kick', 'letter', 'gate', 'tins', 'car', 'couriers', 'shootout', 'waybill', 'szelma', 'villa', 'choice', 'follow', 'hangar', 'ask', 'watch', 'jurek', 'kids', 'rockyta', 'skinder', 'trail']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
   const said = STEPS[0].lines.map(l => l.text), k = said.findIndex(t => t.includes('really don\'t remember')); expect(STEPS[0].lines[k + 1]).toMatchObject({ who: 'domel', text: 'No. Nothing.' })   // between the two the player sees what he did with the watch
   expect(STEPS[0].lines.some(l => l.text === 'He must be in Bukowina by now...' && l.who !== 'domel')).toBe(true); for (const l of STEPS.flatMap(s => s.lines)) if (typeof l.who === 'number') expect(l.who).toBeLessThan(7)
 })
 test('the letter says who it is afraid of, where the car is and what to tell the man', () => {
-  const t = LETTER.join(' '); expect(t).toMatch(/afraid of Kamil/); expect(t).toMatch(/blue car/); expect(t).toMatch(/cameras/); expect(t).toMatch(/behind the garages/); expect(t).toMatch(/antenna/i)
-  const gate = STEPS.find(s => s.id === 'gate')!.lines; expect(gate.some(l => l.who === 'domel' && /antenna/i.test(l.text))).toBe(true); expect(gate.some(l => l.who === 'man')).toBe(true); expect(gate.some(l => l.who === 'domel' && /letter|Kamil/i.test(l.text))).toBe(false)
+  const t = LETTER.join(' '); expect(t).toMatch(/afraid of Kamil/); expect(t).toMatch(/blue car/); expect(t).toMatch(/cameras/); expect(t).toMatch(/behind the garages/); expect(t).toMatch(/Do not answer like a normal person/); expect(t).not.toMatch(/antenna/i)
+  const gate = STEPS.find(s => s.id === 'gate')!.lines; expect(gate.at(-1)).toMatchObject({ who: 'man', text: 'Three questions. Normal people fail.' }); expect(gate.some(l => l.who === 'man')).toBe(true); expect(gate.some(l => l.who === 'domel' && /letter|Kamil/i.test(l.text))).toBe(false)
 })
 test('every line fits on the screen', () => { for (const t of [...INTRO, ...STEPS.flatMap(s => [...s.lines, ...(s.near ? [s.near] : [])]), ...EXTRAS.flatMap(e => e.talks.flat()), ...BUZZER, TAG_LINE, ...Object.values(FORT_LINES).flat().map(text => ({ text })), ...Object.values(CIUCHEX).flat().map(text => ({ text }))].map(l => l.text)) expect(t.length).toBeLessThan(60) })
 
@@ -115,3 +115,16 @@ test('when the next step waits at the spot of an extra talk, the step answers E,
   expect(at.map(p => p.id)).toEqual(['story:again2']); expect(s.use('story:again2')).toEqual([me('Money?')])
 })
 test('the case in the notebook can be proved with what the player has seen, and three papers are only there to mislead', () => { const ids = CASE.cards.map(c => c.id); for (const q of CASE.questions) expect(ids).toContain(q.card); expect(new Set(CASE.questions.map(q => q.card)).size).toBe(3); expect(ids).toHaveLength(6) })
+
+test('the way of Kamil: seven steps after the choice, one witness after another, and what belongs to the other way never counts as done', () => {
+  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story, s = new Story(STEPS, EXTRAS, m.spots, m.tags, JSON.stringify({ done: 'villa', told: true })); expect(s.choose(1)!.length).toBeGreaterThan(0); expect(s.branch).toBe('kamil')
+  const ids: string[] = []; while (s.step) { ids.push(s.step.id); expect(s.passed('hangar')).toBe(false); expect(s.passed('follow')).toBe(false); expect(s.use('story:' + s.step.id)).not.toBeNull() } expect(ids).toEqual(['ask', 'watch', 'jurek', 'kids', 'rockyta', 'skinder', 'trail']); expect(s.goal).toBeNull(); expect(s.passed('trail')).toBe(true)
+  const money = new Story(STEPS, EXTRAS, m.spots, m.tags, JSON.stringify({ done: 'follow', told: true, branch: 'money' })); expect(money.step!.id).toBe('hangar'); expect(money.passed('jurek')).toBe(false)
+  const old = new Story(STEPS, EXTRAS, m.spots, m.tags, JSON.stringify({ done: 'choice', told: true, branch: 'kamil' })); expect(old.step!.id).toBe('ask')   // somebody who chose Kamil when it still said "To be continued"
+})
+test('the watch, the six who tell and the six nights: every line is short, and each witness sends Domel to the next one', () => {
+  const step = (id: string) => STEPS.find(s => s.id === id)!, after = (id: keyof typeof NIGHTS) => NIGHTS[id].after.map(l => l.text).join(' ')
+  for (const n of Object.values(NIGHTS)) for (const l of [...n.night, ...n.walk, ...n.after]) expect(l.text.length, l.text).toBeLessThan(64)
+  expect(step('ask').lines.map(l => l.text).join(' ')).toMatch(/watch.*field/); expect(step('watch').lines.map(l => l.text).join(' ')).toMatch(/If I were Kamil/); expect(after('watch')).toMatch(/flash/); expect(after('jurek')).toMatch(/bicycles/i); expect(after('kids')).toMatch(/Rockyta/); expect(after('rockyta')).toMatch(/Skinder/); expect(after('skinder')).toMatch(/number 14/); for (const d of ['Luna', 'Leon', 'Binladen']) expect(step('rockyta').lines[0].text).toContain(d)
+  expect(step('jurek').lines.some(l => l.text.includes('Jerzy. "Jurek"'))).toBe(true); expect(step('kids').lines.some(l => l.text.includes('Wzgórze Kammlera'))).toBe(true); expect(after('trail')).toMatch(/trail ends/)
+})

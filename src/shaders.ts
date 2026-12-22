@@ -46,7 +46,7 @@ export const BUILD = `${LIB}
 in vec3 wp, wn; in vec2 uv; in vec4 col; flat in vec4 inf; out vec4 o; uniform float lit;
 void win(float bay,float fh,vec2 sz,float sill,float L,float H,out vec2 cell,out vec2 q,out float ok){float m=.5; float nb=floor((L-2.*m)/bay); float nf=max(1.,floor(H/fh+.35)); float f=H/nf; float off=(L-nb*bay)*.5;
  cell=vec2(floor((uv.x-off)/bay),floor(uv.y/f)); q=vec2(uv.x-off-(cell.x+.5)*bay,uv.y-cell.y*f-sill-sz.y*.5); ok=(nb>=1.&&cell.x>=0.&&cell.x<nb&&cell.y>=0.&&cell.y<nf)?1.:0.; q/=sz*.5;}
-void main(){vec3 n=normalize(wn); if(!gl_FrontFacing)n=-n; float st=inf.x,H=inf.y,L=inf.z,sd=inf.w; vec3 c=pow(col.rgb,vec3(2.2)); vec4 nz=texture(noiseTex,vec2(uv.x+sd*7.,uv.y)*.21),nf=texture(noiseTex,uv*1.3); vec3 em=vec3(0.); float spec=0.; float d=length(wp-camPos);
+void main(){vec3 n=normalize(wn); if(!gl_FrontFacing)n=-n; float st=inf.x,H=inf.y,L=inf.z,sd=inf.w; vec3 c=pow(clamp(col.rgb,0.,1.),vec3(2.2)); vec4 nz=texture(noiseTex,vec2(uv.x+sd*7.,uv.y)*.21),nf=texture(noiseTex,uv*1.3); vec3 em=vec3(0.); float spec=0.; float d=length(wp-camPos);
  if(st>19.5){ if(st>20.5){vec2 g=fract(uv*vec2(9.,9.)+uv.yx*vec2(9.,-9.)); float post=step(fract(uv.x/2.5),.025); float wire=max(step(min(g.x,g.y),.16),post); if(d<45.&&wire<.5)discard; if(d>=45.&&h1(floor(gl_FragCoord.xy))>.35)discard;} else c*=(.8+.3*nf.r)*mix(.6,1.,smoothstep(0.,.02,abs(fract(uv.x/2.)-.5)*2.)); }
  else if(st<-.5){ if(st>-1.5){float r=fract(uv.y*3.2); float w=fract(uv.x*4.); c*=(.72+.35*smoothstep(0.,.35,r)+.12*abs(w-.5))*(.85+.3*nz.r);} else if(st>-2.5)c*=(.82+.3*nz.g)*mix(.85,1.,smoothstep(0.,.015,fract(uv.x))); else if(st<-4.5){vec2 a=abs(uv); if(max(a.x,a.y)<.8){float m=step(.07,a.x)*step(max(a.x,a.y),.70); c=mix(c,vec3(.03),m); em=m*night*step(.8,sd)*vec3(.5,.35,.18);} } else if(st>-3.5){vec2 b=uv*vec2(4.,13.); b.x+=.5*mod(floor(b.y),2.); c*=mix(1.35,.8+.4*h1(floor(b)),step(.08,fract(b.x))*step(.12,fract(b.y)));} else c*=.9+.15*nf.r; }
  else { vec2 cell,q; float ok; vec2 sz; float plinth=.55,pl=.35; vec3 frame=vec3(.82); vec3 base=c*(.88+.2*nz.r+.06*nf.g); base*=mix(.78,1.,smoothstep(0.,2.2,uv.y+nz.b)); bool garage=abs(st-4.)<.5,hall=abs(st-3.)<.5,ruin=abs(st-8.)<.5;
@@ -73,7 +73,7 @@ void main(){vec3 n=normalize(wn); if(!gl_FrontFacing)n=-n; float st=inf.x,H=inf.
 
 export const PROPS = `${LIB}
 uniform sampler2D signs; in vec3 wp, wn; in vec2 uv; in vec4 col; flat in vec4 inf; out vec4 o;
-void main(){vec3 n=normalize(wn); vec3 v=normalize(wp-camPos); float m=inf.x; if(dot(n,v)>0.&&m>6.5&&m<7.5)n=-n; vec3 c=pow(col.rgb,vec3(2.2)); vec3 em=vec3(0.); float gl=0.; float d=length(wp-camPos); vec4 n1=texture(noiseTex,wp.xy*.9),n2=texture(noiseTex,wp.xy*.13);
+void main(){vec3 n=normalize(wn); vec3 v=normalize(wp-camPos); float m=inf.x; if(dot(n,v)>0.&&m>6.5&&m<7.5)n=-n; vec3 c=pow(clamp(col.rgb,0.,1.),vec3(2.2)); vec3 em=vec3(0.); float gl=0.; float d=length(wp-camPos); vec4 n1=texture(noiseTex,wp.xy*.9),n2=texture(noiseTex,wp.xy*.13);
  if(m<.5){if(inf.z>-.5)c*=.86+.22*n1.r; gl=inf.y*.35;}
  else if(m<1.5)gl=1.;
  else if(m<2.5)gl=1.6;
@@ -101,7 +101,7 @@ void main(){vec4 a=ia,b=ib; float s=sin(b.z*6.283),c=cos(b.z*6.283); mat2 R=mat2
 
 export const TREE = `${LIB}
 uniform sampler2D leaf; in vec3 wp, wn; in vec2 uv; in vec4 col; flat in vec4 inf; out vec4 o;
-void main(){vec3 c=pow(col.rgb,vec3(2.2)); vec3 n=normalize(wn); float tr=inf.w; if(tr<.5){float cut=mix(1.02,.42,smoothstep(1.4,4.6,length(wp-camPos))); vec3 gn=normalize(cross(dFdx(wp),dFdy(wp))); if(abs(dot(gn,normalize(wp-camPos)))<.22)discard; vec4 t=texture(leaf,uv); if(t.a<cut)discard; c*=(.55+.9*t.r)*.74;} else {c*=.6+.7*texture(noiseTex,vec2(uv.x*2.,wp.z*.25)).r; if(col.r>.6&&col.b>.55){float bk=texture(noiseTex,vec2(uv.x*.16+wp.x*.05,wp.z*.30)).g; c*=mix(1.,.10,smoothstep(.60,.66,bk+.16*smoothstep(.12,.0,uv.y)));}}
+void main(){vec3 c=pow(clamp(col.rgb,0.,1.),vec3(2.2)); vec3 n=normalize(wn); float tr=inf.w; if(tr<.5){float cut=mix(1.02,.42,smoothstep(1.4,4.6,length(wp-camPos))); vec3 gn=normalize(cross(dFdx(wp),dFdy(wp))); if(abs(dot(gn,normalize(wp-camPos)))<.22)discard; vec4 t=texture(leaf,uv); if(t.a<cut)discard; c*=(.55+.9*t.r)*.74;} else {c*=.6+.7*texture(noiseTex,vec2(uv.x*2.,wp.z*.25)).r; if(col.r>.6&&col.b>.55){float bk=texture(noiseTex,vec2(uv.x*.16+wp.x*.05,wp.z*.30)).g; c*=mix(1.,.10,smoothstep(.60,.66,bk+.16*smoothstep(.12,.0,uv.y)));}}
  float ao=tr<.5?col.a:.75; float sh=shade(wp,n*2.); float ndl=dot(n,sunDir); float thru=pow(max(dot(normalize(wp-camPos),sunDir),0.),4.); float dl=tr<.5?max(ndl*.65+.35,0.)*.85+.25*thru:max(ndl,0.); vec2 cu=coreUV(wp.xy);
  if(tr<.5)c=mix(c,c*vec3(1.35,1.45,.55),.45*thru+.18*max(ndl,0.)); vec3 l=ambCol*(.72+.38*n.z)*ao+sunCol*(dl*mix(.12,1.,sh)+(tr<.5?.75*thru*sh:0.))*ao+lamps(wp.xy)*.5*mix(1.,.15,smoothstep(3.,11.,wp.z-(camPos.z-1.7))); o=vec4(finish(c*l,wp),1.);}`
 
@@ -120,7 +120,7 @@ void main(){vec4 a=ia; b=ib; float s=sin(b.x),c=cos(b.x); mat2 R=mat2(c,s,-s,c);
 
 export const LAMP = `${LIB}
 in vec3 wp, wn; in vec4 col; flat in vec4 b; out vec4 o;
-void main(){vec3 n=normalize(wn); vec3 l=ambCol*(.6+.4*n.z)+sunCol*max(dot(n,sunDir),0.)*shadow(wp,n)+lamps(wp.xy)*.25; vec3 c=pow(col.rgb,vec3(2.2))*l; if(col.a<.5)c+=night*b.z*mix(vec3(1.,.5,.14),vec3(1.,.97,.95),b.y)*5.; o=vec4(finish(c,wp),1.);}`
+void main(){vec3 n=normalize(wn); vec3 l=ambCol*(.6+.4*n.z)+sunCol*max(dot(n,sunDir),0.)*shadow(wp,n)+lamps(wp.xy)*.25; vec3 c=pow(clamp(col.rgb,0.,1.),vec3(2.2))*l; if(col.a<.5)c+=night*b.z*mix(vec3(1.,.5,.14),vec3(1.,.97,.95),b.y)*5.; o=vec4(finish(c,wp),1.);}`
 
 export const GLOW_VS = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
 uniform mat4 viewMatrix, projectionMatrix; in vec3 position; in vec4 ia, ib; out vec2 q; flat out vec4 b; out float d;
@@ -164,8 +164,8 @@ void main(){vec3 c; float lift=1.; bool head=false;
 
 /** Campfire: cards that turn about the vertical axis. position.z: 0 flame, 1 column of smoke, 2 glow in the air. */
 export const FIRE_VS = `precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
-uniform mat4 viewMatrix, projectionMatrix; uniform vec3 camPos; uniform vec4 fire; uniform float base, time; in vec3 position; out vec2 q; out vec3 wp; flat out float kind;
-void main(){kind=position.z; q=position.xy; vec3 c=vec3(fire.xy,base); vec2 d=normalize(camPos.xy-c.xy); vec3 r=vec3(-d.y,d.x,0.);
+uniform mat4 viewMatrix, projectionMatrix; uniform vec3 camPos; uniform vec4 fire; uniform float time; in vec3 position; out vec2 q; out vec3 wp; flat out float kind;
+void main(){kind=position.z; q=position.xy; vec3 c=fire.xyz; vec2 d=normalize(camPos.xy-c.xy); vec3 r=vec3(-d.y,d.x,0.);
  if(kind<.5)wp=c+r*q.x*.62+vec3(0.,0.,.06+q.y*1.5);
  else if(kind<1.5)wp=c+r*q.x*(.35+1.9*q.y)+vec3(vec2(.9,.35)*q.y*q.y*4.,.9+q.y*15.);
  else {vec3 f=normalize(camPos-(c+vec3(0.,0.,.6))),u=normalize(cross(f,r)); wp=c+vec3(0.,0.,.6)+(r*q.x+u*(q.y*2.-1.))*3.2+f*.8;}
