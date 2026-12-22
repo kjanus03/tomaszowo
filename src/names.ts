@@ -3,9 +3,9 @@ import type { Kind } from './people'
 import type { Line } from './story'
 
 /** the seven at the campfire, seat by seat; the first one plays the guitar */
-export const SEATS = ['KUDŁATY', 'BARTEK', 'ŚLIMAK', 'MAŁY', 'SEBA', 'ROGAL', 'KRZYCHU']
-/** three at the van by the playground (Zbychu drives, as on the waybill), three selling T-shirts on Brzozowa */
-export const COURIERS = ['ZBYCHU', 'MIETEK', 'WALDEK', 'HENIEK', 'ROMEK', 'JANUSZ']
+export const SEATS = ['ALAN', 'MATI', 'CHUDY', 'KACPER', 'ŁYSY', 'BOBIK', 'SEBA']
+/** three at the van by the playground (the one who counts the money is told to shut up by name: Zbychu, who also drives, as on the waybill), three selling T-shirts on Brzozowa */
+export const COURIERS = ['MIETEK', 'ZBYCHU', 'PAT', 'HENIEK', 'ROMEK', 'JANUSZ']
 /** villagers have no names: they are called by how they look */
 export const PEOPLE: Record<Kind, string> = { hoodie: 'LAD IN A HOODIE', tracksuit: 'TRACKSUIT', skater: 'SKATER', gran: 'GRANNY', dad: 'NEIGHBOUR', grunge: 'GRUNGE KID', football: 'FOOTBALL FAN', girl: 'GIRL' }
 /** a voice with nobody to be seen */

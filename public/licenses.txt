@@ -313,3 +313,10 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+==== MakeHuman ====
+
+The bodies, faces, clothes and hair of the people in the village are made from the MakeHuman base mesh,
+targets, clothes, hair and skins, released under CC0 1.0 Universal (public domain) by the MakeHuman team,
+https://www.makehumancommunity.org

@@ -27,6 +27,7 @@ test('the guitar is heard nearby and not from the village', () => { run(0.1); ex
 test('a fast pass makes them shout, a slow one does not, and nobody shouts all the time', () => { b.y = 3.5; b.vf = 2; expect(run(1)).toEqual([]); b.vf = 10; expect(run(0.5)).toEqual(['hey']); expect(run(3)).toEqual([]) })
 test('a bottle that hits somebody does the same', () => { const s = c.seats[2]; expect(c.struck(s.x, s.y, s.z + 1)).toBe(true); expect(c.struck(s.x, s.y, s.z + 3)).toBe(false); expect(c.struck(9, 9, 1)).toBe(false); expect(run(0.1)).toEqual(['hey']) })
 test('they look at a rider who comes close', () => { const s = c.seats[0]; b.x = s.x * 3; b.y = s.y * 3 + 3; run(3); expect(c.seats.some(s => Math.abs(s.turn) > 0.5)).toBe(true); for (const s of c.seats) expect(Math.abs(s.turn)).toBeLessThanOrEqual(1.25) })
+test('in a scene they look at whoever stands there, not at the bike behind him', () => { const s = c.seats[0], f = [-Math.sin(s.heading), Math.cos(s.heading)]; b.x = s.x - f[0] * 2 + f[1]; b.y = s.y - f[1] * 2 - f[0]; c.guest = { x: s.x + f[0] - f[1] * 1.4, y: s.y + f[1] + f[0] * 1.4 }; run(3); expect(s.turn).toBeGreaterThan(0.6); c.guest = null; run(3); expect(s.turn).toBeLessThan(-0.6) })
 test('the bike cannot ride through them, and it is never stuck there', () => {
   for (let k = 0; k < 9; k++) {
     b = spawn(w, -8 + k * 0.1, -0.8 + k * 0.2, -Math.PI / 2); b.vf = 12; let close = 9

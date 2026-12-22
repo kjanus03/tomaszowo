@@ -28,9 +28,12 @@ export class Input {
       throttle: this.any('KeyW', 'ArrowUp') - this.any('KeyS', 'ArrowDown'),
       steer: this.any('KeyA', 'ArrowLeft') - this.any('KeyD', 'ArrowRight'),
       slide: this.held.has('Space'),
+      boost: this.held.has('ShiftLeft') || this.held.has('ShiftRight'),
     }
   }
 
+  /** True as long as the key is down. */
+  down(code: string) { return this.held.has(code) }
   /** True once per key press. */
   pressed(code: string) { return this.fresh.delete(code) }
   /** Forget presses nobody asked about. */

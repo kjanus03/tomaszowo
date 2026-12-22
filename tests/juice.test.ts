@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import { spawn, type Bike, type Hit } from '../src/bike'
-import { feel, Juice } from '../src/juice'
+import { feel, Juice, Particles } from '../src/juice'
 import { engineHz } from '../src/sound'
 import { road } from './helpers'
 
@@ -15,7 +15,7 @@ test('reduced motion has no freeze and no shake', () => expect(feel(wall(16), { 
 test('a hit freezes the game for its stop time only', () => { j.on(wall(20), b, w); expect(j.update(b, w, 0.01)).toBe(0); expect(0.5 - run(0.5)).toBeCloseTo(0.08, 1); expect(j.update(b, w, 0.01)).toBe(1) })
 test('time returns to normal after a crash', () => { j.on(thrown, b, w); run(0.13); expect(j.update(b, w, 0.01)).toBe(0.25); run(0.5); expect(j.update(b, w, 0.01)).toBe(1) })
 test('a hit makes sparks that fade within 2 s', () => { j.on(wall(12), b, w); expect(j.particles.alive).toBeGreaterThan(8); run(3); expect(j.particles.alive).toBe(0) })
-test('the particle pool never grows past 400', () => { for (let k = 0; k < 60; k++) j.on(wall(20), b, w); expect(j.particles.alive).toBeLessThanOrEqual(400) })
+test('the particle pool never grows past its size', () => { for (let k = 0; k < 60; k++) j.on(wall(20), b, w); expect(j.particles.alive).toBeLessThanOrEqual(Particles.MAX) })
 test('a slide on the road leaves a skid mark, riding does not', () => {
   b.vf = 12; for (let k = 0; k < 60; k++) { b.y += 0.12; j.update(b, w, 0.01) } expect(j.skid.length).toBe(0)
   b.sliding = true; b.vs = 4; for (let k = 0; k < 60; k++) { b.y += 0.12; j.update(b, w, 0.01) } expect(j.skid.length).toBeGreaterThan(10)

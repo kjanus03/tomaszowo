@@ -9,7 +9,7 @@ export function tracerModel(n = 24) {
     mesh,
     add(x0: number, y0: number, z0: number, x: number, y: number, z: number) { const k = next++ % n; pos.set([x0, y0, z0, x, y, z], k * 6); life[k] = 1; g.attributes.position.needsUpdate = true },
     update(dt: number) {
-      let any = false; for (let k = 0; k < n; k++) { if (!life[k]) continue; any = true; life[k] = Math.max(0, life[k] - dt / 0.1); const c = life[k] ** 1.5; col.set([1.6 * c, 1.3 * c, 0.7 * c, 0.5 * c, 0.3 * c, 0.1 * c], k * 6) }
+      let any = false; for (let k = 0; k < n; k++) { if (!life[k]) continue; any = true; life[k] = Math.max(0, life[k] - dt / 0.1); const c = life[k] ** 1.5; col.set([9 * c, 6 * c, 2.2 * c, 2 * c, 0.9 * c, 0.2 * c], k * 6) }
       if (any) g.attributes.color.needsUpdate = true; mesh.visible = any
     },
   }

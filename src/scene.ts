@@ -12,10 +12,10 @@ import { BOUNDS, GRID } from './world'
 export type Uniforms = Record<string, THREE.IUniform>
 export type Light = 'morning' | 'sunset' | 'night'
 /** 21 June from viewer/sky.py at 7:40 (warmed a little), 20:20 and 22:30. */
-const LIGHTS: Record<Light, { dir: number[]; sun: number[]; amb: number[]; hor: number[]; zen: number[]; night: number }> = {
-  morning: { dir: [0.904, 0.123, 0.41], sun: [3.15, 2.6, 1.95], amb: [0.8, 0.84, 0.93], hor: [0.79, 0.79, 0.83], zen: [0.16, 0.34, 0.7], night: 0 },
-  sunset: { dir: [-0.8626, 0.4921, 0.1177], sun: [2.6332, 1.4994, 0.7992], amb: [0.5107, 0.4803, 0.5577], hor: [0.853, 0.6239, 0.4911], zen: [0.1739, 0.2456, 0.4782], night: 0 },
-  night: { dir: [0.45, -0.5, 0.74], sun: [0.03, 0.038, 0.06], amb: [0.01, 0.013, 0.024], hor: [0.012, 0.015, 0.028], zen: [0.003, 0.005, 0.014], night: 1 },
+const LIGHTS: Record<Light, { dir: number[]; sun: number[]; amb: number[]; hor: number[]; zen: number[]; night: number; haze: number }> = {
+  morning: { dir: [0.904, 0.123, 0.41], sun: [4.1, 3.12, 2.02], amb: [0.60, 0.72, 0.96], hor: [0.70, 0.82, 0.98], zen: [0.07, 0.25, 0.78], night: 0, haze: 0.17 },
+  sunset: { dir: [-0.8626, 0.4921, 0.1177], sun: [3.5, 1.62, 0.62], amb: [0.48, 0.44, 0.60], hor: [1.02, 0.60, 0.38], zen: [0.17, 0.22, 0.50], night: 0, haze: 0.42 },
+  night: { dir: [0.45, -0.5, 0.74], sun: [0.034, 0.044, 0.074], amb: [0.011, 0.015, 0.030], hor: [0.013, 0.018, 0.036], zen: [0.003, 0.006, 0.018], night: 1, haze: 0.30 },
 }
 const SHADOW_SPAN = 120, FAR_TILE = [-1400, -1430, 3000, 3000]
 
@@ -65,7 +65,7 @@ function instanced(g: THREE.BufferGeometry, ia: Float32Array, ib: Float32Array) 
 export function buildScene(d: WorldData, renderer: THREE.WebGLRenderer, sheet: THREE.Texture) {
   const scene = new THREE.Scene(), casters = new THREE.Scene(); scene.matrixAutoUpdate = casters.matrixAutoUpdate = false
   const v3 = () => ({ value: new THREE.Vector3() }), num = (value: number) => ({ value })
-  const shared: Uniforms = { sunDir: v3(), sunCol: v3(), ambCol: v3(), horCol: v3(), zenCol: v3(), camPos: v3(), headPos: v3(), headDir: v3(), hell: { value: new THREE.Vector4() }, fire: { value: new THREE.Vector4() }, alien: { value: new THREE.Vector4() }, night: num(0), time: num(0), fogD: num(0), lightmap: { value: picture(d.images.lightmap, false, false) }, noiseTex: { value: noiseTexture() }, shadowTex: { value: null }, shMat: { value: new THREE.Matrix4() } }
+  const shared: Uniforms = { sunDir: v3(), sunCol: v3(), ambCol: v3(), horCol: v3(), zenCol: v3(), camPos: v3(), headPos: v3(), headDir: v3(), hell: { value: new THREE.Vector4() }, fire: { value: new THREE.Vector4() }, alien: { value: new THREE.Vector4() }, night: num(0), time: num(0), fogD: num(0), haze: num(0), lightmap: { value: picture(d.images.lightmap, false, false) }, noiseTex: { value: noiseTexture() }, shadowTex: { value: null }, shMat: { value: new THREE.Matrix4() } }
   const mat = (vs: string, fs: string, own: Uniforms = {}, o: THREE.ShaderMaterialParameters = {}) => material(shared, vs, fs, own, o)
 
   // ground
@@ -73,8 +73,10 @@ export function buildScene(d: WorldData, renderer: THREE.WebGLRenderer, sheet: T
   splat.value.magFilter = THREE.LinearFilter; splat.value.minFilter = THREE.LinearMipmapLinearFilter; splat.value.generateMipmaps = true; splat.value.anisotropy = 4; splat.value.needsUpdate = true
   const tile = { value: new THREE.Vector4(...FAR_TILE) }, near = mat(S.VS, S.TERRAIN, { splat, tint, tile, orto: { value: picture(d.images.ortho, true) }, isFar: num(0) }), far = mat(S.VS, S.TERRAIN, { splat, tint, tile, orto: { value: picture(d.images.far, true) }, isFar: num(1) })
   const H = d.world.h, clampI = (i: number, n: number) => Math.min(n - 1, Math.max(0, i)), h = (i: number, j: number) => H[clampI(i, GRID.hRows) * GRID.hCols + clampI(j, GRID.hCols)]
-  for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) scene.add(new THREE.Mesh(patch((i, j) => h(b * 128 + i, a * 120 + j), 129, 121, BOUNDS.x0 + a * 300, BOUNDS.y0 + b * 320, GRID.step), near))
-  scene.add(new THREE.Mesh(patch((i, j) => d.far[(299 - clampI(i, 150) * 2) * 300 + clampI(j, 150) * 2] - 0.25, 150, 150, -1395, -1425, 20), far))
+  // The ground comes after what stands on it: most of it is hidden, and it is the dearest thing to draw
+  const ground = (g: THREE.BufferGeometry, m: THREE.Material) => { const q = new THREE.Mesh(g, m); q.renderOrder = 3; scene.add(q) }
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) ground(patch((i, j) => h(b * 128 + i, a * 120 + j), 129, 121, BOUNDS.x0 + a * 300, BOUNDS.y0 + b * 320, GRID.step), near)
+  ground(patch((i, j) => d.far[(299 - clampI(i, 150) * 2) * 300 + clampI(j, 150) * 2] - 0.25, 150, 150, -1395, -1425, 20), far)
 
   // village
   const props = mat(S.VS, S.PROPS, { signs: { value: sheet } }, { side: THREE.DoubleSide }), street = props.clone(); street.uniforms = props.uniforms; street.polygonOffset = true; street.polygonOffsetFactor = -1; street.polygonOffsetUnits = -2
@@ -87,8 +89,8 @@ export function buildScene(d: WorldData, renderer: THREE.WebGLRenderer, sheet: T
   // grass around the bike
   const hm = new Uint16Array(H.length); for (let k = 0; k < H.length; k++) hm[k] = THREE.DataUtils.toHalfFloat(H[k])
   const hmap = new THREE.DataTexture(hm, GRID.hCols, GRID.hRows, THREE.RedFormat, THREE.HalfFloatType); hmap.magFilter = hmap.minFilter = THREE.LinearFilter; hmap.needsUpdate = true
-  const mid = { value: new THREE.Vector2() }, tufts = new THREE.InstancedBufferGeometry(), tuft = tuftGeometry(); tufts.index = tuft.index; for (const k of Object.keys(tuft.attributes)) tufts.setAttribute(k, tuft.getAttribute(k)); tufts.instanceCount = 76 * 76
-  const grass = new THREE.Mesh(tufts, mat(S.GRASS_VS, S.GRASS, { leaf: { value: grassTexture() }, tint, splat, hmap: { value: hmap }, mid }, { side: THREE.DoubleSide })); grass.frustumCulled = false; scene.add(grass)
+  const mid = { value: new THREE.Vector2() }, tufts = new THREE.InstancedBufferGeometry(), tuft = tuftGeometry(); tufts.index = tuft.index; for (const k of Object.keys(tuft.attributes)) tufts.setAttribute(k, tuft.getAttribute(k)); tufts.instanceCount = S.GRASS_SIDE ** 2; const rub = { value: new THREE.Vector4() }
+  const grass = new THREE.Mesh(tufts, mat(S.GRASS_VS, S.GRASS, { leaf: { value: grassTexture() }, tint, splat, hmap: { value: hmap }, mid, rub }, { side: THREE.DoubleSide })); grass.frustumCulled = false; scene.add(grass)
 
   // lamps reach towards the nearest street
   const la = new Float32Array(d.lamps.length * 4), lb = new Float32Array(d.lamps.length * 4)
@@ -113,13 +115,15 @@ export function buildScene(d: WorldData, renderer: THREE.WebGLRenderer, sheet: T
 
   let from = LIGHTS.morning, to = from, now = from, span = 0, gone = 0, last = 0
   function light(k: number) {
-    const mix = (a: number[], b: number[]) => a.map((x, i) => lerp(x, b[i], k)); now = { dir: mix(from.dir, to.dir), sun: mix(from.sun, to.sun), amb: mix(from.amb, to.amb), hor: mix(from.hor, to.hor), zen: mix(from.zen, to.zen), night: lerp(from.night, to.night, k) }
+    const mix = (a: number[], b: number[]) => a.map((x, i) => lerp(x, b[i], k)); now = { dir: mix(from.dir, to.dir), sun: mix(from.sun, to.sun), amb: mix(from.amb, to.amb), hor: mix(from.hor, to.hor), zen: mix(from.zen, to.zen), night: lerp(from.night, to.night, k), haze: lerp(from.haze, to.haze, k) }
     for (const [n, v] of [['sunDir', now.dir], ['sunCol', now.sun], ['ambCol', now.amb], ['horCol', now.hor], ['zenCol', now.zen]] as const) shared[n].value.set(...v as [number, number, number])
-    shared.sunDir.value.normalize(); shared.night.value = now.night; shared.fogD.value = 0.00042 + 0.0006 * now.night; glow.visible = now.night > 0
+    shared.sunDir.value.normalize(); shared.night.value = now.night; shared.haze.value = now.haze; shared.fogD.value = 0.00042 + 0.0006 * now.night; glow.visible = now.night > 0
   }
   let level = LEVELS[0]
   const api = {
     scene, casters, shared, props, depth, trees,
+    /** What presses the grass down: x, y, reach, strength. */
+    rub: rub.value,
     light: 'morning' as Light,
     /** `seconds`: how long the change takes. */
     setLight(n: Light, seconds = 0) { api.light = n; from = now; to = LIGHTS[n]; span = seconds; gone = 0; light(seconds ? 0 : 1) },
@@ -130,7 +134,7 @@ export function buildScene(d: WorldData, renderer: THREE.WebGLRenderer, sheet: T
       if (gone < span) { gone += t - last; light(smooth(0, span, gone)) } last = t
       camera.updateMatrixWorld(); const e = camera.matrixWorld.elements, fx = -e[8], fy = -e[9], l = Math.hypot(fx, fy) || 1
       shared.camPos.value.setFromMatrixPosition(camera.matrixWorld); shared.time.value = t
-      mid.value.set(at.x + fx / l * 6, at.y + fy / l * 6)
+      mid.value.set(at.x + fx / l * 9, at.y + fy / l * 9)
       const cx = at.x + fx / l * SHADOW_SPAN * 0.3, cy = at.y + fy / l * SHADOW_SPAN * 0.3
       trees.update(camera, level.trees, cx, cy, SHADOW_SPAN * 0.72); shadow(cx, cy, at.z)
     },

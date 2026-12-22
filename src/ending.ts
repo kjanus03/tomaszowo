@@ -4,7 +4,7 @@ import type { Line } from './story'
 
 /** seconds of the wide shot before the first word; from the last word to the shot; from the shot to the end */
 export const INTRO = 3.5, AIMS = 2.6, BLACK = 1.6
-export type Shot = 'wide' | 'boss' | 'close' | 'lizard' | 'final'
+export type Shot = 'wide' | 'boss' | 'close' | 'over' | 'lizard' | 'final'
 /** How long a line stays up: long enough to read it twice. */
 const span = (l: Line) => clamp(1.6 + l.text.length * 0.055, 2.8, 5.2)
 
@@ -18,7 +18,9 @@ export class Ending {
   get bang() { return this.starts.at(-1)! + span(this.lines.at(-1)!) + AIMS - 2 }
   /** the revolver is up from `aimFrom` on */
   get aim() { return this.at >= this.aimFrom }
-  get shot(): Shot { const k = this.at; if (k < 0) return 'wide'; if (k === this.lines.length - 1) return 'final'; return this.lines[k].who === 'lizard' ? 'lizard' : k % 3 === 2 || k >= this.aimFrom ? 'close' : 'boss' }
+  get shot(): Shot { const k = this.at; if (k < 0) return 'wide'; if (k === this.lines.length - 1) return 'final'; return this.lines[k].who === 'lizard' ? 'lizard' : k % 3 === 2 || k >= this.aimFrom ? 'close' : k % 3 === 1 ? 'over' : 'boss' }
+  /** seconds since the line on the screen began */
+  get since() { return this.at < 0 ? 0 : this.t - this.starts[this.at] }
   /** 0 to 1 through the current shot, for a slow push in */
   get progress() { const k = this.at, a = k < 0 ? 0 : this.starts[k], b = k < 0 ? INTRO : k === this.lines.length - 1 ? this.bang : this.starts[k + 1]; return clamp((this.t - a) / (b - a), 0, 1) }
   get done() { return this.ended }

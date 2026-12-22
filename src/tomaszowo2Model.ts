@@ -1,9 +1,9 @@
 /** Tomaszowo 2 as it looks: a gilded arch over the road, pools with loungers in the gardens, the villa going up on plot 3, and Dariusz Szelma in a hedge. */
 import * as THREE from 'three'
-import { CLOTH, Figure, Puppet } from './peopleModel'
-import { ARM } from './reach'
+import { type Dye, Human, type People } from './cast'
+import { bush, HEART, hedge, leafMaterial } from './foliage'
 import type { Uniforms } from './scene'
-import { Builder } from './shapes'
+import { Builder, CLOTH } from './shapes'
 import { stick, type Sticker } from './stickers'
 import { type Estate, POOL, SITE } from './tomaszowo2'
 import type { World } from './world'
@@ -42,19 +42,8 @@ function pool(k: number) {
   b.tube([1.6, -V - E - 1.2, 0], [1.6, -V - E - 1.2, 2.3], 0.03, 0.03, WHITE, PAINT, 6).add(new THREE.ConeGeometry(1.25, 0.5, 12, 1, true).rotateX(Math.PI / 2).translate(1.6, -V - E - 1.2, 2.25), k % 2 ? [236, 236, 228] : [226, 70, 56], CLOTH)
   const px = -U - E - 0.8, py = V + 0.2; b.tube([px, py, 0], [px, py, 0.55], 0.28, 0.34, [196, 120, 80], MATTE, 12).tube([px, py, 0.5], [px + 0.15, py, 2.6], 0.08, 0.06, [124, 96, 66], MATTE, 8)
   for (let j = 0; j < 7; j++) { const a = j / 7 * 6.28 + k, l = 1.2; b.tube([px + 0.15, py, 2.6], [px + 0.15 + Math.cos(a) * l, py + Math.sin(a) * l, 2.2 + (j % 2) * 0.2], 0.12, 0.02, [64, 132, 58], MATTE, 5) }
-  for (const s of [-1, 0, 1]) b.ball([s * 2.4, V + E + 1, 0.45], [0.48, 0.48, 0.5], [58, 112, 50], MATTE, 10)   // clipped bushes along the far side
+  for (const s of [-1, 0, 1]) b.ball([s * 2.4, V + E + 1, 0.42], [0.36, 0.36, 0.38], HEART, MATTE, 8)   // clipped bushes along the far side; their leaves are cards
   return b
-}
-
-/** A long hedge of clipped privet from `a` to `b`, on the ground at height z: a block of leaves with uneven tufts on it. */
-function hedge(a: [number, number], to: [number, number], z: number) {
-  const b = new Builder(), q = new Builder(), l = Math.hypot(to[0] - a[0], to[1] - a[1]), n = Math.ceil(l / 0.32), tone = (k: number) => [44 + 5 * Math.sin(k * 3.7), 82 + 7 * Math.sin(k * 5.3), 38 + 3 * Math.sin(k * 2.9)]
-  q.box([l / 2, 0, 0.6], [l / 2 + 0.05, 0.4, 0.6], [44, 82, 38], MATTE)
-  for (let k = 0; k <= n; k++) {
-    const x = l * k / n, r = 0.5 + 0.5 * Math.sin(k * 7.31); q.ball([x, 0.12 * Math.sin(k * 2.3), 1.18], [0.26 + 0.08 * r, 0.3, 0.1 + 0.05 * r], tone(k), MATTE, 7)
-    for (const s of [-1, 1]) for (const h of [0.4, 0.85]) q.ball([x + 0.1 * Math.sin(k * 4.1 + s + h), s * 0.39, h + 0.12 * Math.sin(k * 9.7 + s * 2)], [0.22, 0.05 + 0.03 * r, 0.24], tone(k + s * 11 + h * 7), MATTE, 7)
-  }
-  return b.put(q, a[0], a[1], z, Math.atan2(to[1] - a[1], to[0] - a[0]))
 }
 
 /** Plot 3: fence, a floor with block walls going up, three pools to be, a skip of what the schools threw out, a mixer, the board. x along the plot, y away from the road. */
@@ -70,7 +59,7 @@ function site(hu: number, hv: number) {
     b.box([x1, y1, 0.08], [0.12, 0.12, 0.08], CONCRETE, MATTE).tube([x1, y1, 0.1], [x1, y1, 2.02], 0.022, 0.022, [168, 172, 176], METAL, 6)
   }
   run(-hu, -hv, -SITE.door, -hv); run(SITE.door, -hv, hu, -hv); run(hu, -hv, hu, hv); run(hu, hv, -hu, hv); run(-hu, hv, -hu, -hv)
-  face(b, 'etap', 6.8, -hv - 0.03, 1.15, 5.6, 5.6 * 170 / 848); face(b, 'vote', -8.9, -hv - 0.03, 1.15, 1.2, 1.2 * 342 / 300); face(b, 'vote', -6.9, -hv - 0.03, 1.15, 1.2, 1.2 * 342 / 300)
+  face(b, 'etap', 8.75, -hv - 0.03, 1.15, 4.3, 4.3 * 170 / 848); face(b, 'vote', -8.9, -hv - 0.03, 1.15, 1.2, 1.2 * 342 / 300); face(b, 'vote', -6.9, -hv - 0.03, 1.15, 1.2, 1.2 * 342 / 300)
   // the floor and the walls, course by course, unfinished
   const [u0, v0, u1, v1] = SITE.slab; b.box([(u0 + u1) / 2, (v0 + v1) / 2, 0.2], [(u1 - u0) / 2, (v1 - v0) / 2, 0.2], CONCRETE, MATTE)
   const wall = (x0: number, y0: number, x1: number, y1: number, h: number, gap?: [number, number, number, number]) => {
@@ -93,6 +82,11 @@ function site(hu: number, hv: number) {
     b.box([x, y, 0.01], [2.5, 1.15, 0.01], [96, 74, 52], MATTE).quad([[x - 2.3, y - 1, 0.05], [x + 1.2, y - 1, 0.05], [x + 0.6, y + 1, 0.05], [x - 2.3, y + 1, 0.05]], [40, 92, 180], CLOTH).quad([[x + 0.6, y - 0.4, 0.03], [x + 2.2, y - 0.4, 0.03], [x + 2.2, y + 0.9, 0.03], [x + 0.6, y + 0.9, 0.03]], [92, 116, 104], GLASS)
     for (const s of [-1, 1]) { b.box([x, y + s * 1.2, 0.2], [2.6, 0.05, 0.2], WOOD, MATTE); b.box([x + s * 2.55, y, 0.2], [0.05, 1.2, 0.2], WOOD, MATTE) }
   }
+  // a lifebuoy and a ladder for each: somebody has already ordered them
+  for (const [x, y] of SITE.pits) {
+    b.tube([x - 2.75, y - 1.0, 0], [x - 2.75, y - 1.0, 1.9], 0.035, 0.035, [236, 238, 240], PAINT, 8); for (let k = 0; k < 8; k++) b.add(new THREE.TorusGeometry(0.36, 0.085, 10, 6, Math.PI / 4).rotateZ(k * Math.PI / 4).rotateX(Math.PI / 2).translate(x - 2.75, y - 1.12, 1.45), k % 2 ? [244, 244, 240] : [214, 40, 34], PAINT)
+    for (const s of [-0.24, 0.24]) b.tube([x + 1.4 + s, y - 1.2, 0.1], [x + 1.4 + s, y - 1.2, 1.15], 0.022, 0.022, [214, 220, 226], METAL, 8).tube([x + 1.4 + s, y - 1.2, 1.15], [x + 1.4 + s, y - 0.75, 1.15], 0.022, 0.022, [214, 220, 226], METAL, 8).tube([x + 1.4 + s, y - 0.75, 1.15], [x + 1.4 + s, y - 0.75, -0.2], 0.022, 0.022, [214, 220, 226], METAL, 8); for (const z of [0.25, 0.55]) b.box([x + 1.4, y - 0.75, z], [0.24, 0.035, 0.012], [214, 220, 226], METAL)
+  }
   // the skip: what came out of the schools
   const [sx, sy] = SITE.skip; b.add(new THREE.CylinderGeometry(1.1, 0.95, 1, 4, 1, true).rotateY(Math.PI / 4).rotateX(Math.PI / 2).scale(2.65, 1.36, 1.2).translate(sx, sy, 0.62), [214, 110, 32], PAINT).box([sx, sy, 0.08], [1.7, 0.85, 0.06], [180, 92, 26], PAINT)
   face(b, 'skip', sx, sy - 1.04, 0.7, 2.4, 2.4 * 120 / 500)
@@ -111,48 +105,39 @@ function site(hu: number, hv: number) {
   return b
 }
 
-/** Dariusz Szelma: a beige trench coat with the collar up, a hat, grey stubble, eyes too wide open. Binoculars are the prop. */
-function szelmaFigure() {
-  const b = new Figure(), COAT = [176, 150, 104], skin = [222, 192, 170], hair = [132, 126, 120], HAT = [70, 62, 52]
-  b.cloth([[-0.52, 0.24, 0.2], [-0.2, 0.22, 0.17], [0.1, 0.212, 0.16], [0.32, 0.222, 0.15], [0.46, 0.2, 0.12], [0.6, 0.11, 0.1]], COAT).box([0, 0, -0.02], [0.215, 0.165, 0.025], [120, 96, 64], CLOTH)   // the coat and its belt
-  b.add(new THREE.CylinderGeometry(0.115, 0.1, 0.14, 12, 1, true).rotateX(Math.PI / 2).translate(0, -0.01, 0.6), COAT, CLOTH).joint(0)
-  b.tube([0, 0, -0.06], [0, 0.008, 0.06], 0.052, 0.05, skin, CLOTH, 10, false).ball([0, 0.012, 0.145], [0.078, 0.094, 0.11], skin, CLOTH, 14).ball([0, 0.05, 0.075], [0.055, 0.058, 0.046], [190, 172, 160], CLOTH, 10).ball([0, 0.112, 0.128], [0.016, 0.022, 0.022], skin, CLOTH, 6)
-  for (const s of [-1, 1]) {
-    b.ball([s * 0.032, 0.088, 0.152], [0.018, 0.014, 0.016], [244, 244, 238], CLOTH, 8).ball([s * 0.032, 0.1, 0.152], [0.006, 0.006, 0.006], [20, 20, 22], CLOTH, 6)   // eyes too wide open
-    b.add(new THREE.BoxGeometry(0.042, 0.01, 0.009).rotateY(s * 0.35).translate(s * 0.034, 0.1, 0.182), hair, CLOTH).ball([s * 0.078, 0.004, 0.135], [0.012, 0.02, 0.028], skin, CLOTH, 6)
-  }
-  b.ball([0, -0.03, 0.13], [0.083, 0.076, 0.078], hair, CLOTH, 10)
-  b.tube([0, 0, 0.2], [0, 0, 0.21], 0.2, 0.2, HAT, CLOTH, 16).tube([0, -0.005, 0.2], [0, -0.005, 0.31], 0.098, 0.088, HAT, CLOTH, 14).tube([0, -0.005, 0.21], [0, -0.005, 0.24], 0.1, 0.098, [30, 26, 22], CLOTH, 14, false).joint(1)
-  for (const [s, j] of [[-1, 2], [1, 3]] as const) {
-    const { upper, fore } = ARM(s); b.ball([0, 0, 0], [0.075, 0.075, 0.075], COAT, CLOTH, 8).tube([0, 0, 0], [...upper], 0.07, 0.062, COAT, CLOTH, 8).joint(j)
-    b.ball([0, 0, 0], [0.058, 0.058, 0.058], COAT, CLOTH, 8).tube([0, 0, 0], [fore[0], fore[1] * 0.8, fore[2] * 0.8], 0.058, 0.05, COAT, CLOTH, 8).ball([...fore], [0.033, 0.037, 0.05], skin, CLOTH, 8).joint(j + 6)
-  }
-  for (const j of [4, 6]) { b.tube([0, 0, 0.03], [0, 0, -0.44], 0.085, 0.07, [74, 70, 66], CLOTH, 10).joint(j); b.tube([0, 0, 0], [0, 0, -0.39], 0.066, 0.06, [74, 70, 66], CLOTH, 10).box([0, 0.045, -0.425], [0.046, 0.13, 0.034], [56, 36, 24], CLOTH, 0.85).joint(j + 1) }
-  for (const s of [-1, 1]) b.tube([s * 0.036, -0.07, 0], [s * 0.036, 0.07, 0], 0.03, 0.026, [30, 30, 32], METAL, 10).tube([s * 0.036, 0.07, 0], [s * 0.036, 0.075, 0], 0.024, 0.024, [60, 110, 150], GLASS, 10)
-  b.box([0, -0.02, 0], [0.022, 0.03, 0.012], [30, 30, 32], METAL).joint(10)
-  return b
+/** Heavy field glasses, looked through along +y. */
+export function binocularsGeometry() {
+  const b = new Builder(), G = [40, 42, 44], R = [0, 0.8, -1, 0]; for (const s of [-1, 1]) b.tube([s * 0.036, -0.07, 0], [s * 0.036, -0.045, 0], 0.021, 0.024, G, R, 14).tube([s * 0.036, -0.045, 0], [s * 0.040, 0.02, 0], 0.024, 0.036, G, R, 14).tube([s * 0.040, 0.02, 0], [s * 0.040, 0.095, 0], 0.036, 0.040, G, R, 16).tube([s * 0.040, 0.095, 0], [s * 0.040, 0.098, 0], 0.034, 0.034, [60, 110, 150], GLASS, 16)
+  return b.box([0, -0.01, 0.004], [0.026, 0.035, 0.012], G, R).tube([0, -0.05, 0.012], [0, 0.03, 0.012], 0.011, 0.011, [70, 72, 74], METAL, 10).build()
 }
+export const SZELMA_DYE: Dye = { top: [214, 184, 132], bottom: [112, 96, 74], extra: [108, 92, 72], hair: [176, 170, 162], skin: [250, 236, 226] }
 
-export function estateModel(e: Estate, world: World, mat: THREE.Material, depth: THREE.Material, shared: Uniforms, signs: THREE.IUniform) {
+export function estateModel(e: Estate, world: World, mat: THREE.Material, depth: THREE.Material, shared: Uniforms) {
   const P = e.plan, group = new THREE.Group(), shadow = new THREE.Group(), all = new Builder()
   const G = P.gate, r = [Math.cos(G.heading), Math.sin(G.heading)], z0 = world.ground(G.x, G.y), za = world.ground(G.x - r[0] * G.span / 2, G.y - r[1] * G.span / 2), zb = world.ground(G.x + r[0] * G.span / 2, G.y + r[1] * G.span / 2)
   all.put(arch(G.span, za - z0, zb - z0), G.x, G.y, z0, G.heading)
   P.pools.forEach(([x, y], k) => all.put(pool(k), x, y, world.ground(x, y), P.site.a))
   const S = P.site, zs = world.ground(S.x, S.y); all.put(site(...S.half), S.x, S.y, zs, S.a)
-  all.put(hedge(P.hedge.from, P.hedge.to, 0), 0, 0, world.ground(...P.hedge.from))
+  // leaves: the hedge he hides in, bushes by the pools
+  const green = new Builder(), h0 = P.hedge.from, hl = Math.hypot(P.hedge.to[0] - h0[0], P.hedge.to[1] - h0[1]), ha = Math.atan2(P.hedge.to[1] - h0[1], P.hedge.to[0] - h0[0]), hz = (x: number) => world.ground(h0[0] + Math.cos(ha) * x, h0[1] + Math.sin(ha) * x) - world.ground(...h0)
+  { const q = new Builder(), k = new Builder(); hedge(q, hl, 0.86, 1.28, hz); green.put(q, h0[0], h0[1], world.ground(...h0), ha); for (let x = 0; x < hl; x += 1) k.box([x + 0.5, 0, hz(x + 0.5) + 0.52], [0.51, 0.24, 0.52], HEART, MATTE); all.put(k, h0[0], h0[1], world.ground(...h0), ha) }
+  P.pools.forEach(([x, y], k) => { const q = new Builder(); for (const s of [-1, 0, 1]) bush(q, [s * 2.4, POOL.v + 0.4 + 1, 0.45], 0.46, 0.48, k * 5 + s + 9); green.put(q, x, y, world.ground(x, y), P.site.a) })
+  const leaves = new THREE.Mesh(green.build(), leafMaterial(shared)); group.add(leaves)
   const g = all.build(), m = new THREE.Mesh(g, mat), s = new THREE.Mesh(g, depth); group.add(m); shadow.add(s)
-  const fig = new Puppet(szelmaFigure().build(), shared, signs, [1, 1]); group.add(fig.group); shadow.add(fig.shadow)
-  const eyes = new THREE.Vector3(), chest = new THREE.Vector3(), q = new THREE.Quaternion(), q0 = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3(), tmp = new THREE.Matrix4()
+  const fig = new Human(shared), glasses = new THREE.Mesh(binocularsGeometry(), mat); group.add(fig.group, glasses); glasses.matrixAutoUpdate = false; shadow.add(fig.shadow)
+  const eyes = new THREE.Vector3(), chest = new THREE.Vector3(), q = new THREE.Quaternion(), q0 = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3(), tmp = new THREE.Matrix4(), prop = new THREE.Matrix4()
   return {
-    group, shadow,
-    draw(eye: { x: number; y: number }, t: number) {
-      const d = Math.hypot(S.x - eye.x, S.y - eye.y) - 80; m.visible = d < 360; s.visible = d < 170
-      const z = e.szelma, near = Math.hypot(z.x - eye.x, z.y - eye.y); fig.group.visible = near < 150; fig.shadow.visible = near < 60; if (!fig.group.visible) return
-      fig.group.position.set(z.x, z.y, z.z); fig.group.rotation.z = z.heading; const u = z.lowered, twitch = Math.sin(t * 1.3) * Math.sin(t * 3.1) * 0.06 * (1 - u)
-      fig.sit({ seat: 0.56, lean: 0.28 - 0.12 * u, turn: z.look + twitch, nod: 0.06 - 0.12 * u, knees: 0.15, apart: 0.22 }, (head, prop, left, right) => {
-        eyes.set(0, 0.17, 0.152).applyMatrix4(head); chest.set(0, 0.3, 0.32); q.setFromRotationMatrix(tmp.extractRotation(head)); q0.identity(); q.slerp(q0, u)
-        at.lerpVectors(eyes, chest, u); prop.compose(at, q, one); left.set(-0.06, -0.02, -0.03).applyMatrix4(prop); right.set(0.06, -0.02, -0.03).applyMatrix4(prop)
-      })
+    group, shadow, szelma: fig,
+    dress(cast: People) { fig.dress(cast.szelma, SZELMA_DYE) },
+    /** `gone`: the player holds the binoculars. */
+    draw(eye: { x: number; y: number }, t: number, dt: number, gone = false) {
+      const d = Math.hypot(S.x - eye.x, S.y - eye.y) - 80; m.visible = leaves.visible = d < 360; s.visible = d < 170
+      const z = e.szelma, near = Math.hypot(z.x - eye.x, z.y - eye.y); fig.show(near < 150, near < 60); glasses.visible = near < 150 && !gone; if (gone) fig.show(false); if (near >= 150 || gone) return
+      const u = z.lowered, twitch = Math.sin(t * 1.3) * Math.sin(t * 3.1) * 0.07 * (1 - u), wave = fig.talking ? 1 : 0; fig.group.position.set(z.x, z.y, z.z); fig.group.rotation.z = z.heading; fig.detail(near); fig.live(dt)
+      fig.rig.sit({ seat: 0.60 + 0.22 * u, lean: 0.30 - 0.22 * u, turn: z.look + twitch, nod: 0.02, knees: 0.12, apart: 0.10, sway: 0.03 * Math.sin(t * 0.7) }, dt, (head, left, right) => {
+        eyes.copy(fig.rig.sight).applyMatrix4(head); chest.set(0.02, 0.24, 1.02 + 0.22 * u); q.setFromRotationMatrix(tmp.extractRotation(head)); q0.identity(); q.slerp(q0, u); at.lerpVectors(eyes, chest, u); prop.compose(at, q, one)
+        left.set(-0.075, 0.03, -0.02).applyMatrix4(prop); right.set(0.075, 0.03, -0.02).applyMatrix4(prop); if (u > 0.5 && wave) right.lerp(at.set(0.30 + 0.05 * Math.sin(t * 5.3), 0.40 + 0.05 * Math.sin(t * 4.1), 1.30 + 0.09 * Math.sin(t * 6.7)), (u - 0.5) * 1.8)
+      }); fig.done(); glasses.matrix.multiplyMatrices(fig.group.matrixWorld, prop); glasses.matrixWorldNeedsUpdate = true
     },
   }
 }

@@ -12,9 +12,9 @@ export function feel(h: Hit, o: { reduced?: boolean } = {}): Feel {
   return { stop: o.reduced ? 0 : at(f.stop), trauma: o.reduced ? 0 : at(f.trauma), volume: at(f.volume) }
 }
 
-export const SPARK = 0, DUST = 1, SMOKE = 2, GLASS = 3, SOOT = 4, EMBER = 5, GLOW = 6
+export const SPARK = 0, DUST = 1, SMOKE = 2, GLASS = 3, SOOT = 4, EMBER = 5, GLOW = 6, LEAF = 7, FLAME = 8
 export class Particles {
-  static readonly MAX = 400
+  static readonly MAX = 600
   alive = 0
   readonly p = new Float32Array(Particles.MAX * 3); readonly v = new Float32Array(Particles.MAX * 3)
   readonly age = new Float32Array(Particles.MAX); readonly life = new Float32Array(Particles.MAX); readonly size = new Float32Array(Particles.MAX); readonly kind = new Uint8Array(Particles.MAX)
@@ -30,8 +30,9 @@ export class Particles {
     for (let k = 0; k < this.alive; k++) {
       this.age[k] += dt
       if (this.age[k] >= this.life[k]) { const l = --this.alive, c = k * 3, e = l * 3; if (k !== l) { this.p.copyWithin(c, e, e + 3); this.v.copyWithin(c, e, e + 3); for (const a of [this.age, this.life, this.size, this.kind]) a[k] = a[l] } k--; continue }
-      const i = k * 3, t = this.kind[k], soft = t === DUST || t === SMOKE || t >= SOOT, drag = Math.exp(-dt * (soft ? 2.6 : 0.5))
-      this.v[i] *= drag; this.v[i + 1] *= drag; this.v[i + 2] = soft ? this.v[i + 2] * drag + (t === SMOKE ? 0.9 : t === SOOT ? 1.5 : t === EMBER ? 3.2 : 0.15) * dt : this.v[i + 2] - 12 * dt
+      const i = k * 3, t = this.kind[k], soft = t === DUST || t === SMOKE || t >= SOOT, drag = Math.exp(-dt * (t === LEAF ? 1.9 : soft ? 2.6 : 0.5))
+      this.v[i] *= drag; this.v[i + 1] *= drag; this.v[i + 2] = soft ? this.v[i + 2] * drag + (t === SMOKE ? 0.9 : t === SOOT ? 1.5 : t === EMBER ? 3.2 : t === LEAF ? -2.6 : 0.15) * dt : this.v[i + 2] - 12 * dt
+      if (t === LEAF) { this.v[i] += Math.sin(this.age[k] * 9 + k) * 5 * dt; this.v[i + 1] += Math.cos(this.age[k] * 7 + k * 2) * 5 * dt }
       for (let c = 0; c < 3; c++) this.p[i + c] += this.v[i + c] * dt
       if (!soft) { const f = floor(this.p[i], this.p[i + 1]) + 0.02; if (this.p[i + 2] < f) { this.p[i + 2] = f; this.v[i + 2] = Math.abs(this.v[i + 2]) * 0.35; this.v[i] *= 0.6; this.v[i + 1] *= 0.6 } }
     }
@@ -63,13 +64,16 @@ export class Juice {
   private stop = 0; private slow = 0; private puff = 0
   constructor(private o: { reduced?: boolean } = {}) {}
 
+  /** Time runs slower for a moment: a good one. */
+  savour(seconds: number, scale = 0.45) { if (!this.o.reduced && this.stop <= 0) { this.slow = Math.max(this.slow, seconds); this.pace = scale } }
+  private pace = TUNE.slow.scale
   freeze(ms: number) { if (!this.o.reduced) this.stop = Math.max(this.stop, ms / 1000) }
 
   /** Returns how much the camera should shake. */
   on(h: Hit, b: Bike, w: World): number {
     const f = feel(h, this.o), p = this.particles, t = clamp(h.force / 20, 0, 1), s = Math.sin(b.heading), c = Math.cos(b.heading), z = b.z
     this.freeze(f.stop); if (ORDER[h.kind]) this.flash = Math.max(this.flash, f.trauma)
-    if (h.kind === 'throw' && !this.o.reduced) this.slow = TUNE.slow.time
+    if (h.kind === 'throw' && !this.o.reduced) { this.slow = TUNE.slow.time; this.pace = TUNE.slow.scale }
     const x = h.x - h.nx * 0.5, y = h.y - h.ny * 0.5, back = 1 + h.force * 0.22
     if (h.kind === 'wall' || h.kind === 'throw') { p.burst(SPARK, 10 + 26 * t, x, y, z + 0.6, h.nx * back, h.ny * back, 1.5, 4, 0.5, 0.035); p.burst(DUST, 6 + 12 * t, x, y, z + 0.5, h.nx * back * 0.5, h.ny * back * 0.5, 0.6, 1.6, 0.9, 0.5) }
     if (h.kind === 'loose') { p.burst(SPARK, 6 + 14 * t, h.x, h.y, z + 0.5, -h.nx * h.force * 0.4, -h.ny * h.force * 0.4, 1.5, 3, 0.4, 0.03); p.burst(DUST, 4 + 6 * t, h.x, h.y, z + 0.2, -h.nx * 2, -h.ny * 2, 0.4, 1.4, 0.7, 0.4) }
@@ -84,7 +88,7 @@ export class Juice {
     this.flash *= Math.exp(-dt / 0.12)
     let scale = 1
     if (this.stop > 0) { this.stop = Math.max(0, this.stop - dt); if (this.stop < 1e-6) this.stop = 0; scale = 0 }
-    else if (this.slow > 0) { this.slow = Math.max(0, this.slow - dt); scale = TUNE.slow.scale }
+    else if (this.slow > 0) { this.slow = Math.max(0, this.slow - dt); scale = this.pace }
     const t = dt * scale; if (!t) return 0
     this.particles.step(t, (x, y) => w.ground(x, y)); this.trail(b, w, t)
     return scale
@@ -96,6 +100,11 @@ export class Juice {
     for (; this.ash > 1; this.ash--) { const e = Math.random() < 0.55, a = e ? Math.random() * 6.283 : heading - Math.PI * Math.random(), r = (e ? 0.4 : 0.75) + Math.random() * 1.3, s = (Math.random() - 0.5) * (e ? 1 : 0.3), q = e ? 0.5 : 0.1; this.particles.add(e ? EMBER : SOOT, x + Math.cos(a) * r, y + Math.sin(a) * r, z + 0.05, -Math.sin(a) * q + s, Math.cos(a) * q + s, 0.4 + Math.random() * 0.7, e ? 1.6 + Math.random() : 1.5 + Math.random(), e ? 0.02 + 0.018 * Math.random() : 0.3 + 0.25 * Math.random()) }
   }
   private ash = 0
+  /** Fire out of the exhausts, `side` metres from the middle on each side, for as long as the can lasts. */
+  burn(b: Bike, t: number, side: number[], back: number, up: number) { const s = Math.sin(b.heading), c = Math.cos(b.heading), vx = -s * b.vf - c * b.vs, vy = c * b.vf - s * b.vs; this.gas += t * 70; for (; this.gas > 1; this.gas--) for (const o of side) { const r = () => (Math.random() - 0.5) * 0.8; this.particles.add(FLAME, b.x + s * back + c * o, b.y - c * back + s * o, b.z + up, vx * 0.80 + s * 2.4 + r(), vy * 0.80 - c * 2.4 + r(), 0.3 + r() * 0.4, 0.10 + 0.12 * Math.random(), 0.13 + 0.05 * Math.random()) } }
+  private gas = 0
+  /** Leaves off whatever was brushed past. */
+  leaves(x: number, y: number, z: number, vx: number, vy: number, n = 12) { for (let k = 0; k < n; k++) this.particles.add(LEAF, x + (Math.random() - 0.5), y + (Math.random() - 0.5), z + Math.random() * 1.6, vx * (0.2 + 0.4 * Math.random()) + (Math.random() - 0.5) * 3, vy * (0.2 + 0.4 * Math.random()) + (Math.random() - 0.5) * 3, 1.5 * Math.random(), 1.2 + Math.random(), 0.020 + 0.016 * Math.random()) }
 
   private trail(b: Bike, w: World, t: number) {
     const { rear, track } = tune(b).body, s = Math.sin(b.heading), c = Math.cos(b.heading), x = b.x + s * rear, y = b.y - c * rear, v = Math.hypot(b.vf, b.vs), paved = w.paved(x, y)

@@ -27,6 +27,8 @@ export class Camp {
   readonly seats: Seat[]
   /** loudness of the guitar, 0 to 1 */
   near = 0
+  /** somebody on foot among them; they look at him and not at the bike */
+  guest: { x: number; y: number } | null = null
   private t = 0; private hit = false; private again = 0
 
   constructor(readonly at: Place, w: World) {
@@ -48,7 +50,7 @@ export class Camp {
     this.seats.forEach((s, k) => {
       if (s.role === 'drink') { const want = sip(this.t + k * 2.9, 11 + k * 1.7); s.sip += clamp(want - s.sip, -4 * dt, 4 * dt) }
       // the rider, or else now the fire and now somebody in the circle
-      const other = this.seats[(k + 1 + Math.floor(this.t / (3.1 + k * 0.37)) * 2) % 7], to = seen ? b : Math.floor(this.t / (3.1 + k * 0.37)) % 3 ? other : this.at
+      const other = this.seats[(k + 1 + Math.floor(this.t / (3.1 + k * 0.37)) * 2) % 7], to = this.guest ?? (seen ? b : Math.floor(this.t / (3.1 + k * 0.37)) % 3 ? other : this.at)
       const a = Math.atan2(-(to.x - s.x), to.y - s.y) - s.heading; s.turn += (clamp(Math.atan2(Math.sin(a), Math.cos(a)), -NECK, NECK) - s.turn) * (1 - Math.exp(-dt / 0.45))
     })
     if ((this.hit || d < 5 && Math.hypot(vx, vy) > 5) && this.again <= 0) { this.hit = false; this.again = AGAIN; return 'hey' }

@@ -26,7 +26,7 @@
   <button id="again" type="button" hidden>Start the story again</button>
   <p id="wrong" role="alert" hidden></p>
   <ul id="keys">
-    <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</li><li><kbd>Space</kbd> slide</li><li><kbd>Q</kbd> or click: throw a bottle</li><li><kbd>E</kbd> do something</li><li id="swap" hidden><kbd>C</kbd> car or bike</li><li id="shoot" hidden><kbd>F</kbd> shoot</li><li><kbd>M</kbd> map</li><li><kbd>N</kbd> night</li><li><kbd>V</kbd> <span id="sound" role="status">sound</span></li>
+    <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</li><li><kbd>Space</kbd> slide; in the air, hands off</li><li><kbd>Shift</kbd> drink Ciuchex Soda</li><li><kbd>Q</kbd> or click: throw a bottle</li><li><kbd>E</kbd> do something</li><li id="swap" hidden><kbd>C</kbd> car or bike</li><li id="shoot" hidden><kbd>F</kbd> shoot</li><li><kbd>M</kbd> map</li><li><kbd>N</kbd> night</li><li><kbd>V</kbd> <span id="sound" role="status">sound</span></li>
   </ul>
   <p id="credits">Map data: GUGiK (geoportal.gov.pl), © OpenStreetMap contributors, Powiat żagański</p>
 </form>
@@ -35,14 +35,26 @@
   <p id="caption" role="status"></p>
   <p id="goal" role="status"></p>
   <p id="prompt" role="status"></p>
+  <div id="flow" hidden>
+    <ol id="chain" aria-hidden="true"></ol>
+    <div id="fuel" role="img" aria-label="Ciuchex Soda"><canvas width="220" height="300"></canvas><canvas width="220" height="300" class="full"></canvas><i></i></div>
+    <kbd>Shift</kbd>
+  </div>
+  <p id="praise" aria-hidden="true"></p>
   <p id="gun" hidden><span id="hearts" aria-label="lives"></span><span id="rounds" aria-label="rounds"></span></p>
 </div>
 <section id="choice" role="dialog" aria-modal="true" aria-labelledby="choice-q" hidden><h2 id="choice-q">What now?</h2><div></div></section>
 <p id="subtitle" role="status" hidden></p>
+<p id="skip" aria-hidden="true"><kbd>E</kbd> next <kbd>Esc</kbd> skip</p>
+<p id="cam" aria-hidden="true" hidden></p>
+<section id="word" aria-label="Say the word" hidden><h2>SAY THE WORD</h2><p></p><small>Type it.</small></section>
+<div id="glass" hidden><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="17"/><circle r="17" class="fill" pathLength="1"/></svg><p><b>0/3</b> Move the mouse. Hold still on what is strange.</p></div>
+<section id="case" role="dialog" aria-modal="true" aria-label="The notebook of Dariusz Szelma" hidden><article><h2>WHO VERIFIES THE VERIFIER?</h2><ol></ol><div></div><footer><button type="button" disabled>Verify</button><output></output></footer></article></section>
 <section id="over" role="dialog" aria-modal="true" aria-labelledby="over-h" hidden><h2 id="over-h">KONIEC GRY</h2><p>The bad ending. Nobody verifies the verifier.</p><button type="button"><kbd>E</kbd> Try again</button></section>
-<section id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-h" hidden><h2 id="pause-h">Paused</h2><div></div><button type="button"><kbd>Esc</kbd> Back to the ride</button></section>
+<section id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-h" hidden><h2 id="pause-h">Paused</h2><div></div><dl id="best"></dl><button type="button"><kbd>Esc</kbd> Back to the ride</button></section>
 <section id="letter" role="dialog" aria-modal="true" aria-label="A letter" hidden><article><div></div><button type="button">Put it away</button></article></section>
 <button id="map" type="button" hidden aria-expanded="false" aria-label="Open the map"><canvas></canvas></button>
+<div id="shutter"></div>
 <div id="fade"></div>
 <script type="module" src="/src/main.ts"></script>
 </body>

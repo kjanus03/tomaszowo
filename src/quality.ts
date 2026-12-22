@@ -1,10 +1,10 @@
 /** Steps of drawing quality, best first. `grass`: tufts per side; `trees`: metres with full leaves. */
 export const LEVELS = [
-  { trees: 90, shadow: 2048, ratio: 1, grass: true, blur: true },
-  { trees: 60, shadow: 2048, ratio: 1, grass: true, blur: true },
-  { trees: 60, shadow: 1024, ratio: 1, grass: false, blur: true },
-  { trees: 45, shadow: 1024, ratio: 0.75, grass: false, blur: false },
-  { trees: 30, shadow: 1024, ratio: 0.6, grass: false, blur: false },
+  { trees: 90, shadow: 2048, ratio: 1, grass: true, blur: true, ao: true, glow: true, rays: true },
+  { trees: 60, shadow: 2048, ratio: 0.85, grass: true, blur: true, ao: true, glow: true, rays: true },
+  { trees: 60, shadow: 1024, ratio: 0.8, grass: true, blur: true, ao: false, glow: true, rays: false },
+  { trees: 45, shadow: 1024, ratio: 0.7, grass: false, blur: false, ao: false, glow: true, rays: false },
+  { trees: 30, shadow: 1024, ratio: 0.55, grass: false, blur: false, ao: false, glow: false, rays: false },
 ]
 
 /** Watches frame time and picks a quality step that keeps the ride smooth. */

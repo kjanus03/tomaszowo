@@ -10,7 +10,7 @@ export interface Bottle { x: number; y: number; z: number; vx: number; vy: numbe
 export interface Smash { x: number; y: number; z: number; vx: number; vy: number; on: 'ground' | 'wall' | 'loose' | 'person' }
 export interface Target { x: number; y: number; z: number }
 /** Anything that can tell whether a bottle has met someone. */
-export interface Crowd { struck(x: number, y: number, z: number): boolean }
+export interface Crowd { struck(x: number, y: number, z: number, vx?: number, vy?: number): boolean }
 
 export class Bottles {
   list: Bottle[] = []
@@ -46,7 +46,7 @@ export class Bottles {
         if (z <= f) return smash('ground', x, y, f)
         if (w.solid(x, y) && z < f + (this.house(x, y) ? T.house : T.fence)) return smash('wall')
         q.x = x; q.y = y; q.z = z; q.turn += 14 * t
-        if (crowd?.struck(x, y, z)) return smash('person')
+        if (crowd?.struck(x, y, z, q.vx, q.vy)) return smash('person')
         const i = loose?.items.find(i => Math.hypot(i.x - x, i.y - y) < i.radius + 0.12 && z > i.z && z < i.z + i.half[1] * 2 + 0.1)
         if (i) { loose!.push(i, q.vx * T.knock / i.mass, q.vy * T.knock / i.mass, 1.2); return smash('loose') }
       }

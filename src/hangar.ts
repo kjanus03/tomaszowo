@@ -3,7 +3,8 @@ import { VAN } from './ciuchex'
 import type { World } from './world'
 
 /** `a`: along the runway, in radians from east */
-export interface HangarPlan { x: number; y: number; a: number }
+/** `road`: the way the yellow van takes from Tomaszowo 2. */
+export interface HangarPlan { road?: [number, number][]; x: number; y: number; a: number }
 /** On the yard, u along the runway and v to the north (the runway is at -v). The hall: middle, radius of the arch, half its length along v; its door faces the yard. */
 export const YARD = {
   hall: { u: -5, v: 7, r: 5.5, half: 6 },

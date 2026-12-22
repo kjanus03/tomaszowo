@@ -31,6 +31,25 @@ export class Hud {
     const w = p.offsetWidth, h = p.offsetHeight, x = Math.min(innerWidth - w - 12, Math.max(12, at.x - w / 2)), y = Math.min(innerHeight * 0.75 - h, Math.max(12, at.y - h - 20))
     p.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; p.style.setProperty('--tip', `${Math.min(w / 2 - 20, Math.max(20 - w / 2, at.x - x - w / 2)).toFixed(1)}px`)
   }
+  private chainLeft = -1; private can = -1
+  /** The chain in the corner: every trick, then the sum and how long it still hangs in the air. */
+  chain(c: { points: number; times: number; list: { text: string; points: number }[]; left: number } | null, hold: number) {
+    const l = el('chain'); if (!c) { this.chainLeft = -1; return }
+    if (c.list.length !== this.chainLeft) { this.chainLeft = c.list.length; l.className = ''; const li = (html: (HTMLElement | string)[], cls = '') => { const q = document.createElement('li'); q.className = cls; q.append(...html); return q }, tag = (n: string, t: string) => Object.assign(document.createElement(n), { textContent: t }); l.replaceChildren(...c.list.slice(-4).map(q => li([q.text, tag('b', `+${q.points}`)])), li([...(c.times > 1 ? [tag('i', `×${c.times}`)] : []), String(c.points * c.times), document.createElement('span')], 'sum')) }
+    l.style.setProperty('--left', Math.max(0, c.left / hold).toFixed(3))
+  }
+  /** What became of it: paid or lost. */
+  settled(how: 'paid' | 'lost', praise?: string) { const l = el('chain'); l.className = how; this.chainLeft = -1; window.setTimeout(() => { if (l.className === how) { l.replaceChildren(); l.className = '' } }, 620); if (praise) this.praise(praise); if (how === 'paid') this.again('fuel', 'plus') }
+  praise(text: string) { el('praise').textContent = text; this.again('praise', 'on') }
+  private again(id: string, cls: string) { const p = el(id); p.classList.remove(cls); void p.offsetWidth; p.classList.add(cls) }
+  /** The can in the corner is the one from the posters: `from` is where it is drawn on the sheet of stickers. */
+  tin(sheet: CanvasImageSource, [x, y, w, h]: readonly number[]) { for (const c of el('fuel').querySelectorAll('canvas')) c.getContext('2d')!.drawImage(sheet, x, y, w, h, 0, 0, c.width, c.height) }
+  /** How full, and whether he drinks. */
+  fuel(x: number, drinking: boolean, ready: boolean) {
+    const key = Math.round(x * 100) * 4 + (drinking ? 2 : 0) + (ready ? 1 : 0); if (key === this.can) return
+    this.can = key; const f = el('fuel'); f.style.setProperty('--fill', `${(x > 0.01 ? 7 + 86 * x : 0).toFixed(1)}%`); f.classList.toggle('none', x <= 0.01); f.classList.toggle('gulp', drinking); f.classList.toggle('done', x >= 1 && !drinking); el('flow').classList.toggle('sip', ready && !drinking)
+  }
+  flow(on: boolean) { el('flow').hidden = !on }
   private aim = 0
   /** What to do next, shown for a while in the corner; the map keeps it. */
   goal(text: string, seconds = 7) { const p = el('goal'); p.textContent = text; p.classList.add('on'); clearTimeout(this.aim); this.aim = window.setTimeout(() => p.classList.remove('on'), seconds * 1000) }

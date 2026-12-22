@@ -1,0 +1,145 @@
+/** Everything in the story that is more than riding up and pressing E: cutscenes, the talk with the cameras, tins on a fence, binoculars, a notebook, a van to follow. */
+import * as THREE from 'three'
+import type { Bike } from './bike'
+import { spawn } from './bike'
+import type { Human, People } from './cast'
+import { type Choice, Cinema, Notebook } from './cinema'
+import { vanGeometry } from './ciuchexModel'
+import { clamp } from './frame'
+import { Case, Glass, Tail, type Tin, Tins, Word } from './games'
+import type { Hud } from './hud'
+import type { Juice } from './juice'
+import { LEAF, SPARK } from './juice'
+import type { Looks } from './look'
+import { speaker as nameOf } from './names'
+import { CASE, CLUES, DRIVER, GATE } from './quests'
+import type { Village } from './scene'
+import { from, scenes, type Set as Places } from './scenes'
+import { Builder } from './shapes'
+import type { Sound } from './sound'
+import { type Scene, Stage } from './stage'
+import { type Line, Speech, type Story } from './story'
+import { SITE } from './tomaszowo2'
+import type { World } from './world'
+
+export interface Around extends Omit<Places, 'stage' | 'dream' | 'tape' | 'cam' | 'sound'> {
+  bike: Bike; world: World; village: Village; hud: Hud; sound: Sound; looks: Looks; juice: Juice; story: Story; pick: Choice; cinema: Cinema; kit: THREE.Material; canvas: HTMLElement
+  /** who a line belongs to */
+  who(l: Line): Human | null
+  /** puts the rider on the bike or in the car, or takes him off */
+  rider(on: boolean): void
+  /** after the bike has been put somewhere else */
+  moved(): void
+  speech: Speech; road?: [number, number][]
+}
+
+export class Drama {
+  readonly stage: Stage; readonly tins: Tins; readonly tail: Tail; readonly notebook = new Notebook()
+  glass: Glass | null = null; private word: Word | null = null; private sc; private was: Village['light'] = 'morning'; private shot = ''; private van: THREE.Mesh; private vanShade: THREE.Mesh; private tinMesh: THREE.Mesh[]; private pins: THREE.Mesh[]; private taped = -1; private tried = 0; private hits = 0; private dusk = false; private shouts = 0; private keys = { x: 0, y: 0 }
+  constructor(private g: Around, scene: THREE.Scene, casters: THREE.Object3D) {
+    this.stage = new Stage(g.village.shared, g.world, scene, casters, g.kit); this.stage.onWatch = (what, w) => { if (what === 'glint') g.juice.particles.burst(SPARK, 2, w.x, w.y, w.z, w.vx * 0.5, w.vy * 0.5, w.vz * 0.3, 0.5, 0.22, 0.05); else { g.juice.particles.burst(LEAF, 5, w.x, w.y, w.z + 0.1, 0, 0, 1.6, 1, 0.6, 0.05); g.sound.tick(-4) } }
+    this.sc = scenes({ ...g, stage: this.stage, dream: on => this.dream(on), tape: on => this.tape(on), cam: t => { g.cinema.cam(t); this.labelled = true }, sound: n => this.noise(n) })
+    const F = g.fort, [u0, v0] = F.plan.fence, [g0] = F.plan.gate; this.tins = new Tins([0.32, 0.55, 0.78].map(k => { const [x, y] = F.at(u0 + (g0 - u0) * k, v0 - 0.05); return [x, y, g.world.ground(x, y) + 2.66] }))
+    const can = new Builder().tube([0, 0, -0.09], [0, 0, 0.09], 0.075, 0.075, [214, 60, 40], [1, 0, 0, 0], 16).tube([0, 0, -0.095], [0, 0, -0.085], 0.078, 0.078, [190, 194, 198], [0, 1.6, -1, 0], 16).tube([0, 0, 0.085], [0, 0, 0.095], 0.078, 0.078, [190, 194, 198], [0, 1.6, -1, 0], 16).tube([0, 0, -0.04], [0, 0, 0.04], 0.0765, 0.0765, [244, 236, 214], [0, 0.5, -1, 0], 16, false).build()
+    can.scale(2, 2, 2).translate(0, 0, 0.10); this.tinMesh = this.tins.list.map(() => { const m = new THREE.Mesh(can, g.kit); m.visible = false; scene.add(m); return m })
+    const sign = new Builder().tube([0, 0, 0], [0, 0, 0.26], 0.004, 0.15, [255, 170, 40], [10, 1.5, 0, 0], 4).build(); this.pins = this.tins.list.map(() => { const m = new THREE.Mesh(sign, g.kit); m.visible = false; scene.add(m); return m })
+    const road = g.road ?? [[0, 0], [1, 0]]; this.tail = new Tail(road, g.world); const geo = vanGeometry('back').build(); this.van = new THREE.Mesh(geo, g.kit); this.vanShade = new THREE.Mesh(geo, g.village.depth); this.van.visible = this.vanShade.visible = false; scene.add(this.van); casters.add(this.vanShade)
+    addEventListener('keydown', e => { if (!this.word || e.ctrlKey || e.metaKey || e.altKey) return; const r = this.word.type(e.key); if (/^[a-z]$/i.test(e.key) || e.key === 'Backspace') { e.preventDefault(); e.stopPropagation(); g.sound.key() } g.cinema.word(this.word, this.hint()); if (r) this.answered(r) }, true)
+    addEventListener('mousemove', e => { if (this.glass) { this.keys.x -= e.movementX * 0.0011; this.keys.y -= e.movementY * 0.0011 } })
+  }
+  dress(folk: People, cast: People | null) { this.stage.dress(folk, cast) }
+  /** The game waits: nothing rides, nobody shoots. */
+  get busy() { return this.stage.on || !!this.glass || this.notebook.open }
+
+  /** Plays the scene of a step, if there is one. `after` when it is over. */
+  play(id: string, lines: Line[], after: () => void): boolean {
+    const f = (this.sc as unknown as Record<string, ((l: Line[]) => Scene) | undefined>)[id]; if (!f || id === 'clue') return false; const g = this.g, s = f.call(this.sc, lines)
+    if (s.mark) { const [x, y] = from(s.mark, 1.9, -1.5, 0), b = g.bike; Object.assign(b, spawn(g.world, x, y, s.mark.heading - 0.35, b.car)); g.moved() }
+    g.speech.clear(); g.cinema.on(true, true); g.rider(false); this.shot = ''; this.stage.play(s, () => { this.dream(false); g.cinema.on(false); g.cinema.cam(null); g.looks.want = {}; g.rider(true); after() }); return true
+  }
+
+  private noise(n: string) { const q = this.g.sound; if (this.stage.director.skipping) return; if (n === 'snatch') { q.click(); q.whoosh(0.5, 0.3) } else if (n === 'hurl') q.whoosh(1, 0.4); else if (n === 'buzz') q.buzz(); else if (n === 'memory') q.memory(); else if (n === 'mumble') q.mumble(); else if (n === 'static') q.static() }
+  private asleep = false; /** the scene has written on the picture itself */ private labelled = false
+  private dream(on: boolean) { const v = this.g.village; if (on === this.asleep) return; this.asleep = on; if (on) { this.was = v.light; v.setNight(1, 0) } else v.setLight(this.was, 0) }
+  private tape(on: boolean) { if (on === this.taped >= 0) { this.g.fort.tv = on; return } this.dream(on); this.taped = on ? 0 : -1; this.g.fort.tv = on; this.van.visible = this.vanShade.visible = on }
+
+  // --- the word
+  private hint() { const n = this.word!.wrong; return n === 0 ? 'Type it.' : n === 1 ? 'Type it. It was in the letter.' : n === 2 ? 'It stands on the roof and catches television.' : 'A _ T _ N _ A' }
+  private answered(r: 'right' | 'wrong') {
+    const g = this.g, d = this.stage.director; if (r === 'wrong') { const k = this.word!.wrong - 1; g.siren(); g.cinema.wrong(); const l = GATE.wrong[k % GATE.wrong.length]; this.speak(l); if (k === 1) window.setTimeout(() => { if (this.word) this.speak(GATE.doubt) }, 2600); g.cinema.word(this.word, this.hint()); return }
+    this.word = null; g.cinema.word(null); g.sound.trick(5); d.done('word')
+  }
+  private speak(l: Line) { const g = this.g; g.cinema.say(l.text, nameOf(l.who)); g.who(l)?.say(Speech.time(l.text) - 0.3); if (l.who === 'man') g.sound.radio(0.9, l.text.length); else g.sound.voice(l.who === 'domel' ? 0.35 : 0.6) }
+
+  // --- binoculars
+  private look() {
+    const g = this.g, E = g.estate, s = E.szelma, eye = { x: s.x - Math.sin(s.rest) * 0.3, y: s.y + Math.cos(s.rest) * 0.3, z: g.world.ground(s.x, s.y) + 1.75 }, at = (u: number, v: number, h: number) => { const [x, y] = E.site(u, v); return { x, y, z: g.world.ground(x, y) + h } }
+    const clues = [{ id: 'desks', ...at(SITE.skip[0] - 0.5, SITE.skip[1], 1.45) }, { id: 'pools', ...at(SITE.pits[1][0] - 2.2, SITE.pits[1][1] + 0.6, 1.1) }, { id: 'faces', ...at(-7.9, -E.plan.site.half[1], 1.15) }], mid = at(0, -6, 1); this.glass = new Glass(eye, clues, { yaw: 0.62, pitch: 0.13 }, Math.atan2(-(mid.x - eye.x), mid.y - eye.y)); this.keys.x = this.keys.y = 0; g.looks.cut({ eyes: 1 }); g.sound.click(); g.speech.clear(); this.shown = false
+  }
+  private shown = false; private queue: Line[] = []; private next = 0
+
+  /** One frame. `input`: which keys are pressed now. Returns true when the camera is taken. */
+  step(dt: number, time: number, input: { pressed(c: string): boolean; held(c: string): boolean; forget(): void }) {
+    const g = this.g, d = this.stage.director
+    if (this.stage.on && !g.pick.open && !this.notebook.open) {
+      if (!this.word && !this.glass) { if (input.pressed('KeyE') || input.pressed('Enter')) d.next(); if (input.pressed('Escape')) d.skip() }
+      this.labelled = false; const l = this.stage.step(dt); if (l) this.speak(l)
+      const v = d.view; if (v && v.name !== this.shot) { this.shot = v.name; if (!l) g.cinema.say(null); g.looks.cut(v.shot.look ?? {}); if (!this.labelled) g.cinema.cam(v.shot.look?.tv ? `CAM ${v.name === 'cam2' ? 2 : 4}   21.06.1999   LIVE` : null) }
+      if (d.asking && !g.pick.open) { const q = d.asking; g.cinema.say(null); g.pick.show(q.options.map(o => o.text), k => { d.answer(k); g.sound.click(); input.forget() }, GATE.first.ask) }
+      if (d.waiting === 'word' && !this.word) { this.word = new Word(7, ['ANTENNA', 'ANTENA']); g.cinema.say(null); g.cinema.word(this.word, this.hint()); input.forget() }
+      if (d.waiting === 'glass' && !this.glass) this.look()
+      if (d.waiting === 'case' && !this.notebook.open) { const c = new Case(CASE.questions, CASE.cards); this.notebook.show(c, n => { if (n === c.questions.length) { g.sound.stamp(); g.sound.paid(1); this.speak(CASE.right); return 'Verified.' } g.sound.stamp(); const l = CASE.some[(c.tries - 1) % CASE.some.length]; this.speak(l); return `${n} of 3 verified. Not which.` }, () => { input.forget(); d.done('case') }) }
+    }
+    if (this.glass) this.peer(dt, time, input)
+    if (this.taped >= 0) this.taped += dt
+    this.drive(dt, time); this.shootTins(dt)
+  }
+  private peer(dt: number, time: number, input: { held(c: string): boolean }) {
+    const g = this.g, q = this.glass!, on = (...c: string[]) => c.some(k => input.held(k)) ? 1 : 0, talking = this.queue.length > 0 || time < this.next
+    const c = q.step(this.keys.x + (on('KeyA', 'ArrowLeft') - on('KeyD', 'ArrowRight')) * dt * 0.24 + Math.sin(time * 0.9) * dt * 0.006, this.keys.y + (on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown')) * dt * 0.16 + Math.sin(time * 1.3) * dt * 0.005, talking && !this.shown ? 0 : dt); this.keys.x = this.keys.y = 0
+    if (q.hold > 0 && Math.floor(q.hold * 5) !== this.ticks) { this.ticks = Math.floor(q.hold * 5); g.sound.tick(this.ticks) }
+    g.cinema.glass({ found: q.found.length, all: q.clues.length, hold: q.hold }); if (c) { g.cinema.shutter(); g.sound.shutter(); this.queue = [...CLUES[c.id as keyof typeof CLUES]]; this.next = time + 0.5 }
+    if (time >= this.next) { const l = this.queue.shift(); if (l) { this.speak(l); this.next = time + Speech.time(l.text) } else g.cinema.say(null) }
+    if (q.found.length === q.clues.length && !this.queue.length && time > this.next + 0.3) { this.glass = null; g.cinema.glass(null); g.looks.cut({}); this.stage.director.done('glass') }
+  }
+  private ticks = 0
+
+  // --- three tins
+  /** The scene at the buzzer is over: now he has to throw. */
+  startTins() { const g = this.g, F = g.fort, [u0, v0] = F.plan.fence, [x, y] = F.at((u0 + F.plan.gate[0]) / 2 + 1.2, v0 - 7.5); Object.assign(g.bike, spawn(g.world, x, y, F.plan.a * Math.PI / 180 + 0.08, g.bike.car)); g.moved() }
+  /** A throw is helped a little toward the tin it is meant for: the point to throw at. */
+  meant(heading: number): Tin | null { const b = this.g.bike; return this.tins.meant(b.x, b.y, heading) }
+  missed(near: boolean) { if (this.tins.on && near && this.tins.left && !this.g.speech.busy(this.now)) this.g.speech.add([GATE.miss[this.tried++ % GATE.miss.length]]) }
+  private now = 0
+  private shootTins(dt: number) {
+    const g = this.g, T = this.tins, now = g.story.step?.id; if (now === 'tins' && !T.on && T.left && !this.stage.on) { T.on = true; this.hits = T.list.length - T.left } else if (!g.story.passed('gate') && now !== 'tins' && T.left < T.list.length) T.reset()   // also after a page that was opened again, and after a story that was started again
+    T.step(dt, (x, y) => g.world.ground(x, y) + 0.08); T.list.forEach((t, k) => { const m = this.tinMesh[k], on = g.story.passed('gate') || this.stage.on; m.visible = on && (T.on || !t.up || this.shot === 'tins'); m.position.set(t.x, t.y, t.z); m.rotation.set(t.turn * 0.7, t.turn, 0); const p = this.pins[k]; p.visible = T.on && t.up && !this.stage.on; p.position.set(t.x, t.y, t.z + 0.72 + 0.09 * Math.sin(this.now * 4 + k)); p.rotation.z = this.now * 1.6 })
+    const down = T.list.length - T.left; if (T.on && down > this.hits) { this.hits = down; g.sound.tin(); g.sound.trick(down * 2); const t = T.list.find(q => !q.up && q.vz > 3); if (t) g.juice.particles.burst(SPARK, 14, t.x, t.y, t.z, 0, 0, 1.5, 2, 0.5, 0.03); g.juice.savour(0.22, 0.3); g.speech.clear(); g.speech.add([GATE.hits[down - 1]]); g.hud.goal(down < 3 ? `Knock three tins off his fence: ${down}/3` : 'Three out of three', 4) }
+  }
+  /** True once, when the third tin has fallen and he has said so. */
+  tinsDone(time: number) { this.now = time; if (!this.tins.on || this.tins.left || this.g.speech.busy(time)) return false; this.tins.on = false; return true }
+
+  // --- the van
+  private drive(dt: number, time: number) {
+    const g = this.g, T = this.tail, step = g.story.step?.id, scene = this.shot === 'van' && this.stage.on, on = step === 'hangar' && !this.stage.on
+    if (this.taped >= 0) { const q = g.garage, s = Math.max(0, this.taped - 0.8), k = s < 3.6 ? 6.2 * s : 22.3 + 3.5 * (1 - Math.exp((3.6 - s) * 1.77)), p = from({ x: q.x, y: q.y, heading: q.heading }, 26 - k, 7.6, 0)   // comes round the corner after him, and stops in front of number 14
+     ; this.place(p[0], p[1], g.world.ground(p[0], p[1]), q.heading + Math.PI / 2); return }
+    if (scene || on) { if (!T.on) { T.start(); if (on && Math.hypot(T.x - g.bike.x, T.y - g.bike.y) > 160) T.reset(), T.start() } if (scene) T.step({ x: T.x, y: T.y - 25 }, dt) }
+    if (on) {
+      const r = T.step(g.bike, dt); if (r === 'honk') { g.sound.horn(); if (!g.speech.talking(time)) g.hud.say(DRIVER[this.shouts++ % DRIVER.length], 3, false, 'DRIVER') }
+      if (!this.dusk && T.v > 5) { this.dusk = true; g.village.setLight('sunset', 14) }
+      const d = Math.hypot(T.x - g.bike.x, T.y - g.bike.y), half = 1.9; if (d < half) { const k = (half - d) / Math.max(d, 0.01); g.bike.x += (g.bike.x - T.x) * k; g.bike.y += (g.bike.y - T.y) * k; g.bike.vf *= 0.9 }
+    } else if (step !== 'hangar' && !scene) { if (T.on) T.reset(); this.dusk = false }
+    if (scene || on) this.place(T.x, T.y, T.z, T.heading + (T.v > 1 ? Math.sin(time * 9) * 0.004 : 0)); else this.van.visible = this.vanShade.visible = false
+  }
+  private place(x: number, y: number, z: number, h: number) { for (const m of [this.van, this.vanShade]) { m.visible = true; m.position.set(x, y, z); m.rotation.z = h; m.updateMatrix() } }
+  /** The lights of the van on the tape light the road, not those of the bike. */
+  get beam() { return this.taped >= 0 ? { x: this.van.position.x, y: this.van.position.y, h: this.van.rotation.z } : null }
+
+  draw(time: number, dt: number, eye: THREE.Vector3) { this.stage.draw(time, dt, eye) }
+  /** Where the camera is, or null when it follows the bike. */
+  view(out: THREE.PerspectiveCamera): boolean {
+    if (this.glass) { const q = this.glass, c = Math.cos(q.pitch); out.position.set(q.eye.x, q.eye.y, q.eye.z); out.up.set(0, 0, 1); out.lookAt(q.eye.x - Math.sin(q.yaw) * c, q.eye.y + Math.cos(q.yaw) * c, q.eye.z + Math.sin(q.pitch)); out.fov = 13 - 2.5 * clamp(q.hold, 0, 1); return true }
+    const v = this.stage.on ? this.stage.view() : null; if (!v) return false; out.position.copy(v.pos); out.up.set(0, 0, 1); out.lookAt(v.look); if (v.roll) out.rotateZ(v.roll); out.fov = v.fov; return true
+  }
+}

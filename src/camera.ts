@@ -9,9 +9,11 @@ export interface View { pos: [number, number, number]; look: [number, number, nu
 /** Chase camera with its own weight: lags behind turns, drops and widens with speed, shakes on hits. */
 export class ChaseCamera {
   trauma = 0
+  /** 0 to 1: the soda works, everything rushes */
+  rush = 0
   private ready = false
   private heading = 0; private headingRate = 0
-  private z = 0; private speed = 0; private back = T.back[0]; private car = 0; private push = 0; private roll = 0; private time = 0; private dip = 0
+  private z = 0; private speed = 0; private back = T.back[0]; private car = 0; private push = 0; private roll = 0; private time = 0; private dip = 0; private hurry = 0
 
   constructor(private o: { reduced?: boolean } = {}) {}
 
@@ -36,7 +38,7 @@ export class ChaseCamera {
     this.roll += ((this.o.reduced ? 0 : -b.lean * (b.car ? C : T).roll * (b.thrown > 0 ? 0 : 1)) - this.roll) * ease(0.1)
     this.dip *= Math.exp(-dt / 0.12)
 
-    const s = Math.sin(this.heading), c = Math.cos(this.heading), want = mix(T.back, C.back) + this.push
+    const s = Math.sin(this.heading), c = Math.cos(this.heading), want = mix(T.back, C.back) + this.push + 0.35 * this.hurry
     let free = want
     for (let r = 1; r <= want + 0.4; r += 0.25) {
       const x = b.x + s * r, y = b.y - c * r
@@ -48,13 +50,13 @@ export class ChaseCamera {
 
     const ahead = far * lerp(1, clamp(this.back / want, 0, 1) ** 1.5, this.car)   // no room behind the car: from above
 
-    this.trauma = Math.max(0, this.trauma - T.fade * dt)
-    const a = this.o.reduced ? 0 : this.trauma ** 2, n = (p: number, f: number) => Math.sin(this.time * f + p) * 0.6 + Math.sin(this.time * f * 1.83 + p * 2.7 + 1.1) * 0.4
+    this.trauma = Math.max(0, this.trauma - T.fade * dt); this.hurry += (this.rush - this.hurry) * ease(this.rush > this.hurry ? 0.12 : 0.45)
+    const a = this.o.reduced ? 0 : this.trauma ** 2 + 0.035 * this.hurry, n = (p: number, f: number) => Math.sin(this.time * f + p) * 0.6 + Math.sin(this.time * f * 1.83 + p * 2.7 + 1.1) * 0.4
     const jx = a * T.shake[0] * n(1, 61), jy = a * T.shake[0] * n(2, 73), jz = a * T.shake[0] * n(3, 67)
     const x = b.x + s * this.back + c * jx, y = b.y - c * this.back + s * jx, z = Math.max(this.z + up, w.ground(b.x + s * this.back, b.y - c * this.back) + 0.5) + jz
     return {
       pos: [x, y, z], look: [b.x - s * ahead + c * jy, b.y + c * ahead + s * jy, this.z + 0.95 + jz * 0.5],
-      fov: this.o.reduced ? T.fixedFov : lerp(T.fov[0], T.fov[1], k), roll: this.o.reduced ? 0 : this.roll + a * T.shake[1] * n(4, 57),
+      fov: this.o.reduced ? T.fixedFov : lerp(T.fov[0], T.fov[1], k) + 11 * this.hurry, roll: this.o.reduced ? 0 : this.roll + a * T.shake[1] * n(4, 57),
     }
   }
 }

@@ -57,6 +57,9 @@ export function tuftGeometry() {
   return geometry(V, I)
 }
 
+/** The material of cloth: no noise that would swim on something that moves. */
+export const CLOTH = [0, 0, -1, 0]
+
 /** Boxes, tubes and plates for props and the bike. Colours 0-255; info = material, gloss, extra, extra. */
 export class Builder {
   v: number[][] = []; i: number[] = []

@@ -26,3 +26,7 @@ export async function brightness(page: Page, clip?: { x: number; y: number; widt
   const mean = sum / n; return { mean, sd: Math.sqrt(sq / n - mean * mean) }
 }
 export { expect }
+/** Waits until the cutscene that runs now, or is about to, is over. */
+export async function ended(page: Page) { await page.waitForFunction(() => !window.__game.drama.stage.on, null, { timeout: 90_000 }) }
+/** Escape: enough of this scene. */
+export async function skip(page: Page) { await page.waitForFunction(() => window.__game.drama.stage.on, null, { timeout: 20_000 }); await page.waitForTimeout(500); for (let k = 0; k < 40 && (await page.evaluate(() => window.__game.drama.stage.on)); k++) { await page.keyboard.press('Escape'); await page.waitForTimeout(250) } await ended(page) }

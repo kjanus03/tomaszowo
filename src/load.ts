@@ -32,7 +32,7 @@ class Reader {
   i8(n: number) { const a = new Int8Array(this.b, this.at, n); this.at += n; return a }
 }
 
-async function unpack(b: Uint8Array): Promise<ArrayBuffer> {
+export async function unpack(b: Uint8Array): Promise<ArrayBuffer> {
   // Some servers send .gz files already unpacked by the browser.
   if (b[0] !== 0x1f || b[1] !== 0x8b) return b.slice().buffer
   return new Response(new Blob([b as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()

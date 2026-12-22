@@ -5,16 +5,19 @@ import { material, type Uniforms } from './scene'
 import { LIB } from './shaders'
 
 const HEAD = 'precision highp float; precision highp int; uniform mat4 viewMatrix, projectionMatrix;\n'
-const DOT_VS = HEAD + `in vec3 position; in vec4 ia, ib; in float age; out vec2 q; out vec3 wp; flat out float kind, t;
-void main(){kind=ib.w; t=age; q=position.xy; wp=ia.xyz; vec4 c=viewMatrix*vec4(ia.xyz,1.); float s=ia.w*(kind>.5&&kind<4.5&&kind!=3.?1.+2.6*t:1.); vec2 d=position.xy*s;
+/** A cloud right in front of the camera is no more than a veil (`near`). */
+const DOT_VS = HEAD + `in vec3 position; in vec4 ia, ib; in float age; out vec2 q; out vec3 wp; flat out float kind, t, near;
+void main(){kind=ib.w; t=age; q=position.xy; wp=ia.xyz; vec4 c=viewMatrix*vec4(ia.xyz,1.); float s=ia.w*(kind>.5&&kind<4.5&&kind!=3.?1.+2.6*t:1.); vec2 d=position.xy*s; near=smoothstep(.6,s*3.+2.,-c.z);
  if(kind<.5||kind==3.){vec2 v=(viewMatrix*vec4(ib.xyz,0.)).xy; float l=length(v); vec2 a=l>.01?v/l:vec2(0.,1.); float k=kind<.5?1.+min(l,16.)*.9:1.4; d=(a*position.y*k+vec2(a.y,-a.x)*position.x)*s;}
  c.xy+=d; gl_Position=projectionMatrix*c;}`
-const DOT = LIB + `in vec2 q; in vec3 wp; flat in float kind, t; out vec4 o;
+const DOT = LIB + `in vec2 q; in vec3 wp; flat in float kind, t, near; out vec4 o;
 void main(){float r=length(q); vec3 l=ambCol+sunCol*.35+lamps(wp.xy)*1.2; float g=night>.5?2.1:.6;
- if(kind<.5){float a=max(0.,1.-r)*(1.-t*t); o=vec4(mix(vec3(1.,.42,.08),vec3(1.,.93,.7),a)*a*1.6,0.); return;}
- if(kind>4.5){float a=max(0.,1.-r); a*=a*(1.-t)*(.6+.4*sin(t*40.+wp.x*9.)); o=vec4((kind>5.5?vec3(.1,1.,.4):vec3(1.,.22,.05))*a*1.8,0.); return;}
- if(kind==3.){if(r>1.)discard; o=vec4(pow(min(vec3(.18,.42,.20)*l*g+.35*step(.75,fract(t*9.+wp.x*3.)),1.),vec3(1./2.2)),1.)*(1.-smoothstep(.8,1.,t)); return;}
- float n=texture(noiseTex,q*.11+vec2(wp.x*.13+wp.y*.07,t*.12)).b; float a=smoothstep(1.,.2,r+(.5-n)*1.1)*(1.-t)*min(1.,t*9.+.2)*(kind<1.5?.36:.26); if(kind==4.){a*=1.25; o=vec4(vec3(.035,.006,.008)*a,a); return;} vec3 c=(kind<1.5?vec3(.40,.34,.25):vec3(.62,.62,.64))*l*g; o=vec4(pow(clamp(c/(c+.55)*1.25,0.,1.),vec3(1./2.2))*a,a);}`
+ if(kind<.5){float a=max(0.,1.-r)*(1.-t*t); o=vec4(mix(vec3(1.,.15,.006),vec3(1.,.72,.30),a)*a*7.,0.); return;}
+ if(kind>7.5){float a=max(0.,1.-r); a*=a; o=vec4(mix(vec3(.12,.35,1.),vec3(1.,.30,.02),smoothstep(.0,.35,t))*a*(1.-t)*9.,0.); return;}
+ if(kind>6.5){vec2 e=q*vec2(1.,1.9); if(dot(e,e)>1.)discard; float f=.6+.4*sin(t*22.+wp.x*7.); o=vec4(expose(mix(vec3(.05,.13,.015),vec3(.17,.22,.03),fract(wp.y*3.7+wp.x))*(ambCol+sunCol*.45*f)),1.)*(1.-smoothstep(.8,1.,t)); return;}
+ if(kind>4.5){float a=max(0.,1.-r); a*=a*(1.-t)*(.6+.4*sin(t*40.+wp.x*9.)); o=vec4((kind>5.5?vec3(.02,1.,.14):vec3(1.,.09,.008))*a*5.,0.); return;}
+ if(kind==3.){if(r>1.)discard; o=vec4(vec3(.18,.42,.20)*l*g+1.4*step(.75,fract(t*9.+wp.x*3.)),1.)*(1.-smoothstep(.8,1.,t)); return;}
+ float n=texture(noiseTex,q*.11+vec2(wp.x*.13+wp.y*.07,t*.12)).b; float a=smoothstep(1.,.2,r+(.5-n)*1.1)*(1.-t)*min(1.,t*9.+.2)*(kind<1.5?.36:.26)*near*near; if(kind==4.){a*=1.25; o=vec4(vec3(.003,.0004,.0005)*a,a); return;} vec3 c=(kind<1.5?vec3(.40,.34,.25):vec3(.62,.62,.64))*l*g; o=vec4(c*a,a);}`
 const MARK_VS = HEAD + 'in vec3 position; in float dark; out float a; out vec3 wp; void main(){a=dark; wp=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}'
 const MARK = LIB + 'in float a; in vec3 wp; out vec4 o; void main(){o=vec4(finish(vec3(.004),wp)*a,a);}'
 

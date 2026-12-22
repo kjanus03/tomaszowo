@@ -4,7 +4,8 @@ import { tune } from './tune'
 import type { World } from './world'
 
 export const DT = 1 / 120
-export interface Controls { throttle: number; steer: number; slide: boolean }
+/** `boost`: soda. In the air `slide` takes the hands off the bars. */
+export interface Controls { throttle: number; steer: number; slide: boolean; boost?: boolean }
 export interface Hit { kind: 'wall' | 'land' | 'loose' | 'person' | 'shift' | 'throw' | 'recover'; force: number; x: number; y: number; nx: number; ny: number; mass?: number }
 /** Whatever is being driven: the bike, or the blue car once Domel has it. */
 export interface Bike {
@@ -22,6 +23,8 @@ export interface Bike {
   veer: number
   /** seconds of pushing without getting anywhere */
   stuck: number
+  /** 1 with both hands in the air */
+  free: number
 }
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -42,7 +45,7 @@ export function spawn(w: World, x: number, y: number, heading: number, car = fal
     const qx = x + r * Math.cos(k * Math.PI / 8), qy = y + r * Math.sin(k * Math.PI / 8)
     if (!w.blocked(qx, qy, 0.7) && (!car || !clash({ x: qx, y: qy, heading, car }, w))) { px = qx; py = qy; break search }
   }
-  return { car, x: px, y: py, z: w.floor(px, py), heading, vf: 0, vs: 0, vz: 0, lean: 0, leanRate: 0, pitch: 0, squash: 0, squashRate: 0, gear: 1, rpm: 0.2, accel: 0, airborne: false, sliding: false, thrown: 0, shiftLeft: 0, catchLeft: 0, hitLeft: 0, crashHeading: heading, veer: 0, stuck: 0 }
+  return { car, x: px, y: py, z: w.floor(px, py), heading, vf: 0, vs: 0, vz: 0, lean: 0, leanRate: 0, pitch: 0, squash: 0, squashRate: 0, gear: 1, rpm: 0.2, accel: 0, airborne: false, sliding: false, thrown: 0, shiftLeft: 0, catchLeft: 0, hitLeft: 0, crashHeading: heading, veer: 0, stuck: 0, free: 0 }
 }
 
 /** From the bike into the car or back, on the move. False when the car has no room here. */
@@ -70,15 +73,15 @@ export class Clock {
 }
 
 function drive(b: Bike, c: Controls, paved: boolean, hits: Hit[]) {
-  const T = tune(b), d = T.drive, v = b.vf, top = paved ? d.top : d.offTop
+  const T = tune(b), d = T.drive, v = b.vf, more = c.boost && c.throttle > 0, top = (paved ? d.top : d.offTop) * (more ? T.boost.top : 1)
   b.shiftLeft = Math.max(0, b.shiftLeft - DT)
   if (b.gear <= T.gears.at.length && v >= T.gears.at[b.gear - 1]) { b.gear++; b.shiftLeft = T.gears.time; hits.push({ kind: 'shift', force: 0, x: b.x, y: b.y, nx: 0, ny: 0 }) }
   while (b.gear > 1 && v < T.gears.at[b.gear - 2] - 1.5) b.gear--
   let a = 0
-  if (c.throttle > 0 && v < top) a = c.throttle * d.push * (paved ? 1 : d.offPush) * (1 - (Math.max(0, v) / top) ** 2) * (b.shiftLeft > 0 ? T.gears.cut : 1)
+  if (c.throttle > 0 && v < top) a = c.throttle * d.push * (more ? T.boost.push : 1) * (paved ? 1 : d.offPush) * (1 - (Math.max(0, v) / top) ** 2) * (b.shiftLeft > 0 && !more ? T.gears.cut : 1)
   else if (c.throttle < 0) a = v > 0.1 ? d.brake * c.throttle : v > -d.reverse ? d.reversePush * c.throttle : 0
   else if (c.throttle === 0) a = -Math.sign(v) * Math.min(d.coast, Math.abs(v) / DT)
-  if (v > top) a = Math.min(a, 0) - d.offDrag
+  if (v > top) a = Math.min(a, 0) - (paved ? Math.min(d.offDrag, 1 + (v - top) * 1.6) : d.offDrag)   // on asphalt the speed of a boost fades, it does not stop
   b.vf = Math.max(-d.reverse, v + a * DT)
   b.accel += (a - b.accel) * DT / 0.06
 }
@@ -188,7 +191,7 @@ function height(b: Bike, w: World, f0: number, wasOnRamp: boolean, hits: Hit[]) 
     b.vz -= A.gravity * DT; b.z += b.vz * DT
     if (b.z <= f) {
       const force = Math.max(0, -b.vz); b.z = f; b.airborne = false; b.vz = 0
-      b.squashRate += force * T.spring.land
+      b.squashRate += force * T.spring.land; if (b.free > 0.35) { b.leanRate += (b.lean < 0 ? -1 : 1) * 13; b.vf *= 0.72; b.vs += (b.lean < 0 ? 1 : -1) * 3 }   // no hands: the bars go their own way
       if (force > A.landForce) hits.push({ kind: 'land', force, x: b.x, y: b.y, nx: 0, ny: 0 })
     }
     return
@@ -236,7 +239,7 @@ export function step(b: Bike, c: Controls, w: World, loose?: Loose): Hit[] {
     if (b.thrown === 0) { Object.assign(b, spawn(w, b.x, b.y, b.crashHeading, b.car)); hits.push({ kind: 'recover', force: 0, x: b.x, y: b.y, nx: 0, ny: 0 }) }
     return hits
   }
-  const paved = w.paved(b.x, b.y)
+  const paved = w.paved(b.x, b.y); b.free = clamp(b.free + (b.airborne && c.slide && !b.car ? DT / 0.13 : -DT / 0.16), 0, 1)
   if (!b.airborne) drive(b, c, paved, hits); else b.accel *= 0.95
   turn(b, c, w, paved)
   move(b, w, c.steer, hits)

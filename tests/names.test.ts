@@ -11,7 +11,11 @@ test('the names: Domel, Szelma, the loudspeaker of the man with the cameras, and
 })
 test('seven at the campfire and six couriers each have a name of their own; the courier who drives is Zbychu, as on the waybill', () => {
   expect(new Set(SEATS).size).toBe(7); expect(speaker(0)).toBe(SEATS[0]); expect(speaker(6)).toBe(SEATS[6])
-  expect(new Set(COURIERS).size).toBe(6); expect(speaker('c0')).toBe('ZBYCHU'); expect(speaker('c2')).toBe(COURIERS[2])
+  expect(new Set(COURIERS).size).toBe(6); expect(speaker('c1')).toBe('ZBYCHU'); const quiet = STEPS.flatMap(s => s.lines).find(l => l.text.includes('Zbychu'))!; expect(quiet.who).not.toBe('c1'); expect(speaker('c2')).toBe(COURIERS[2])
+})
+test('round the fire sit Łysy, Seba, Mati, Kacper, Chudy, Bobik and Alan; Łysy is the one with no hair to speak of, Chudy the thinnest; Pat is one of the couriers who talk', () => {
+  expect([...SEATS].sort()).toEqual(['ALAN', 'BOBIK', 'CHUDY', 'KACPER', 'MATI', 'SEBA', 'ŁYSY'].sort()); expect(speaker(4)).toBe('ŁYSY'); expect(speaker(2)).toBe('CHUDY')
+  expect(COURIERS.slice(0, 3)).toContain('PAT'); expect(COURIERS).not.toContain('WALDEK')
 })
 test('a villager is named by what they look like', () => {
   for (const k of ['hoodie', 'tracksuit', 'skater', 'gran', 'dad', 'grunge', 'football', 'girl'] as const) expect(PEOPLE[k]).toMatch(/^[A-Z ]+$/)

@@ -37,11 +37,44 @@ export const BOARD = [
   'Ready: once verified.',
   'Unauthorised persons will be verified.',
 ]
+/** At the buzzer. He asks, the player answers; the last answer is typed: it was in the letter. */
+export const GATE = {
+  first: { ask: 'WHO SENT YOU?', options: ['The gas company', 'Nobody', 'I came for the blue car'] },
+  gas: [man('I KNEW IT.'), man('Gas is a lie. I cook on batteries.')], nobody: [man('Nobody? He was here yesterday.'), man('I sent him away too.')],
+  word: [man('Then you know what to say.'), man('One word. I have waited since 1989.')],
+  wrong: [man('WRONG. The gas company says that too.'), man('WRONG. Camera three is laughing at you.'), man('WRONG. I am writing this down.'), man('WRONG. It sits on the roof, boy. ON THE ROOF.')],
+  doubt: domel('The word. It was in the letter from the garage.'),
+  right: [man('...'), man('Should have said so.')],
+  test: [man('But a letter can be read by anybody. The gas company reads letters.'), man('There are three tins on my fence.'), man('The gas company cannot throw.')],
+  hits: [man('One. Luck.'), man('Two. The wind.'), man('Three. You are not the gas company.')],
+  miss: [man('Litter. I will count that.'), man('My grandmother throws better. She is dead.'), man('That is what the gas company would do.')],
+  open: [man('Do not touch the fence. Do not touch the gnome.')],
+}
+/** Looking through Szelma's binoculars: one clue, the questions it raises. */
+export const CLUES: Record<'desks' | 'pools' | 'faces', Line[]> = {
+  desks: [sz('School desks. In a villa. Why?'), sz('Did you know Żagań fixed its school roofs this year?'), sz('Three times. Same roofs. Who pays three times for one?')],
+  pools: [sz('One pool, two pools, three. Who swims in three?'), sz('And where does the extra money go? Into yellow vans?'), sz('Cash in parcels, every night, by courier. To here.')],
+  faces: [sz('Who is behind it? A handsome man. No name. Why no name?'), sz('He thinks three moves ahead. First a town. Then votes?'), sz('And then? Żagań? The county? Warsaw? Who stops him?')],
+}
+/** His notebook, on the way of the money. Three questions, six papers, one verification. */
+export const CASE = {
+  questions: [{ text: 'Who pays?', card: 'roofs' }, { text: 'Who carries it?', card: 'waybill' }, { text: 'Where does it go at night?', card: 'palms' }],
+  cards: [
+    { id: 'tv', text: 'The television of old Skinder' }, { id: 'roofs', text: 'School roofs, repaired three times' }, { id: 'balloon', text: 'A weather balloon that is not one' },
+    { id: 'palms', text: 'Photo: palms by a runway. Lights at 3:33' }, { id: 'waybill', text: 'Waybill 333/III. Driver: Zbychu' }, { id: 'pools', text: 'Three pools. No water yet' },
+  ],
+  some: [sz('Something is wrong here. What?'), sz('Would you bet your bike on that?'), sz('One right, or two? Do I look like a man who tells?')],
+  right: sz('Verified. Twenty years, and who solves it? A boy on a motorbike?'),
+}
+/** The only words of the night he does not remember. What Kamil said before is not heard. */
+export const NIGHT: Line = domel('Mnie chujem??')
+/** What the driver of the yellow van shouts when he is followed too closely. */
+export const DRIVER = ['What are you, my shadow?', 'Read the back: KEEP AWAY.', 'I brake for nobody!']
 export const STEPS: Step[] = [
   {
     id: 'campfire', spot: 'campfire', label: 'Campfire', goal: 'Find the campfire', prompt: 'Press E to ask about Kamil', hint: 'Smoke, behind the forest in the west.',
     near: seat(3, 'Domel! You are alive!'),
-    lines: [domel('Where is Kamil?'), seat(1, 'Kamil is not here.'), seat(0, 'You really don\'t remember? Wow.'), seat(4, 'He must be in Bukowina by now...'), domel('Then I am going to Bukowina.')],
+    lines: [domel('Where is Kamil?'), seat(1, 'Kamil is not here.'), seat(0, 'You really don\'t remember? Wow.'), domel('No. Nothing.'), seat(4, 'He must be in Bukowina by now...'), domel('Then I am going to Bukowina.')],
   },
   {
     id: 'jacket', spot: 'jacket', label: 'Road to Bukowina', goal: 'Take the road to Bukowina', prompt: 'Press E to pick up the jacket', hint: 'South. Past the plant and straight on.', sound: 'pocket',
@@ -62,11 +95,14 @@ export const STEPS: Step[] = [
   },
   {
     id: 'gate', spot: 'gate', label: 'House with cameras', goal: 'Find the yard with the cameras', prompt: 'Press E to press the buzzer', hint: 'Behind the garages. Cameras, wire, a blue car.', sound: 'buzz',
-    lines: [man('Who sent you? The gas company?'), domel('I came for the blue car.'), man('There is no blue car.'), domel('I can see it.'), man('...'), domel('Antenna.'), man('Should have said so. Do not touch the fence.')],
+    lines: [man('Who sent you? The gas company?'), domel('I came for the blue car.'), man('There is no blue car.'), domel('I can see it.'), man('...'), domel('Antenna.')],
+  },
+  {
+    id: 'tins', spot: 'gate', label: 'House with cameras', goal: 'Knock three tins off his fence', prompt: '', hint: 'Three tins on the fence. Q throws a bottle, so does a click.', auto: true, lines: [],
   },
   {
     id: 'car', spot: 'car', label: 'Blue car', goal: 'Take the blue car', prompt: 'Press E to take the blue car', hint: 'The gate is open and the car is blue.', sound: 'pocket',
-    lines: [domel('Full tank. And a map of Bukowina on the seat.'), domel('The bike goes in the boot. Do not ask how.'), man('Your friend? The couriers saw him that night.'), man('The yellow vans. They see everybody.'), man('Drive. And do not smile at camera four.')],
+    lines: [man('Wait. Your friend. Camera four never sleeps.'), man('The couriers saw him that night. Look.'), man('The yellow vans. They see everybody.'), man('Here the tape ends. Every tape ends at 3:33.'), domel('Full tank. And a map of Bukowina on the seat.'), domel('The bike goes in the boot. Do not ask how.'), man('Drive. And do not smile at camera four.')],
   },
   {
     id: 'couriers', spot: 'van', label: 'Yellow van', goal: 'Find the yellow van by the playground', prompt: 'Press E to talk to the couriers', hint: 'A yellow van, by the playground. Nobody misses yellow.',
@@ -90,10 +126,8 @@ export const STEPS: Step[] = [
     id: 'szelma', spot: 'szelma', label: 'Tomaszowo 2', goal: 'Find Tomaszowo 2', prompt: 'Press E to talk to the man in the hedge', hint: 'Osiedle Słoneczne. North-east, past the school.',
     near: sz('Psst! In the hedge. Did they shoot at you too?'),
     lines: [
-      sz('Dariusz Szelma. Who else would ask the questions?'), domel('Who are you hiding from?'), sz('Did you know Żagań fixed its school roofs this year?'), sz('Three times. Same roofs. Who pays three times for one?'),
-      sz('And where does the extra money go? Into yellow vans?'), sz('Cash in parcels, every night, by courier. To here.'), domel('What is this place?'), sz('Tomaszowo 2. A new town, a better one. Better for whom?'),
-      sz('Who is behind it? A handsome man. No name. Why no name?'), sz('He thinks three moves ahead. First a town. Then votes?'), sz('And then? Żagań? The county? Warsaw? Who stops him?'),
-      sz('Every question gets the same answer: etap weryfikacji.'), sz('Who verifies the verifier, Domel? Who?'), domel('How do you know my name?'), sz('Why did Kamil run? What did he see that night?'), sz('Why don\'t you go and look at plot 3?'),
+      sz('Dariusz Szelma. Who else would ask the questions?'), domel('Who are you hiding from?'), sz('Why tell you, when you can look? Take the glasses.'),
+      domel('What is this place?'), sz('Tomaszowo 2. A new town, a better one. Better for whom?'), sz('Every question gets the same answer: etap weryfikacji.'), sz('Who verifies the verifier, Domel? Who?'), domel('How do you know my name?'), sz('Why did Kamil run? What did he see that night?'), sz('Why don\'t you go and look at plot 3?'),
     ],
   },
   {
@@ -110,11 +144,11 @@ export const STEPS: Step[] = [
   {
     id: 'follow', branch: 'money', spot: 'szelma', label: 'Szelma', goal: 'Go back to Szelma', prompt: 'Press E to ask Szelma about the money', hint: 'Szelma is in the hedge across the road from plot 3.',
     lines: [
-      sz('You came back. Why? Curiosity? Or something worse?'), sz('Where do the parcels go at night? The villa? No. Why not?'), sz('The warehouse by the airfield. Who keeps palms by a runway?'),
-      sz('The vans go in full and come out empty. Who counts it?'), domel('I will go and look.'), sz('Will you? And will you come back? Who comes back?'),
+      sz('You came back. Why? Curiosity? Or something worse?'), sz('My notebook. Three questions, six papers. Can you verify?'), sz('The warehouse by the airfield. Who keeps palms by a runway?'),
+      sz('And there, look! Why does he leave now?'), domel('I will follow him.'), sz('Will you? And will you come back? Who comes back?'),
     ],
   },
-  { id: 'hangar', branch: 'money', spot: 'hangar', label: 'Warehouse', goal: 'Look at the warehouse by the airfield', prompt: '', hint: 'The warehouse with the palms, north, by the airfield.', auto: true, lines: [] },
+  { id: 'hangar', branch: 'money', spot: 'hangar', label: 'Warehouse', goal: 'Follow the yellow van', prompt: '', hint: 'He drives to the airfield, to the warehouse with the palms.', auto: true, lines: [] },
 ]
 const boss = (text: string): Line => ({ who: 'boss', text }), lizard = (text: string): Line => ({ who: 'lizard', text })
 /** The bad end at the warehouse: the man with no name, in Polish, then one shot. Nobody can do anything about it. */

@@ -3,6 +3,8 @@ export const TUNE = {
   /** The body as circles: `at` metres along the heading, each tested with every radius in `rings`. */
   body: { at: [0], rings: [0.35], reach: [-0.7, 0.8], half: 0.45, rear: 0.7, track: 0 },
   drive: { push: 11, top: 24, offTop: 12, offPush: 0.8, offDrag: 8, brake: 16, coast: 1.5, reverse: 3, reversePush: 5 },
+  /** what a can of Ciuchex Soda does to `drive.push` and the top speed */
+  boost: { push: 1.9, top: 1.3 },
   gears: { at: [6.5, 11, 15.5, 20], cut: 0.2, time: 0.12 },
   grip: { road: 18, off: 8, slide: 1.6, catch: 0.15, keep: 0.85, slideMin: 3 },
   lean: { max: 0.85, perSpeed: 0.1, stiff: 190, damp: 18 },

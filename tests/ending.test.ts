@@ -22,7 +22,7 @@ test('he raises the revolver when he starts to count, fires once after the last 
 })
 test('the camera looks at whoever speaks, and the last words are said straight into it', () => {
   const { e, said } = run(); expect(new Ending(MONOLOGUE).shot).toBe('wide')
-  MONOLOGUE.forEach((l, k) => { if (l.who === 'lizard') expect(said[k].shot).toBe('lizard'); else expect(['boss', 'close', 'final']).toContain(said[k].shot) })
+  MONOLOGUE.forEach((l, k) => { if (l.who === 'lizard') expect(said[k].shot).toBe('lizard'); else expect(['boss', 'close', 'over', 'final']).toContain(said[k].shot) }); expect(said.filter(q => q.shot === 'over').length).toBeGreaterThan(1)   // Domel, small, past the shoulder of the man who talks
   expect(said.at(-1)!.shot).toBe('final'); expect(e.shot).toBe('final')
 })
 test('nobody can ride through the warehouse, the van, the barrel or the two of them; the yard in front stays open', () => {

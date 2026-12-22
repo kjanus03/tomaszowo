@@ -1,9 +1,10 @@
 /** The yellow vans of Ciuchex, the couriers in yellow, and Ciuchex Soda painted on two gable walls. Van frame: x right, y forward, z up from the ground. */
+import { J } from './rig'
 import * as THREE from 'three'
 import { type Couriers, VAN, type Van } from './ciuchex'
-import { CLOTH, Figure, Puppet, SKIN } from './peopleModel'
+import { type Dye, Human, type People } from './cast'
 import type { Uniforms } from './scene'
-import { Builder } from './shapes'
+import { Builder, CLOTH } from './shapes'
 import { stick } from './stickers'
 import type { World } from './world'
 
@@ -77,66 +78,47 @@ function stall(b: Builder) {
   for (let k = 0; k < 6; k++) b.tube([-0.2 + (k % 3) * 0.13 + (k > 2 ? 0.065 : 0), -L + 0.02, 0.64 + (k > 2 ? 0.12 : 0)], [-0.2 + (k % 3) * 0.13 + (k > 2 ? 0.065 : 0), -L + 0.02, 0.76 + (k > 2 ? 0.12 : 0)], 0.033, 0.033, [236, 200, 30], METAL, 10)   // a little pyramid of cans
 }
 
-/** The couriers: yellow tee and yellow cap with the logo, dark track trousers. 0 has a bat, 1 counts money, 2 carries something in his belt, 3 drinks the soda, 4 has the sunglasses. */
-export function courierFigure(k: number) {
-  const b = new Figure(), Y = [238, 196, 28], skin = SKIN[[0, 3, 1, 2, 0][k % 5]], hair = [[58, 42, 32], [34, 28, 26], [104, 74, 46], [34, 28, 26], [88, 46, 30]][k % 5], pants = [[24, 24, 28], [44, 52, 74], [24, 24, 28], [58, 60, 66], [24, 24, 28]][k % 5], w = [1.18, 0.95, 1.08, 1.05, 1.1][k % 5]
-  b.cloth([[-0.13, 0.215 * w, 0.15 * w], [0.1, 0.205 * w, 0.148 * w, 2.3, 0.02 * (w - 0.95)], [0.32, 0.212 * w, 0.136], [0.46, 0.2, 0.114], [0.54, 0.075, 0.065]], Y)
-  stick(b, 'ciuchex', [[-0.085, 0.152, 0.25], [0.085, 0.152, 0.25], [0.085, 0.152, 0.306], [-0.085, 0.152, 0.306]])
-  if (k === 1) b.box([0, 0.16, -0.08], [0.11, 0.035, 0.05], [22, 22, 26], CLOTH)   // bum bag
-  if (k === 2) b.box([0.07, 0.165, -0.1], [0.018, 0.022, 0.06], [18, 18, 20], MATTE).box([0.07, 0.15, -0.05], [0.02, 0.05, 0.016], [18, 18, 20], MATTE)   // the grip of something that is not a hair dryer
-  if (k === 0 || k === 2) b.add(new THREE.TorusGeometry(0.075, 0.006, 5, 18).scale(1, 0.95, 1).rotateX(0.28).translate(0, 0.02, 0.5), [222, 178, 60], METAL)   // gold chain
-  b.joint(0)
-  // head: face, a cap pulled down, the logo on the front
-  const face = (moustache: boolean) => {
-    b.tube([0, 0, -0.06], [0, 0.008, 0.06], 0.052, 0.05, skin, CLOTH, 10, false).ball([0, 0.012, 0.145], [0.077, 0.094, 0.108], skin, CLOTH, 14).ball([0, 0.046, 0.076], [0.052, 0.056, 0.044], skin, CLOTH, 10).ball([0, 0.112, 0.128], [0.014, 0.019, 0.02], skin, CLOTH, 6)
-    for (const s of [-1, 1]) { b.ball([s * 0.078, 0.004, 0.135], [0.012, 0.02, 0.028], skin, CLOTH, 6).ball([s * 0.03, 0.097, 0.151], [0.0085, 0.006, 0.009], [34, 28, 26], CLOTH, 6); b.box([s * 0.031, 0.1, 0.172], [0.02, 0.005, 0.005], hair, CLOTH) }
-    if (moustache) b.ball([0, 0.106, 0.094], [0.038, 0.012, 0.012], hair, CLOTH, 8); b.ball([0, 0.07, 0.06], [0.06, 0.05, 0.03], skin.map(c => c * 0.88), CLOTH, 8)   // stubble
-  }
-  face(k === 0 || k === 3); b.ball([0, -0.03, 0.135], [0.081, 0.074, 0.08], hair, CLOTH, 10)
-  const back = k === 1; b.add(new THREE.SphereGeometry(1, 12, 6, 0, 6.2832, 0, 1.5).rotateX(Math.PI / 2).scale(0.094, 0.112, 0.084).translate(0, 0, 0.19), Y, CLOTH).box([0, (back ? -1 : 1) * 0.148, 0.197], [0.066, 0.052, 0.006], Y.map(c => c * 0.82), CLOTH)
-  if (!back) stick(b, 'ciuchex', [[-0.05, 0.108, 0.205], [0.05, 0.108, 0.205], [0.05, 0.108, 0.238], [-0.05, 0.108, 0.238]])
-  if (k === 2 || k === 4) for (const s of [-1, 1]) b.box([s * 0.033, 0.104, 0.152], [0.03, 0.006, 0.017], [12, 12, 14], GLASS).box([0, 0.105, 0.158], [0.02, 0.004, 0.005], [12, 12, 14], MATTE)
-  b.joint(1)
-  // arms in short sleeves; what is in the hands goes with the forearms
-  for (const [s, j] of [[-1, 2], [1, 3]] as const) {
-    const el = [s * 0.02, 0.01, -0.27], hand = [-s * 0.005, 0.075, -0.25]
-    b.ball([0, 0, 0], [0.072 * w, 0.074 * w, 0.072 * w], Y, CLOTH, 8).tube([0, 0, 0], el.map(q => q * 0.6), 0.07 * w, 0.064 * w, Y, CLOTH, 8).tube([0, 0, 0], el, 0.046 * w, 0.04, skin, CLOTH, 8).joint(j)
-    b.ball([0, 0, 0], [0.05, 0.05, 0.05], skin, CLOTH, 8).tube([0, 0, 0], hand, 0.04, 0.031, skin, CLOTH, 8).ball([hand[0], hand[1] + 0.008, hand[2] - 0.035], [0.033, 0.037, 0.05], skin, CLOTH, 8)
-    if (k === 0 && s > 0) b.tube([hand[0], hand[1] + 0.01, hand[2] + 0.04], [hand[0], hand[1] + 0.09, hand[2] - 0.72], 0.018, 0.038, [150, 108, 64], MATTE, 8)   // the bat, resting on the ground
-    if (k === 1 && s < 0) b.box([hand[0], hand[1] + 0.04, hand[2] - 0.05], [0.04, 0.07, 0.012], [150, 168, 140], CLOTH)   // a wad of notes
-    if (k === 3 && s > 0) b.tube([hand[0], hand[1] + 0.03, hand[2] - 0.1], [hand[0], hand[1] + 0.03, hand[2] + 0.02], 0.033, 0.033, [236, 200, 30], METAL, 10)   // a can of the soda
-    b.joint(j + 6)
-  }
-  for (const [s, j] of [[-1, 4], [1, 6]]) {
-    b.tube([0, 0, 0.03], [0, 0, -0.44], 0.09, 0.074, pants, CLOTH, 10); for (let q = 0; q < 2; q++) b.box([s * 0.088, -0.01 + q * 0.018, -0.21], [0.005, 0.004, 0.22], [236, 236, 230], CLOTH); b.joint(j)
-    b.ball([0, 0, 0], [0.072, 0.072, 0.072], pants, CLOTH, 8).tube([0, 0, 0], [0, 0, -0.39], 0.07, 0.066, pants, CLOTH, 10); for (let q = 0; q < 2; q++) b.box([s * 0.072, -0.01 + q * 0.016, -0.19], [0.005, 0.0035, 0.18], [236, 236, 230], CLOTH)
-    b.box([0, 0.045, -0.425], [0.046, 0.128, 0.034], [236, 236, 232], CLOTH, 0.85).box([0, 0.045, -0.463], [0.05, 0.133, 0.012], [60, 60, 64], CLOTH).joint(j + 1)
-  }
-  return b
-}
-
 /** A painted advert on a wall: the middle of its bottom edge on the wall line, `up` the middle above the ground. */
 function mural(b: Builder, t: { x: number; y: number; heading: number; w: number; up: number }, world: World) {
   const s = Math.sin(t.heading), c = Math.cos(t.heading), n = [-s, c], r = [-c, -s], z = world.ground(t.x + n[0] * 2, t.y + n[1] * 2) + t.up, h = t.w * 1000 / 760 / 2, at = (u: number, v: number) => [t.x + r[0] * u + n[0] * 0.05, t.y + r[1] * u + n[1] * 0.05, z + v]
   stick(b, 'soda', [at(-t.w / 2, -h), at(t.w / 2, -h), at(t.w / 2, h), at(-t.w / 2, h)])
 }
 
-export function ciuchexModel(c: Couriers, world: World, mat: THREE.Material, depth: THREE.Material, shared: Uniforms, signs: THREE.IUniform) {
+/** What each of them wears besides the yellow, and what he holds: a bat, a wad of notes, a gun in the belt, a can. */
+const DYE: Dye[] = [{ bottom: [70, 72, 84], hair: [92, 74, 66] }, { bottom: [120, 128, 150], hair: [150, 130, 110] }, { bottom: [54, 54, 62], hair: [120, 84, 60] }, { bottom: [150, 160, 190], hair: [110, 90, 74] }, { bottom: [90, 100, 130], hair: [196, 120, 70] }]
+/** A bat, a wad of notes, a can of soda: held where the palm is, the fingers along -z. */
+function held(k: number) {
+  const b = new Builder()
+  if (k === 0) b.tube([0, 0.0, 0.10], [0, 0.10, -0.68], 0.016, 0.036, [168, 116, 64], [0, 0.7, -1, 0], 10).ball([0, 0.0, 0.10], [0.022, 0.022, 0.014], [168, 116, 64], [0, 0.7, -1, 0], 8)
+  else if (k === 1) for (let j = 0; j < 3; j++) b.box([0.004 * j, 0.05, -0.03 + j * 0.008], [0.006, 0.075, 0.034], [[150, 168, 140], [168, 150, 130], [140, 160, 176]][j], [0, 0, -1, 0])
+  else b.tube([0, 0.03, -0.06], [0, 0.03, 0.055], 0.032, 0.032, [236, 200, 30], METAL, 14).tube([0, 0.03, 0.055], [0, 0.03, 0.062], 0.03, 0.026, STEEL, METAL, 14)
+  return b.build()
+}
+
+export function ciuchexModel(c: Couriers, world: World, mat: THREE.Material, depth: THREE.Material, shared: Uniforms) {
   const group = new THREE.Group(), shadow = new THREE.Group(), vans: THREE.Object3D[][] = []
   for (const v of c.vans) {
     const b = vanGeometry(v.open); (v.open === 'side' ? loot : stall)(b); const geo = b.build(), m = new THREE.Mesh(geo, mat), s = new THREE.Mesh(geo, depth)
     for (const o of [m, s]) { o.position.set(v.x, v.y, v.z); o.rotation.z = v.heading } group.add(m); shadow.add(s); vans.push([m, s])
   }
   const ads = new Builder(); for (const t of c.plan.ads) mural(ads, t, world); group.add(new THREE.Mesh(ads.build(), mat))
-  const people = c.people.map((_, k) => { const p = new Puppet(courierFigure(k).build(), shared, signs, [1, [1.04, 0.98, 1.0, 1.02, 1.03][k % 5]]); group.add(p.group); shadow.add(p.shadow); return p })
-  // the pistols come out only in a fight: held in the right hand, along the forearm
-  const gun = new Builder(), H = [-0.005, 0.075, -0.25]; gun.box([H[0], H[1] + 0.012, H[2] - 0.1], [0.016, 0.022, 0.085], [22, 22, 24], METAL).box([H[0], H[1] - 0.03, H[2] - 0.035], [0.014, 0.032, 0.02], [36, 30, 26], MATTE)
-  const pistol = gun.build(), pistols = c.people.map(() => { const m = new THREE.Mesh(pistol, mat); m.matrixAutoUpdate = false; m.visible = false; group.add(m); return m })
+  const people = c.people.map(() => { const p = new Human(shared); group.add(p.group); shadow.add(p.shadow); return p })
+  // the pistols come out only in a fight
+  const loose = (g: THREE.BufferGeometry) => { const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.visible = false; group.add(m); return m }, pistol = pistolGeometry(), pistols = c.people.map(() => loose(pistol)), things = c.people.map((_, k) => k === 0 || k === 1 || k === 3 ? loose(held(k)) : null)
   return {
-    group, shadow,
+    group, shadow, people,
+    dress(cast: People) { people.forEach((p, k) => p.dress(cast[`courier${k % 5}`], DYE[k % 5])) },
     draw(eye: { x: number; y: number }, t: number, dt: number) {
       c.vans.forEach((v, k) => { const d = Math.hypot(v.x - eye.x, v.y - eye.y); vans[k][0].visible = d < 320; vans[k][1].visible = d < 110 })
-      c.people.forEach((q, k) => { const p = people[k], d = Math.hypot(q.x - eye.x, q.y - eye.y); p.group.visible = d < 170; p.shadow.visible = d < 70; pistols[k].visible = false; if (!p.group.visible) return; p.group.position.set(q.x, q.y, q.z); p.group.rotation.z = q.heading; p.pose({ state: q.state, t: t + k * 1.7, phase: k, stride: 0, squat: false, look: q.look, timer: 0 }, dt); const g = pistols[k]; g.visible = q.state === 'aim'; if (g.visible) g.matrix.multiplyMatrices(p.group.matrixWorld, p.bone(9)) })
+      c.people.forEach((q, k) => {
+        const p = people[k], d = Math.hypot(q.x - eye.x, q.y - eye.y), g = pistols[k], o = things[k]; p.show(d < 170, d < 70); g.visible = false; if (o) o.visible = false; if (d >= 170) return
+        p.group.position.set(q.x, q.y, q.z); p.group.rotation.z = q.heading; p.detail(d); p.pose({ state: q.state, t: t + k * 1.7, phase: k, stride: 0, squat: false, look: q.look, timer: 0 }, dt); if (d > 60) return
+        g.visible = q.state === 'aim'; if (g.visible) p.hold('R', g.matrix); else if (k === 2 && q.state === 'stand') { g.visible = true; g.matrix.multiplyMatrices(p.group.matrixWorld, p.rig.m[J.hips]).multiply(BELT) } else if (o && q.state !== 'down') { o.visible = true; p.hold(k === 1 ? 'L' : 'R', o.matrix) }
+      })
     },
   }
 }
+/** where Pat wears his pistol: down the front of his trousers, a little to the right */
+const BELT = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.10, 0, 0.35)).setPosition(0.07, 0.175, 0.13)
+/** A small black pistol, the barrel along the fingers. */
+export function pistolGeometry() { return new Builder().box([0, 0.035, -0.09], [0.013, 0.017, 0.095], [22, 22, 24], METAL).box([0, -0.005, -0.012], [0.012, 0.042, 0.019], [30, 28, 28], MATTE).box([0, 0.012, -0.055], [0.004, 0.012, 0.022], [22, 22, 24], METAL).build() }

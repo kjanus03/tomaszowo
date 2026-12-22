@@ -20,6 +20,8 @@ export class Fort {
   slit = 1
   /** seconds of siren left */
   alarm = 0
+  /** the three televisions are on */
+  tv = false
   readonly cameras: Camera[]
   /** the periscope on the hatch: where it looks, and how far it has ducked */
   scope = { yaw: 0, duck: 0 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { BUZZER, CIUCHEX, EXTRAS, FORT_LINES, INTRO, LETTER, MONOLOGUE, STEPS, TAG_LINE } from '../src/quests'
+import { BUZZER, CASE, CIUCHEX, CLUES, EXTRAS, FORT_LINES, INTRO, LETTER, MONOLOGUE, STEPS, TAG_LINE } from '../src/quests'
 import { Speech, Story, type Line, type Step } from '../src/story'
 
 const spots = { a: { x: 0, y: 0, radius: 6 }, b: { x: 100, y: 0, radius: 5 } }, me = (text: string): Line => ({ who: 'domel', text })
@@ -39,7 +39,8 @@ test('lines are said one after another, longer ones stay longer', () => {
 })
 
 test('the real story: campfire, jacket, garage, kick, letter, gate, car, couriers, with a place in the world for each', () => {
-  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage', 'kick', 'letter', 'gate', 'car', 'couriers', 'shootout', 'waybill', 'szelma', 'villa', 'choice', 'follow', 'hangar']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
+  const m = JSON.parse(readFileSync('public/world/manifest.json', 'utf8')).story; expect(STEPS.map(s => s.id)).toEqual(['campfire', 'jacket', 'garage', 'kick', 'letter', 'gate', 'tins', 'car', 'couriers', 'shootout', 'waybill', 'szelma', 'villa', 'choice', 'follow', 'hangar']); for (const s of [...STEPS, ...EXTRAS]) expect(m.spots[s.spot]).toBeDefined(); expect(m.tags).toHaveLength(3)
+  const said = STEPS[0].lines.map(l => l.text), k = said.findIndex(t => t.includes('really don\'t remember')); expect(STEPS[0].lines[k + 1]).toMatchObject({ who: 'domel', text: 'No. Nothing.' })   // between the two the player sees what he did with the watch
   expect(STEPS[0].lines.some(l => l.text === 'He must be in Bukowina by now...' && l.who !== 'domel')).toBe(true); for (const l of STEPS.flatMap(s => s.lines)) if (typeof l.who === 'number') expect(l.who).toBeLessThan(7)
 })
 test('the letter says who it is afraid of, where the car is and what to tell the man', () => {
@@ -76,7 +77,7 @@ test('after the talk the couriers shoot, and a paper from a pocket leads to Toma
   const w = at('waybill'); expect(w.letter!.join(' ')).toMatch(/Tomaszowo 2/i); expect(w.letter!.join(' ')).toMatch(/etap weryfikacji/i); expect(w.letter!.join(' ')).toMatch(/III|3/)
 })
 test('Szelma asks questions, and his questions still tell what is going on; the man behind it has no name', () => {
-  const s = STEPS.find(s => s.id === 'szelma')!, his = s.lines.filter(l => l.who === 'szelma'), all = his.map(l => l.text).join(' ')
+  const s = STEPS.find(s => s.id === 'szelma')!, his = [...s.lines, ...Object.values(CLUES).flat()].filter(l => l.who === 'szelma'), all = his.map(l => l.text).join(' ')
   expect(s.near!.who).toBe('szelma'); expect(his.length).toBeGreaterThanOrEqual(7); expect(his.filter(l => /\?$/.test(l.text)).length / his.length).toBeGreaterThan(0.6)
   for (const k of [/school/i, /Żagań/, /three|3/i, /etap weryfikacji/i, /cash|money/i, /van|courier/i, /power|vote|elect/i]) expect(all).toMatch(k)
   const v = STEPS.find(s => s.id === 'villa')!; expect(v.letter!.join(' ')).toMatch(/school/i)
@@ -113,3 +114,4 @@ test('when the next step waits at the spot of an extra talk, the step answers E,
   const s = new Story(back, later, spots, []); s.use('story:one'); const at = s.points().filter(p => p.x === 0 && p.y === 0)
   expect(at.map(p => p.id)).toEqual(['story:again2']); expect(s.use('story:again2')).toEqual([me('Money?')])
 })
+test('the case in the notebook can be proved with what the player has seen, and three papers are only there to mislead', () => { const ids = CASE.cards.map(c => c.id); for (const q of CASE.questions) expect(ids).toContain(q.card); expect(new Set(CASE.questions.map(q => q.card)).size).toBe(3); expect(ids).toHaveLength(6) })

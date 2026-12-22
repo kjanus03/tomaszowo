@@ -69,7 +69,7 @@ export class Sound {
     if (!this.c) return
     const t = this.c.currentTime, e = this.engine, v = Math.hypot(b.vf, b.vs), load = throttle > 0 && b.shiftLeft <= 0 && !b.thrown ? 1 : 0, set = (p: AudioParam, x: number, tc = 0.04) => p.setTargetAtTime(x, t, tc)
     this.dead = b.thrown > 0 ? 1 : Math.max(0, this.dead - dt * 2)
-    const want = engineHz(b) * (b.airborne && load ? 1.22 : 1) * (1 - 0.6 * this.dead) * (1 - 0.3 * this.shade) + Math.sin(t * 31) * (v < 1 ? 1.6 : 0.4); this.hz += (want - this.hz) * Math.min(1, dt / 0.045)
+    const want = engineHz(b) * (b.airborne && load ? 1.22 : 1) * (this.rush ? 1.16 : 1) * (1 - 0.6 * this.dead) * (1 - 0.3 * this.shade) + Math.sin(t * 31) * (v < 1 ? 1.6 : 0.4); this.hz += (want - this.hz) * Math.min(1, dt / 0.045)
     const open = b.car ? load * clamp((b.rpm - 0.58) / 0.14, 0, 1) : 0   // the second cam of the car
     for (const o of [e.saw, e.saw2]) set(o.frequency, this.hz, 0.012); set(e.sub.frequency, this.hz / 2, 0.012)
     set(e.tone.frequency, b.car ? 240 + this.hz * (load ? 4.6 : 2.6) + 1500 * open : 260 + this.hz * (load ? 9 : 4.2)); set(e.grit.gain, (b.car ? 0.05 : 0.08) + 0.24 * load + 0.3 * open); set(e.gain.gain, level * (0.055 + 0.075 * load + 0.045 * b.rpm + 0.05 * open) * (b.car ? 0.85 : 1) * (1 - 0.85 * this.dead))
@@ -134,6 +134,32 @@ export class Sound {
   reload() { for (const t of [0, 0.5, 1.2]) this.burst(3600 - t * 900, 4, 0.03, 0.3, 'bandpass', this.out, t) }
   /** hit: a thump in the chest */
   ouch() { this.ping(80, 0.3, 0.9, 'sine', 40); this.burst(300, 0.8, 0.2, 0.6, 'lowpass') }
+  /** One more link in the chain: each a step higher on the scale. */
+  trick(n: number) { const f = 392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, n)] / 12); this.ping(f, 0.20, 0.16, 'triangle'); this.ping(f * 2, 0.12, 0.07, 'sine'); this.burst(5200, 1.2, 0.03, 0.10, 'highpass') }
+  /** The chain is paid: coins, and a glug into the can. */
+  paid(k: number) { const n = 3 + Math.round(k * 5); for (let i = 0; i < n; i++) { const f = 523 * 2 ** ([0, 4, 7, 12, 16, 19, 24, 28][i] / 12); this.ping(f, 0.32, 0.13, 'triangle', undefined, this.out, i * 0.055); this.ping(f * 2.01, 0.18, 0.05, 'sine', undefined, this.out, i * 0.055) } for (let i = 0; i < 4; i++) this.ping(190 + i * 46, 0.09, 0.22, 'sine', 330 + i * 60, this.out, 0.10 + i * 0.085) }
+  lostChain() { for (const [t, f] of [[0, 311], [0.13, 277], [0.26, 208]]) { this.ping(f, 0.3, 0.13, 'sawtooth', f * 0.92, this.out, t); this.ping(f / 2, 0.3, 0.12, 'square', f * 0.46, this.out, t) } }
+  /** Something went past the ear, `side` -1 left, 1 right. */
+  whoosh(k: number, side: number) {
+    const c = this.c; if (!c) return; const t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = this.noise; b.type = 'bandpass'; b.Q.value = 1.1; b.frequency.setValueAtTime(500, t); b.frequency.exponentialRampToValueAtTime(2600, t + 0.07); b.frequency.exponentialRampToValueAtTime(300, t + 0.26)
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25 + 0.75 * k, t + 0.07); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.3); p.pan.setValueAtTime(side * 0.35, t); p.pan.linearRampToValueAtTime(side, t + 0.12); s.connect(b).connect(g).connect(p).connect(this.out); s.start(t, Math.random()); s.stop(t + 0.32)
+  }
+  /** A crown cap, fizz, and then the kick. */
+  gulp() { this.ping(900, 0.05, 0.3, 'square', 260); this.burst(6500, 0.6, 0.5, 0.22, 'highpass', this.out, 0.03); this.ping(60, 0.7, 0.7, 'sawtooth', 210, this.out, 0.05); this.burst(420, 0.7, 0.5, 0.7, 'lowpass', this.out, 0.05) }
+  private jet: GainNode | null = null
+  /** The roar while the can lasts. */
+  roar(on: boolean) { const c = this.c; if (!c) return; if (!this.jet) { if (!on) return; this.jet = c.createGain(); this.jet.gain.value = 0; this.loop('bandpass', 240, 0.7).connect(this.jet); const h = c.createGain(); h.gain.value = 0.35; this.loop('highpass', 3200, 0.5).connect(h).connect(this.jet); this.jet.connect(this.out) } this.jet.gain.setTargetAtTime(on ? 0.42 : 0, c.currentTime, on ? 0.04 : 0.16) }
+  wobble() { this.burst(1700, 5, 0.22, 0.4); this.ping(140, 0.2, 0.5, 'sine', 70) }
+  key() { this.burst(3400, 3, 0.03, 0.3); this.ping(210, 0.03, 0.12, 'square', 160) }
+  click() { this.burst(2600, 3, 0.03, 0.4); this.ping(320, 0.05, 0.2, 'triangle', 220) }
+  tick(k: number) { this.ping(900 + 90 * k, 0.04, 0.10, 'sine') }
+  shutter() { this.burst(4200, 2, 0.04, 0.6); this.burst(1500, 2, 0.06, 0.5, 'bandpass', this.out, 0.07); this.ping(1900, 0.5, 0.05, 'sine', 2600, this.out, 0.12) }
+  /** A rubber stamp comes down on a wooden table. */
+  stamp() { this.ping(110, 0.22, 1, 'sine', 46); this.burst(420, 0.8, 0.14, 0.9, 'lowpass'); this.burst(2300, 1.4, 0.04, 0.35) }
+  tin() { this.metal(1150, 0.34, 0.7); this.burst(3400, 1, 0.05, 0.5); this.ping(2300, 0.35, 0.10, 'sine', 2250, this.out, 0.02) }
+  static() { this.burst(3000, 0.4, 0.5, 0.4); this.burst(6200, 0.6, 0.9, 0.16, 'highpass'); this.ping(50, 0.8, 0.2, 'square') }
+  /** Last night: ears that ring, a heart, somebody shouting on the other side of a wall. */
+  memory() { this.ping(3300, 2.6, 0.05, 'sine'); for (const t of [0, 0.7, 1.4, 2.1]) { this.ping(58, 0.2, 0.9, 'sine', 40, this.out, t); this.ping(52, 0.18, 0.6, 'sine', 38, this.out, t + 0.2) } this.burst(300, 0.6, 2.4, 0.3, 'lowpass', this.echoIn); for (const [t, f] of [[0.5, 170], [0.75, 210], [1.15, 150]]) { this.ping(f, 0.24, 0.16, 'sawtooth', f * 0.8, this.echoIn, t) } }
   swish() { this.burst(900, 1.2, 0.16, 0.22) }
   /** A short twist of the throttle. */
   blip(gain = 0.3) { this.ping(70, 0.34, gain, 'sawtooth', 190); this.ping(35, 0.34, gain, 'square', 95); this.burst(520, 0.8, 0.26, gain * 0.9) }
@@ -170,6 +196,13 @@ export class Sound {
     for (let k = 0; k < n; k++) { const o = c.createOscillator(), e = c.createGain(), t = t0 + k * 0.15, p = 105 + 40 * Math.random(); o.type = 'sawtooth'; o.frequency.setValueAtTime(p, t); o.frequency.linearRampToValueAtTime(p * (0.85 + 0.4 * Math.random()), t + 0.12); e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(0.7, t + 0.02); e.gain.linearRampToValueAtTime(0.0001, t + 0.13); for (const [a, q] of [[380 + 420 * Math.random(), 6], [1100 + 900 * Math.random(), 8]]) { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = a; b.Q.value = q; o.connect(b).connect(e) } e.connect(crush); o.start(t); o.stop(t + 0.15) }
   }
   private spoke = 0
+  /** set while the boost works */
+  rush = false
+  /** Words behind a wall of years: somebody says something, and nobody can hear what. */
+  mumble() {
+    const c = this.c; if (!c) return; const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 330; f.Q.value = 0.8; g.gain.value = 1.1; f.connect(g); g.connect(this.out); g.connect(this.echoIn)
+    for (const [t0, l, p] of [[0.05, 0.14, 128], [0.22, 0.10, 118], [0.36, 0.26, 141], [0.72, 0.12, 122], [0.88, 0.34, 98]]) { const t = c.currentTime + t0, o = c.createOscillator(), e = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(p, t); o.frequency.linearRampToValueAtTime(p * 0.86, t + l); e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(0.5, t + 0.03); e.gain.linearRampToValueAtTime(0.0001, t + l); o.connect(e).connect(f); o.start(t); o.stop(t + l + 0.02) }
+  }
   /** Somebody nearby is not happy. */
   voice(near: number) {
     const c = this.c; if (!c || c.currentTime < this.spoke || near < 0.05) return

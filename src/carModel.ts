@@ -2,6 +2,9 @@
 import * as THREE from 'three'
 import type { Bike } from './bike'
 import { clamp } from './frame'
+import { DOMEL } from './bikeModel'
+import { Human, type People } from './cast'
+import type { Uniforms } from './scene'
 import { Builder } from './shapes'
 import { stick } from './stickers'
 
@@ -66,6 +69,7 @@ function cabin() {
     const [, f, r, w] = CABIN[i].map((v, k) => (v + CABIN[i + 1][k]) / 2), u = Math.abs(x) / w, m = (f + r) / 2, h = (f - r) / 2, e = (y - m) / h
     if (i >= 5) return paint; if (i === 0) return black
     if (u > 0.8 && (e > 0.87 || e < -0.74)) return paint
+    if (x < 0 && u > 0.8 && y > -0.34 && y < 0.62) return null   // his window is down
     if (u > 0.9 && Math.abs(y + 0.43 - (1.05 - CABIN[i][0]) * 0.25) < 0.055) return black
     return { col: TINT, info: GLASS }
   }, true)
@@ -88,8 +92,9 @@ function trim() {
   stick(b, 'honta', [[-0.2, -2.026, 0.68], [0.2, -2.026, 0.68], [0.2, -2.02, 0.77], [-0.2, -2.02, 0.77]])
   for (const s of [-1, 1]) { const on = (y0: number, y1: number, z0: number, z1: number, x = HALF + 0.004) => { const q = [[s * x, y0, z0], [s * x, y1, z0], [s * (x - 0.004), y1, z1], [s * (x - 0.004), y0, z1]]; return s > 0 ? q : [q[1], q[0], q[3], q[2]] }; stick(b, 'type', on(-0.36, 0.2, 0.42, 0.63)); stick(b, 'vteg', on(-0.95, -0.5, 0.3, 0.42)); stick(b, 'team', on(0.66, 0.88, 0.57, 0.64)) }
   stick(b, 'strip', [[0.63, 0.365, 1.232], [-0.63, 0.365, 1.232], [-0.6, 0.225, 1.297], [0.6, 0.225, 1.297]])
-  // his arm on the door: white sleeve, the rest of him is behind the dark glass
-  b.tube([-0.7, 0.14, 1.0], [-0.83, 0.0, 0.975], 0.07, 0.066, [238, 240, 246], CLOTH, 10).ball([-0.84, -0.02, 0.965], [0.062, 0.062, 0.058], [238, 240, 246], CLOTH, 10).tube([-0.85, 0.0, 0.96], [-0.875, 0.26, 0.95], 0.043, 0.034, [222, 172, 142], CLOTH, 10).ball([-0.878, 0.31, 0.945], [0.034, 0.055, 0.028], [222, 172, 142], CLOTH, 8).tube([-0.872, 0.21, 0.952], [-0.874, 0.235, 0.951], 0.04, 0.039, [24, 24, 26], MATTE, 10)
+  // inside, seen through his open window: two seats, a dashboard, a wheel
+  for (const x of [-0.36, 0.36]) b.box([x, -0.24, 0.42], [0.24, 0.25, 0.07], SEAT, CLOTH).box([x, -0.56, 0.74], [0.23, 0.07, 0.31], SEAT, CLOTH).box([x, -0.60, 1.09], [0.12, 0.045, 0.08], SEAT, CLOTH)
+  b.box([0, -0.42, 0.872], [0.70, 1.22, 0.012], [22, 22, 25], MATTE).box([0, 0.62, 0.86], [0.7, 0.16, 0.07], [30, 30, 33], MATTE).add(new THREE.TorusGeometry(0.17, 0.016, 8, 26).rotateX(1.15).translate(...WHEEL_AT as [number, number, number]), [24, 24, 26], MATTE).tube(WHEEL_AT, [WHEEL_AT[0], WHEEL_AT[1] + 0.18, WHEEL_AT[2] - 0.08], 0.02, 0.03, [24, 24, 26], MATTE, 8)
   return b
 }
 
@@ -101,16 +106,19 @@ function wheel() {
   return b.build()
 }
 
-export function makeCar(mat: THREE.Material, depth: THREE.Material) {
+const WHEEL_AT = [-0.36, 0.40, 0.92], SEAT = [58, 34, 38]
+export function makeCar(mat: THREE.Material, depth: THREE.Material, shared: Uniforms, people: People) {
   const group = new THREE.Group(), shadow = new THREE.Group(), body = new THREE.Group(), pairs: [THREE.Mesh, THREE.Mesh][] = []; group.add(body); group.visible = shadow.visible = false
   const part = (g: THREE.BufferGeometry, into: THREE.Object3D) => { const m = new THREE.Mesh(g, mat), s = new THREE.Mesh(g, depth); s.matrixAutoUpdate = s.matrixWorldAutoUpdate = false; into.add(m); shadow.add(s); pairs.push([m, s]); return m }
   part(shell().put(cabin()).put(trim()).build(), body); const round = wheel(), wheels = ([[-1, FRONT], [1, FRONT], [-1, REAR], [1, REAR]] as const).map(([s, y]) => { const g = new THREE.Group(); g.position.set(s * TRACK, y, WHEEL); g.rotation.order = 'ZXY'; group.add(g); part(round, g); return g })
-  let spin = 0, turn = 0, roll = 0, squat = 0, pop = 1
+  // Domel drives with one hand, the other arm hangs over the door
+  const kid = new Human(shared).dress(people.domel, DOMEL); kid.group.position.set(-0.36, -0.26, 0); body.add(kid.group); shadow.add(kid.shadow); const left = new THREE.Vector3(), right = new THREE.Vector3()
+  let spin = 0, turn = 0, roll = 0, squat = 0, pop = 1, clock = 0
   return {
-    group, shadow,
-    show(on: boolean) { if (on && !group.visible) pop = 0; group.visible = shadow.visible = on },
+    group, shadow, kid,
+    show(on: boolean) { kid.show(on); if (on && !group.visible) pop = 0; group.visible = shadow.visible = on },
     /** Stands still at a place, engine off. */
-    park(x: number, y: number, z: number, heading: number) { pop = 1; group.visible = shadow.visible = true; group.position.set(x, y, z); group.rotation.set(0, 0, heading); this.settle() },
+    park(x: number, y: number, z: number, heading: number) { pop = 1; kid.show(false); group.visible = shadow.visible = true; group.position.set(x, y, z); group.rotation.set(0, 0, heading); this.settle() },
     settle() { group.updateMatrixWorld(); for (const [a, m] of pairs) m.matrixWorld.copy(a.matrixWorld) },
     /** `slope` along and `bank` across the ground, radians; `steerTo`: -1 to 1, left positive. */
     pose(b: Bike, dt: number, slope = 0, bank = 0, steerTo = 0) {
@@ -118,7 +126,8 @@ export function makeCar(mat: THREE.Material, depth: THREE.Material) {
       turn += (clamp(steerTo * 0.5 / (1 + Math.abs(b.vf) * 0.09) + drift, -0.62, 0.62) - turn) * ease(0.09); roll += (b.lean * Math.min(1, Math.abs(b.vf) / 9) * 0.075 - roll) * ease(0.11); squat += (b.pitch * 0.32 - squat) * ease(0.07); spin -= b.vf * dt / WHEEL
       pop = Math.min(1, pop + dt / 0.28); const k = 1 - (1 - pop) ** 2 * (1 - pop * 3.2) * 0.55; group.scale.set(1, 1, 1).multiplyScalar(pop < 1 ? k : 1)
       group.position.set(b.x, b.y, b.z); group.rotation.set(slope, bank, b.heading, 'ZXY'); body.rotation.set(squat, roll, 0); body.position.z = -b.squash * 0.5
-      wheels.forEach((w, n) => { w.rotation.set(spin * (b.sliding && n > 1 ? 0.15 : 1), 0, n < 2 ? turn : 0); w.position.z = WHEEL + clamp(b.squash * 0.2, -0.02, 0.03) }); this.settle()
+      wheels.forEach((w, n) => { w.rotation.set(spin * (b.sliding && n > 1 ? 0.15 : 1), 0, n < 2 ? turn : 0); w.position.z = WHEEL + clamp(b.squash * 0.2, -0.02, 0.03) }); this.settle(); clock += dt; kid.live(dt)
+      kid.rig.sit({ seat: 0.36, lean: -0.58 + b.accel * -0.006, turn: turn * 0.9 + roll * 2, nod: -0.05, knees: 0, apart: 0.05, sway: roll * 1.6 }, dt, (_, l, r) => { l.copy(left.set(-0.56, 0.36, 0.955 + 0.01 * Math.sin(clock * 7))); const a = 0.9 - turn * 1.6; r.copy(right.set(0.17 * Math.sin(a), 0.70 - 0.17 * Math.cos(a) * 0.41 - 0.02, 0.92 + 0.17 * Math.cos(a) * 0.91)) }); kid.done()
     },
   }
 }

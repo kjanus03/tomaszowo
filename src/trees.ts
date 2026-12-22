@@ -26,7 +26,7 @@ export function buildTrees(list: Tree[], shared: Uniforms, scene: THREE.Object3D
   const r = rng(2), data = [0, 1, 2, 3].map(s => { const l = list.filter(t => t.species === s), a = new Float32Array(l.length * 8); l.forEach((t, k) => a.set([t.x, t.y, t.z, t.h, t.r * WIDTH[s], 0, r(), Math.min(0.74, Math.max(s === 3 ? 0.02 : 0.12, t.base * 0.9))], k * 8)); return a })
   const batches = data.map((a, s) => {
     const own = { leaf: { value: leafTexture(s) }, crown0: { value: CROWN[s] } }, mat = (fs: string) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: TREE_VS, fragmentShader: fs, uniforms: { ...shared, ...own }, side: THREE.DoubleSide }), m = mat(TREE), n = a.length / 8, g = CARDS.map(c => treeGeometry(s, c[s]))
-    return { lod: g.map(q => new Batch(q, n, m, scene)), shade: new Batch(g[1], n, mat(DEPTH_TREE_FS), casters) }
+    return { lod: g.map(q => new Batch(q, n, m, scene)), shade: new Batch(g[2], n, mat(DEPTH_TREE_FS), casters) }
   })
   let was: number[] = []
   return {
