@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Jazda motorem po małej polskiej wsi w letni poranek 1999 roku.">
+<meta name="theme-color" content="#101114">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101114'/%3E%3Cpath d='M6 6h20v6h-7v15h-6V12H6z' fill='%23ffb32c'/%3E%3C/svg%3E">
+<title>Tomaszowo</title>
+<script>if(!matchMedia('(hover: none) and (pointer: coarse)').matches)for(const f of ["world/manifest.json","world/buildings.bin.gz","world/far.webp","world/grid.bin.gz","world/lamps.json","world/landmarks.bin.gz","world/lightmap.webp","world/loose.json","world/map.json","world/ortho.webp","world/signs.png","world/splat.bin.gz","world/street.bin.gz","world/tint.webp","world/trees.bin.gz","people/people.json","people/domel.bin.gz","people/domel.webp"]){const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href=f;document.head.append(l)}</script>
+  <script type="module" crossorigin src="./assets/index-UMNOt062.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Cxvh_CW6.css">
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="Wieś Tomaszowo"></canvas>
+<form id="landing">
+  <h1><span>Tomaszowo</span></h1>
+  <p id="tag">Lato 1999</p>
+  <fieldset>
+    <legend>Lakier</legend>
+    <label style="--c:#7ed321"><input type="radio" name="paint" value="#7ed321" checked aria-label="Jadowita zieleń"></label>
+    <label style="--c:#c8102e"><input type="radio" name="paint" value="#c8102e" aria-label="Czerwony"></label>
+    <label style="--c:#1d4ed8"><input type="radio" name="paint" value="#1d4ed8" aria-label="Niebieski"></label>
+    <label style="--c:#facc15"><input type="radio" name="paint" value="#facc15" aria-label="Żółty"></label>
+    <label style="--c:#111827"><input type="radio" name="paint" value="#111827" aria-label="Czarny"></label>
+    <label style="--c:#f3f4f6"><input type="radio" name="paint" value="#f3f4f6" aria-label="Biały"></label>
+  </fieldset>
+  <button id="go" type="submit" disabled><span>Ładowanie 0%</span></button>
+  <button id="again" type="button" hidden>Zacznij historię od nowa</button>
+  <p id="wrong" role="alert" hidden></p>
+  <ul id="keys">
+    <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> jazda</li><li><kbd>Space</kbd> poślizg; w locie: bez rąk</li><li><kbd>Shift</kbd> pij Ciuchex Soda</li><li><kbd>Q</kbd> albo klik: rzuć butelką</li><li><kbd>E</kbd> zrób coś</li><li id="swap" hidden><kbd>C</kbd> auto albo motor</li><li id="shoot" hidden><kbd>F</kbd> strzelaj</li><li><kbd>M</kbd> mapa</li><li><kbd>N</kbd> noc</li><li><kbd>V</kbd> <span id="sound" role="status">dźwięk</span></li>
+  </ul>
+  <p id="credits">Dane mapy: GUGiK (geoportal.gov.pl), © autorzy OpenStreetMap, Powiat żagański</p>
+</form>
+<div id="hud" hidden>
+  <p id="bubble"></p>
+  <p id="caption" role="status"></p>
+  <p id="goal" role="status"></p>
+  <p id="prompt" role="status"></p>
+  <div id="flow" hidden>
+    <ol id="chain" aria-hidden="true"></ol>
+    <div id="fuel" role="img" aria-label="Ciuchex Soda"><canvas width="220" height="300"></canvas><canvas width="220" height="300" class="full"></canvas><i></i></div>
+    <kbd>Shift</kbd>
+  </div>
+  <p id="praise" aria-hidden="true"></p>
+  <i id="struck" aria-hidden="true"></i>
+  <p id="gun" hidden><span id="hearts" aria-label="życia"></span><span id="rounds" aria-label="naboje"></span></p>
+</div>
+<section id="choice" role="dialog" aria-modal="true" aria-labelledby="choice-q" hidden><h2 id="choice-q">Co teraz?</h2><div></div></section>
+<p id="subtitle" role="status" hidden></p>
+<div id="when" hidden><b></b><p></p><small></small></div>
+<figure id="photo" hidden><img alt="Zdjęcie Jurka: z przodu ostra kura, za nią ludzie."></figure>
+<p id="skip" aria-hidden="true"><kbd>E</kbd> dalej <kbd>Esc</kbd> pomiń</p>
+<p id="cam" aria-hidden="true" hidden></p>
+<div id="glass" hidden><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="17"/><circle r="17" class="fill" pathLength="1"/></svg><p><b>0/3</b> Rusz myszką. Zatrzymaj się na tym, co dziwne.</p></div>
+<section id="case" role="dialog" aria-modal="true" aria-label="Notes Dariusza Szelmy" hidden><article><h2>KTO WERYFIKUJE WERYFIKATORA?</h2><ol></ol><div></div><footer><button type="button" disabled>Zweryfikuj</button><output></output></footer></article></section>
+<section id="finis" role="dialog" aria-modal="true" aria-labelledby="finis-h" hidden><h2 id="finis-h">KONIEC</h2><p class="stamp">ZWERYFIKOWANO</p><p>Dobre zakończenie. Poszło o zegarek.</p><button type="button"><kbd>E</kbd> Jedź dalej</button></section>
+<section id="over" role="dialog" aria-modal="true" aria-labelledby="over-h" hidden><h2 id="over-h">KONIEC GRY</h2><p>Złe zakończenie. Nikt nie weryfikuje weryfikatora.</p><button type="button"><kbd>E</kbd> Jeszcze raz</button></section>
+<section id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-h" hidden><h2 id="pause-h">Pauza</h2><div></div><dl id="best"></dl><button type="button"><kbd>Esc</kbd> Wracaj do jazdy</button></section>
+<section id="letter" role="dialog" aria-modal="true" aria-label="List" hidden><article><div></div><button type="button">Odłóż</button></article></section>
+<button id="map" type="button" hidden aria-expanded="false" aria-label="Otwórz mapę"><canvas></canvas></button>
+<div id="shutter"></div>
+<div id="fade"></div>
+</body>
+</html>
