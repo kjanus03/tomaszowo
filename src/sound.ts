@@ -252,6 +252,7 @@ export class Sound {
   /** something stands there in the dark */ ping2() { this.ping(61, 0.9, 0.7, 'sine', 40); this.ping(92, 0.7, 0.3, 'triangle', 58, this.echoIn, 0.04); this.burst(700, 1.5, 0.5, 0.18, 'bandpass', this.echoIn) }
   rattle() { for (let k = 0; k < 9; k++) { const t = k * 0.11 + Math.random() * 0.05, f = 900 + Math.random() * 1500; this.ping(f, 0.12, 0.09, 'triangle', f * 0.8, this.echoIn, t); this.burst(f * 2, 3, 0.05, 0.3, 'bandpass', this.out, t) } }
   /** a plug comes out, and something slows down */ unplug() { this.burst(2600, 3, 0.04, 0.5); this.ping(190, 1.1, 0.3, 'sawtooth', 34, this.out, 0.05); this.burst(500, 0.8, 0.8, 0.3, 'lowpass', this.out, 0.05) }
+  /** one pair of hands among many */ clap(k: number) { const f = 900 + 1500 * Math.random(); this.burst(f, 1.1, 0.05 + 0.03 * Math.random(), 0.20 * k, 'bandpass', this.out, Math.random() * 0.03); if (Math.random() < 0.3) this.burst(f, 0.8, 0.2, 0.05 * k, 'bandpass', this.echoIn) }
   /** three slow claps */ claps() { for (const t of CLAPS) { this.burst(1300, 0.8, 0.1, 0.6, 'bandpass', undefined, t); this.burst(1300, 0.8, 0.3, 0.25, 'bandpass', this.echoIn, t) } }
   /** somebody stands in the door */ three() { for (const [t, f] of [[0, 55], [0.42, 55], [0.84, 82]]) { this.ping(f, 0.6, 0.8, 'sine', f * 0.8, this.out, t); this.burst(180, 0.7, 0.3, 0.6, 'lowpass', this.echoIn, t) } }
   mumble() {

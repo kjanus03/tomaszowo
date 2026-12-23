@@ -18,7 +18,8 @@ export function breed(ready: (kind: number | 'hen', g: THREE.BufferGeometry) => 
 /** One animal. */
 export class Creature {
   readonly group = new THREE.Group(); readonly shadow = new THREE.Group(); private limbs = Array.from({ length: BONES }, () => new THREE.Matrix4()); private joint: number[][]; private phase = 0; private sit = 0; private S: number
-  constructor(shared: Uniforms, readonly kind: number | 'hen', g: THREE.BufferGeometry) {
+  constructor(shared: Uniforms, readonly kind: number | 'hen', readonly geometry: THREE.BufferGeometry) {
+    const g = geometry
     const u = { limbs: { value: this.limbs }, signs: { value: null } }, breed = kind === 'hen' ? null : DOGS[kind], S = this.S = breed?.size ?? 1, low = breed ? (1 - breed.legs) * 0.24 : 0, L = breed?.legs ?? 1
     this.joint = breed ? [[0, -0.21, 0.36 - low], [0, 0.19, 0.44 - low], [0, -0.27, 0.43 - low], [-0.068, 0.155, 0.34 * L], [0.068, 0.155, 0.34 * L], [-0.066, -0.20, 0.34 * L], [0.066, -0.20, 0.34 * L]].map(p => p.map(q => q * S)) : [[0, 0, 0.15], [0, 0.08, 0.23], [-0.034, 0, 0.13], [0.034, 0, 0.13], [0, 0, 0], [0, 0, 0], [0, 0, 0]]
     const mesh = new THREE.Mesh(g, material(shared, BODY, PROPS, u, { side: THREE.DoubleSide })), shade = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SHADE, fragmentShader: DEPTH_FS, uniforms: { limbs: u.limbs }, side: THREE.DoubleSide })); mesh.frustumCulled = shade.frustumCulled = false; this.group.add(mesh); this.shadow.add(shade); this.shadow.matrixAutoUpdate = false

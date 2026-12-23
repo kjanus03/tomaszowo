@@ -5,15 +5,18 @@ import { YARD as PLOT } from './hangar'
 import type { Light } from './scene'
 import { bent, couple, EYES, face, facing, from, over, type Set as Places, SIT, toward } from './scenes'
 import { Machines } from './hill'
+import { HEN, on, place, PLANET, portrait } from './planet'
+import type { Party } from './planetModel'
 import type { Robber } from './robber'
 import type { Prop, Sky } from './sky'
 import type { Mark, Scene } from './stage'
-import { CONFESS, DREAMT, LOOP, OFFER, PRINTS, SKY } from './quests'
+import { CONFESS, CONGRATS, DREAMT, LOOP, OFFER, PRINTS, SKY } from './quests'
 import type { Line } from './story'
 
 type P3 = [number, number, number]
 export interface SkyPlaces extends Places {
-  sky: Sky; robber: Robber
+  sky: Sky; robber: Robber; /** everybody once more, in a ring */ party: Party
+  /** the main theme, louder than on the way */ cheer(on: boolean): void; /** the clock of the picture */ now(): number
   /** a point of the yard at the warehouse, and which way its rows run */ yard: { at(u: number, v: number): [number, number]; a: number }
   light(l: Light, seconds?: number): void
   /** one of Jurek's prints under a magnifying glass: from where, toward what, and what is there to find */ search(o: { clock: string; eye: P3; at: P3; high?: number; clues: Record<string, P3>; says: Record<string, Line[]> }): void
@@ -186,18 +189,18 @@ export function skyScenes(q: SkyPlaces) {
       const drink: Beat[] = [{ do: 'sip', shot: 'me', hold: 1.5 }, { do: 'loop', shot: 'wake', line: LOOP[0], hold: 3.6 }, { line: LOOP[1] }, { shot: 'met', line: LOOP[2], hold: 3.6 }, { do: 'back', shot: 'offer', again: true }], no: Beat[] = [
         { shot: 'me', line: n[11] }, { shot: 'boss', do: 'laugh', line: n[12], hold: 3.2 }, { shot: 'me', line: n[13], hold: 3 }, { do: 'witness', shot: 'jur', hold: 0.5 }, { line: n[14] }, { shot: 'kids', line: n[15] }, { shot: 'roc', do: 'bark', line: n[16] }, { shot: 'old', line: n[17] }, { shot: 'me', do: 'radio', line: n[18] }, { shot: 'sz', line: n[19], hold: 3.4 }, { shot: 'three', hold: 1.6 }, { shot: 'boss', line: n[20] },
         { shot: 'me', line: n[21], hold: 3.2 }, { shot: 'four', do: 'cap', line: n[22] }, { line: n[23], hold: 3.2 },
-        { shot: 'close', do: 'aim', line: n[24], hold: 3.4 }, { shot: 'liz', line: n[25], hold: 2.8 }, { shot: 'close', line: n[26], hold: 1.5, cut: true }, { do: 'lorry', shot: 'lights', hold: 2.6 }, { do: 'turn', shot: 'who', line: n[27] }, { shot: 'liz', line: n[28] }, { do: 'up', shot: 'hat', line: n[29], hold: 4 }, { do: 'high', shot: 'axe', line: n[30], hold: 2.4 },
-        { do: 'leap', shot: 'leap', hold: 0.78 }, { do: 'hit', shot: 'burst', hold: 1.3 }, { shot: 'sz', line: n[31], hold: 2.6 }, { do: 'rain', shot: 'burst', hold: 1.4 }, { shot: 'lost', do: 'lost', line: n[32] }, { line: n[33], hold: 3 }, { shot: 'sz', line: n[34], hold: 1.6 }, { shot: 'lost', line: n[35], hold: 3 }, { shot: 'liz', line: n[36] },
+        { shot: 'close', do: 'aim', line: n[24], hold: 3.4 }, { shot: 'liz', line: n[25], hold: 2.8 }, { shot: 'close', line: n[26] }, { shot: 'last', line: n[27], hold: 5 }, { shot: 'tight', hold: 1.3 }, { do: 'lorry', shot: 'lights', hold: 2.6 }, { do: 'turn', shot: 'who', line: n[28] }, { shot: 'liz', line: n[29] }, { do: 'up', shot: 'hat', line: n[30], hold: 4 }, { do: 'high', shot: 'axe', line: n[31], hold: 2.4 },
+        { do: 'leap', shot: 'leap', hold: 0.78 }, { do: 'hit', shot: 'burst', hold: 1.3 }, { shot: 'sz', line: n[32], hold: 2.6 }, { do: 'rain', shot: 'burst', hold: 1.4 }, { shot: 'lost', do: 'lost', line: n[33] }, { line: n[34], hold: 3 }, { shot: 'sz', line: n[35], hold: 1.6 }, { shot: 'lost', line: n[36], hold: 3 }, { shot: 'liz', line: n[37] },
         // the hat comes off
-        { do: 'dawn', shot: 'two', hold: 1.6 }, { shot: 'domT', line: n[37] }, { do: 'grab', shot: 'bare', hold: 0.95 }, { do: 'bare', hold: 1.7 }, { line: n[38], hold: 3.4 }, { shot: 'domT', line: n[39] }, { shot: 'kamT', line: n[40] }, { shot: 'domT', line: n[41] }, { shot: 'roc', line: n[42] }, { shot: 'kamT', line: n[43] }, { line: n[44] }, { shot: 'two', line: n[45] }, { shot: 'kamT', line: n[46] }, { do: 'seat', shot: 'gift', line: n[47], hold: 3 },
-        { do: 'took', shot: 'domT', line: n[48] }, { shot: 'kamT', line: n[49] }, { shot: 'domT', line: n[50] }, { shot: 'kamT', line: n[51], hold: 3.6 }, { shot: 'dial', do: 'give', line: n[52], hold: 3 }, { shot: 'kamT', line: n[53] }, { shot: 'domT', line: n[54] }, { shot: 'kamT', line: n[55] }, { shot: 'domT', line: n[56], hold: 2.2 }, { shot: 'two', hold: 2.6 }, { shot: 'domT', line: n[57], hold: 2.2 },
-        { do: 'group', shot: 'jur2', line: n[58] }, { do: 'pose', shot: 'group', hold: 1.2 }, { do: 'flash', hold: 0.55 }, { do: 'print', shot: 'jur2', hold: 5 },
+        { do: 'dawn', shot: 'two', hold: 1.6 }, { shot: 'domT', line: n[38] }, { do: 'grab', shot: 'bare', hold: 0.95 }, { do: 'bare', hold: 1.7 }, { line: n[39], hold: 3.4 }, { shot: 'domT', line: n[40] }, { shot: 'kamT', line: n[41] }, { shot: 'domT', line: n[42] }, { shot: 'roc', line: n[43] }, { shot: 'kamT', line: n[44] }, { line: n[45] }, { shot: 'two', line: n[46] }, { shot: 'kamT', line: n[47] }, { do: 'seat', shot: 'gift', line: n[48], hold: 3 },
+        { do: 'took', shot: 'domT', line: n[49] }, { shot: 'kamT', line: n[50] }, { shot: 'domT', line: n[51] }, { shot: 'kamT', line: n[52], hold: 3.6 }, { shot: 'dial', do: 'give', line: n[53], hold: 3 }, { shot: 'kamT', line: n[54] }, { shot: 'domT', line: n[55] }, { shot: 'kamT', line: n[56] }, { shot: 'domT', line: n[57], hold: 2.2 }, { shot: 'two', hold: 2.6 }, { shot: 'domT', line: n[58], hold: 2.2 },
+        { do: 'group', shot: 'jur2', line: n[59] }, { do: 'pose', shot: 'group', hold: 1.2 }, { do: 'flash', hold: 0.55 }, { do: 'print', shot: 'jur2', hold: 5 },
       ]
       return {
         mark: me, shots: {
           wide: { from: U(1.5, -18.5, 6.2), to: U(3, -15, 4.2), at: U(8, -2.5, 1.7), fov: 50, secs: 6 }, boss: { from: U(7.6, -6.4, 1.5), to: U(8, -5.6, 1.55), at: U(9, -3, 1.78), fov: 38, secs: 5 }, me: face(me, EYES, 1.45, 0.4), tight: face(me, EYES, 1.15, 0.15, 30, { fov2: 20, secs: 1.4 }), liz: { from: U(9.9, -4.8, 1.55), to: U(10.2, -4.2, 1.58), at: U(10.9, -2.3, 1.62), fov: 32, secs: 4 }, close: { from: U(9.7, -4.9, 1.8), to: U(9.55, -4.55, 1.82), at: U(9, -3, 1.88), fov: 30, secs: 4 }, offer: { from: U(9.35, -5.2, 1.5), to: U(9.3, -4.7, 1.45), at: U(9.05, -3.2, 1.4), fov: 38, fov2: 32, secs: 4 },
           jur: face(jur, 1.62, 1.4, -0.32, 34), kids: { from: from(kids[1], 0.1, 2.3, 1.35), to: from(kids[1], 0.05, 2.0, 1.3), at: from(kids[1], -0.1, 0, 1.15), fov: 44, secs: 4 }, roc: { from: from(roc, 0.7, 3.0, 0.95), to: from(roc, 0.6, 2.6, 1.0), at: from(roc, 0.0, 0, 0.98), fov: 46, secs: 4 }, old: { from: from(old, 0.35, 1.75, 1.2), to: from(old, 0.3, 1.5, 1.15), at: from(old, 0, 0.15, 1.02), fov: 40, secs: 4 }, sz: { from: from(sz, 0.3, 1.6, 1.66), to: from(sz, 0.22, 1.35, 1.62), at: from(sz, 0, 0, 1.46), fov: 34, secs: 5 }, three: { from: U(8.8, -13.6, 2.4), to: U(8.8, -12.6, 2.2), at: U(9, -5, 1.3), fov: 52, secs: 4 },
-          four: face(idle, EYES, 1.5, 0.3, 36), lights: { from: U(8.1, -6.2, 1.25), to: U(8.3, -5.6, 1.3), at: U(9.3, 0, 1.9), fov: 50, fov2: 44, secs: 3, hand: 1.2 }, who: { from: U(9.7, -4.6, 1.75), to: U(9.6, -4.3, 1.78), at: U(9, -3, 1.82), fov: 34, secs: 3 }, hat: { from: U(9.3, -1.0, 1.0), to: U(9.4, -0.3, 1.05), at: U(9.9, 4.1, 4.15), fov: 44, fov2: 36, secs: 5 }, axe: { from: U(9.3, 0.7, 2.5), to: U(9.45, 1.2, 2.7), at: U(9.98, 4.1, 4.55), fov: 46, secs: 3, hand: 1.2 }, leap: { from: U(13.4, -2.4, 1.1), at: U(9.8, 2.4, 3.6), at2: U(9.0, -2.0, 1.6), fov: 56, secs: 0.8, hand: 2 },
+          four: face(idle, EYES, 1.5, 0.3, 36), lights: { from: U(8.1, -6.2, 1.25), to: U(8.3, -5.6, 1.3), at: U(9.3, 0, 1.9), fov: 50, fov2: 44, secs: 3, hand: 1.2 }, who: { from: U(9.7, -4.6, 1.75), to: U(9.6, -4.3, 1.78), at: U(9, -3, 1.82), fov: 34, secs: 3 }, hat: { from: U(9.3, -1.0, 1.0), to: U(9.4, -0.3, 1.05), at: U(9.9, 4.1, 4.15), fov: 44, fov2: 36, secs: 5 }, last: { from: U(9.05, -5.9, 1.3), to: U(9.05, -5.3, 1.35), at: U(9.3, -3, 1.74), fov: 40, fov2: 30, secs: 5.5 }, axe: { from: U(9.3, 0.7, 2.5), to: U(9.45, 1.2, 2.7), at: U(9.98, 4.1, 4.55), fov: 46, secs: 3, hand: 1.2 }, leap: { from: U(13.4, -2.4, 1.1), at: U(9.8, 2.4, 3.6), at2: U(9.0, -2.0, 1.6), fov: 56, secs: 0.8, hand: 2 },
           bare: { ...toward(kam2, dom2, EYES + 0.08, 1.5, 0.35, 40) }, gift: { from: from(kam2, -1.75, 0.75, 1.62), to: from(kam2, -1.5, 0.7, 1.60), at: from(kam2, 0.05, 0.45, 1.42), fov: 42, secs: 5 }, burst: { from: U(12.9, -5.4, 1.35), to: U(12.4, -5.0, 1.4), at: U(7.9, -1.3, 1.15), fov: 50, secs: 3, hand: 2 }, lost: { from: U(8.75, -4.7, 1.6), to: U(8.8, -4.4, 1.62), at: U(9.02, -3, 1.72), fov: 36, secs: 4 },
           two: { from: U(6.4, -9.9, 1.45), to: U(6.6, -9.2, 1.45), at: U(7.1, -6.3, 1.35), fov: 40, secs: 7 }, domT: toward(dom2, kam2, EYES, 1.4, -0.35), kamT: toward(kam2, dom2, EYES, 1.4, 0.35), dial: { from: from(kam2, -0.50, 0.66, 1.42), to: from(kam2, -0.42, 0.55, 1.36), at: from(kam2, -0.13, 0.36, 1.18), fov: 26, secs: 5 }, jur2: { from: U(10.7, -8.1, 1.5), to: U(10.5, -8.3, 1.5), at: U(9.2, -10.2, 1.5), fov: 38, secs: 5 }, group: { from: U(9.3, -9.1, 1.05), at: U(9.3, -3, 1.08), fov: 34, hand: 0.1, secs: 3 },
           wake: { from: from(bed, 0.7, -0.6, 1.7), to: from(bed, 0.6, -0.5, 1.4), at: from(bed, 0, -0.7, 0.25), fov: 48, secs: 6, look: { past: 0.5 } }, met: { from: from(by, 0.2, 1.4, 0.8), to: from(by, 0.15, 1.2, 0.9), at: from(by, 0, 0, 1.5), fov: 42, secs: 5, look: { past: 0.5 } },
@@ -219,6 +222,27 @@ export function skyScenes(q: SkyPlaces) {
           group: () => { W.jurek.put(m(9.2, -10.2)) }, pose: () => { W.jurek.leave(); const line: [typeof D, number][] = [[sky.szelma, 0], [D, 1], [kamil, 2], [W.rockyta, 3]]; kamil.act('stand', 0.01); for (const [a, i] of line) a.put(m(...rows[i], BACK)); W.kids.forEach((k, i) => k.put(m(8.05 + i * 0.8, -4.5, BACK))); W.skinder.put(m(10.7, -4.5, BACK + 0.2)); sky.set('stool', true, m(10.7, -4.5)); boss.put(m(11.15, -3.2, BACK + 0.2), 'clutch'); sky.can.by = boss; W.pack.dogs.forEach((g, i) => { const a = m([7.7, 8.5, 10.2][i], -5.3, BACK); Object.assign(g, a, { v: 0, calm: true }) }); const h = W.hens[0], a = m(9.4, -5.75, 1.9); W.calm = true; Object.assign(h, a, { v: 0, peck: 0 }); W.ghosts[4].put(m(9.85, -1.6, BACK)) },
           flash: () => { q.sound('flash'); q.snap() }, print: () => { W.jurek.put(m(9.2, -10.2)); q.photo(true); q.sound('paper') },
         }, end: () => { stage.bearer = null; stage.owner = false; R.show(null); sky.clear(); q.photo(false); q.fire(null); q.moon(false); q.cam(null); W.packOn = false; W.home(); q.light('morning') },
+      }
+    },
+    /** Everybody round him, on a planet of their own, and they clap. Nobody says what for. */
+    congrats(): Scene {
+      const C = CONGRATS, R = q.party, top = { x: PLANET.x, y: PLANET.y, z: PLANET.z }, me: Mark = { x: top.x, y: top.y, heading: BACK }, who = (l: Line) => place(l.who as Parameters<typeof place>[0]), shots: Record<string, Shot> = {
+        ring: { on: top, from: [0.3, -12.6, 8.6], to: [0.15, -12.2, 8.4], at: [0, -0.1, -0.35], fov: 42.5, secs: 11, hand: 0.1 }, me: { on: top, from: [0.22, -1.55, 1.62], to: [0.18, -1.35, 1.63], at: [0, 0, 1.60], fov: 34, secs: 4, hand: 0.2 }, glad: { on: top, from: [-0.12, -1.35, 1.62], to: [-0.08, -1.18, 1.63], at: [0, 0, 1.61], fov: 32, secs: 5, hand: 0.15 },
+        away: { on: top, from: [0.2, -13.4, 9.2], to: [0.4, -20.5, 14.2], at: [0, -0.1, -0.6], fov: 42.5, secs: 4.4, hand: 0.1 },
+      }
+      // the first three look straight at us, then right, left, right, left
+      C.roll.forEach((l, k) => { const side = k < 3 ? 0 : k % 2 ? 1 : -1; if (l.who === 'hen') { shots[`g${k}`] = { on: top, from: on(HEN.a, HEN.d - 1.25, 0.30), at: on(HEN.a, HEN.d, 0.30), fov: 27, secs: 3, hand: 0.15 }; return } const g = who(l), p = portrait(g, side, l.who === 'k1' ? { near: 3.1, wide: 32 } : l.who === 'man' ? { near: 2.6, wide: 34 } : l.who === 'alien' ? { near: 1.9 } : {}); shots[`g${k}`] = { on: top, from: p.from, at: p.at, fov: p.fov, secs: 3, hand: 0.15 } })
+      { const p = portrait(place('kamil'), 0); shots.kam = { on: top, from: p.from, at: p.at, fov: p.fov, secs: 3, hand: 0.15 } }
+      const quick = (l: Line, k: number): Beat => ({ shot: `g${k}`, line: l, hold: 1.25, cut: true })
+      return {
+        shots, begin: () => { q.light('morning'); q.cheer(true); q.flash(1); q.sound('smash'); R.begin(q.now()); D.put(me); D.z = PLANET.z; stage.watch.wear() },
+        beats: [
+          { shot: 'ring', hold: 5 }, { do: 'around', hold: 5.4 }, { shot: 'me', line: C.what, hold: 2.2 }, ...C.roll.map(quick), { shot: 'kam', line: C.last, hold: 1.9, cut: true },
+          { do: 'front', shot: 'me', hold: 1.4 }, { do: 'smile', shot: 'glad', hold: 1.2 }, { line: C.thanks, hold: 2 }, { shot: 'away', hold: 3.6 },
+        ],
+        events: {
+          around: () => { let t = 0; sky.each = dt => { t += dt; const a = Math.sin(t * 0.7) * 1.0; D.look = { x: me.x + Math.sin(a) * 4, y: me.y - Math.cos(a) * 4 } } }, front: () => { sky.each = null; D.look = null }, smile: () => { const g = R.glad; D.leave(); g.put(me); g.z = PLANET.z; g.look = null; window.setTimeout(() => { if (R.on) g.body.wink(6) }, 420) },
+        }, end: () => { sky.each = null; R.end() },
       }
     },
     /** What is left to say, in three places; what he really said; and a voice. */

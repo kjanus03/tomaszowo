@@ -2,7 +2,7 @@
 import type { Point, Spot } from './frame'
 
 /** `who`: Domel himself, the man with the cameras, the number of a seat at the campfire, one of the three couriers at the yellow van, the man in the hedge, the two at the warehouse, somebody from Kamil's night, the outlaw on the beer truck, or its driver */
-export interface Line { who: 'domel' | 'man' | number | 'c0' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'szelma' | 'boss' | 'lizard' | 'kamil' | 'jurek' | 'k0' | 'k1' | 'k2' | 'rockyta' | 'skinder' | 'ghost' | 'harnas' | 'driver'; text: string }
+export interface Line { who: 'domel' | 'man' | number | 'c0' | 'c1' | 'c2' | 'c3' | 'c4' | 'c5' | 'szelma' | 'boss' | 'lizard' | 'kamil' | 'jurek' | 'k0' | 'k1' | 'k2' | 'rockyta' | 'skinder' | 'ghost' | 'harnas' | 'driver' | 'hen' | 'alien'; text: string }
 /** One way to go on: what the button says, the way it opens and what is said then. */
 export interface Option { text: string; branch: string; lines: Line[] }
 export interface Step {

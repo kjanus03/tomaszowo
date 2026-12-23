@@ -60,9 +60,12 @@ export class Human {
   constructor(shared: Uniforms) {
     this.u = { ...shared, bones: { value: this.rig.skin }, picture: { value: null }, dye: { value: Array.from({ length: 8 }, () => new THREE.Vector3(1, 1, 1)) }, glowing: { value: 0 }, phantom: { value: new THREE.Vector2() } }; this.shadow.matrixAutoUpdate = false
   }
+  private worn: [Flesh, Dye, number] | null = null
+  /** The same person once more. */
+  like(o: Human) { return o.worn ? this.dress(...o.worn) : this }
   /** `size`: a little taller or smaller than they were made. */
   dress(f: Flesh | undefined, dye: Dye = {}, size = 1) {
-    if (!f) return this; this.flesh = f; this.rig.measure(f.joints); this.u.picture.value = f.picture; for (const [k, c] of Object.entries(dye)) (this.u.dye.value as THREE.Vector3[])[PART[k as keyof typeof PART]].copy(linear(c)); this.group.scale.setScalar(size)
+    if (!f) return this; this.flesh = f; this.worn = [f, dye, size]; this.rig.measure(f.joints); this.u.picture.value = f.picture; for (const [k, c] of Object.entries(dye)) (this.u.dye.value as THREE.Vector3[])[PART[k as keyof typeof PART]].copy(linear(c)); this.group.scale.setScalar(size)
     this.mesh = new THREE.Mesh(f.lod[0], material(this.u, VS, FS, {}, { side: THREE.DoubleSide })); this.shade = new THREE.Mesh(f.lod[1], new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SHADE_VS, fragmentShader: SHADE_FS, uniforms: { bones: this.u.bones }, side: THREE.DoubleSide })); this.mesh.matrixAutoUpdate = this.shade.matrixAutoUpdate = false
     this.group.add(this.mesh); this.shadow.add(this.shade); this.done(); return this
   }

@@ -99,7 +99,7 @@ function glade(g: Ground) {
 }
 
 /** Knee-high to a biker, big head, black eyes, and a black track suit with white stripes. Faces +y. */
-function small() {
+export function small() {
   const b = new Builder(), skinned = [146, 160, 138], BLACK = [24, 25, 28], CLOTH = [0, 0, -1, 0]
   b.ball([0, 0.02, 0.97], [0.185, 0.175, 0.215], skinned, MATTE, 16).ball([0, 0.05, 0.84], [0.1, 0.1, 0.11], skinned, MATTE, 12); for (const s of [-1, 1]) b.ball([s * 0.085, 0.155, 0.955], [0.066, 0.036, 0.05], [8, 10, 10], GLASS, 12)
   b.box([0, 0.15, 0.815], [0.028, 0.006, 0.004], [60, 66, 58], MATTE).tube([0, 0, 0.68], [0, 0, 0.8], 0.035, 0.03, skinned, MATTE, 8).tube([0, 0, 0.36], [0, 0, 0.7], 0.1, 0.085, BLACK, CLOTH, 12).tube([0, 0.086, 0.4], [0, 0.072, 0.69], 0.006, 0.006, [200, 202, 204], METAL, 4)

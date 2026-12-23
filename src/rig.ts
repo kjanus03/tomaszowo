@@ -8,7 +8,7 @@ export const PARENT = [-1, 0, 1, 2, 3, 4, 2, 2, 6, 7, 8, 9, 10, 11, 0, 0, 14, 15
 /** A grown man of 1.8 m, for figures whose own measures have not arrived yet. */
 export const REST = [[0, 0, 0.96], [0, 0.03, 1.09], [0, 0.0, 1.28], [0, -0.03, 1.5], [0, 0.0, 1.6], [0, 0.02, 1.62], [-0.03, 0.02, 1.46], [0.03, 0.02, 1.46], [-0.18, -0.02, 1.45], [0.18, -0.02, 1.45], [-0.215, -0.025, 1.19], [0.215, -0.025, 1.19], [-0.225, 0.03, 0.95], [0.225, 0.03, 0.95], [-0.1, 0, 0.93], [0.1, 0, 0.93], [-0.11, 0.01, 0.5], [0.11, 0.01, 0.5], [-0.12, -0.02, 0.09], [0.12, -0.02, 0.09], [0, 0.08, 1.68], [-0.032, 0.08, 1.68], [0.032, 0.08, 1.68], [-0.23, 0.05, 0.86], [0.23, 0.05, 0.86]]
 
-export interface Pose { state: 'walk' | 'stand' | 'dodge' | 'down' | 'angry' | 'dark' | 'aim' | 'scheme' | 'kick' | 'point' | 'run' | 'show' | 'snatch' | 'clutch' | 'hurl' | 'clap' | 'snap' | 'shove' | 'pet' | 'up' | 'hit' | 'ache' | 'raise'; t: number; phase: number; stride: number; squat: boolean; look: number; timer: number; /** what the right hand goes for, in the frame of the figure */ grip?: THREE.Vector3 }
+export interface Pose { state: 'walk' | 'stand' | 'dodge' | 'down' | 'angry' | 'dark' | 'aim' | 'scheme' | 'kick' | 'point' | 'run' | 'show' | 'snatch' | 'clutch' | 'hurl' | 'clap' | 'snap' | 'shove' | 'pet' | 'up' | 'hit' | 'ache' | 'raise' | 'applaud'; t: number; phase: number; stride: number; squat: boolean; look: number; timer: number; /** what the right hand goes for, in the frame of the figure */ grip?: THREE.Vector3 }
 /** how much of a throw is over when the hand lets go */
 export const RELEASE = 0.5
 /** when the palms meet in three slow claps, seconds */
@@ -108,6 +108,7 @@ export class Rig {
     const to = this.right, chest = this.throwing.set(0.13, 0.27, z - 0.17)
     if (took >= 0) { this.held = 1; if (p.grip && !pulled) { this.where('handR', to).lerp(p.grip, ease(took / 0.26)); this.gripped.copy(p.grip) } else to.copy(this.gripped).lerp(chest, pulled); this.last.copy(to) }
     else if (p.state === 'hurl') { this.held = 1; to.copy(chest).lerp(this.knee.set(0.40, -0.34, z + 0.20), ease(p.timer / 0.34)).lerp(this.knee.set(0.16, 0.70, z + 0.12), ease((p.timer - 0.40) / 0.17)).lerp(this.knee.set(-0.10, 0.44, z - 0.55), ease((p.timer - 0.62) / 0.3)); this.last.copy(to) }
+    if (p.state === 'applaud') { const u = Math.abs(Math.sin(t * 8.2 + p.phase)) ** 0.8, g = 0.028 + 0.115 * u; SIDES.forEach(s => this.reach('arm', s, this.knee.set(sgn[s] * g, 0.33 + 0.03 * u, z - 0.13 + sgn[s] * 0.018), this.elbow.set(sgn[s] * 0.9, -0.35, -0.85))) }
     if (p.state === 'clap') { const near = Math.min(...CLAPS.map(c => Math.abs(p.timer - c))), g = 0.045 + 0.20 * ease(near / 0.30) * (p.timer > CLAPS[2] + 0.9 ? 0.3 : 1); SIDES.forEach(s => this.reach('arm', s, this.knee.set(sgn[s] * g, 0.40, z - 0.16 + sgn[s] * 0.02), this.elbow.set(sgn[s] * 0.9, -0.3, -0.8))) }
     if (p.state === 'ache') { const e = this.at[J.lids]; this.reach('arm', 'L', this.knee.set(-0.105, e.y + 0.035, e.z + 0.035), this.elbow.set(-1, 0.25, -0.5)); this.reach('arm', 'R', this.knee.set(0.17, 0.36, z - 0.20), this.elbow.set(0.8, -0.3, -1)) }
     if (p.state === 'raise') this.reach('arm', 'R', this.knee.set(0.26, 0.06, z + 0.50 + 0.02 * Math.sin(t * 5)), this.elbow.set(1, 0.3, 0.1))

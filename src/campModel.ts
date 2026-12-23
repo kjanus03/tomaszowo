@@ -98,4 +98,4 @@ const p = new Human(shared), b = new Builder(); (s.role === 'guitar' ? guitar : 
   }
 }
 /** The same seven every time: their colours, seat by seat. */
-const WEAR: Dye[] = [{ top: [232, 62, 52], hair: HAIR[2] }, { top: [86, 118, 92], extra: [86, 118, 92], hair: HAIR[3] }, { top: [240, 182, 46], extra: [40, 42, 52], hair: HAIR[0] }, { top: [84, 96, 128], extra: [170, 48, 44], hair: HAIR[1] }, { top: [52, 98, 196], bottom: [52, 98, 196] }, { top: [150, 60, 50], extra: [150, 60, 50], hair: HAIR[5] }, { top: [92, 160, 120], hair: HAIR[1] }]
+const WEAR: Dye[] = [{ top: [232, 62, 52], hair: HAIR[2] }, /* Mati: black and red already, he needs no dye */ {}, { top: [240, 182, 46], extra: [40, 42, 52], hair: HAIR[0] }, { top: [84, 96, 128], extra: [170, 48, 44], hair: HAIR[1] }, { top: [52, 98, 196], bottom: [52, 98, 196] }, { top: [150, 60, 50], extra: [150, 60, 50], hair: HAIR[5] }, { top: [92, 160, 120], hair: HAIR[1] }]

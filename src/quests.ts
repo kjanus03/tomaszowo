@@ -383,7 +383,7 @@ export const SKY: Record<'roof' | 'arrive' | 'flight' | 'hill' | 'finale' | 'aft
     boss('Brawo. Brawo. Brawo. Trzy razy, Domel. Zawsze trzy razy.'), domel('Przyszedłem po telewizor. I po pralkę.'), lizard('Telewizor jest na etapie weryfikacji. Ssss.'), boss('Stoisz tu piąty raz, wiesz? Nie wiesz. Nigdy nie wiesz.'), boss('Całe Tomaszowo to pije. Zapomina, co było, i głosuje.'), boss('A rano trzydzieści busów rusza w Polskę.'), domel('Nie ruszy. Na wyjeździe leży pralka.'), boss('...Jaka pralka?'), boss('Miałem raz wielkiego rywala. Numer Dwa.'), boss('Jedna puszka i po wielkim rywalu. Dziś karmi gołębie.'), boss('Napij się, Domel. Zero procent. Obudzisz się przy ognisku.'),
       domel('Nie. Po tym zawsze boli mnie głowa.'), boss('I kto będzie pamiętał tę noc? Nikt.'), domel('Wszyscy. Dziś cała wieś piła tanie piwo.'), jurek('Za dwadzieścia druga. Mam zdjęcie.'), kid(1, 'Dziesięć po drugiej. Dalej jestem mokra.'), rockyta('Za kwadrans trzecia. Trzy psy to podpiszą.'), skinder('Dwadzieścia po trzeciej. Ja nie jestem niewolnikiem!'), man('TU KSIĘŻYC! TRZECIA TRZYDZIEŚCI DWA. KAMERA JEDEN.'),
       sz('A 3:33? Kto był tam o 3:33?'), boss('Nikt. Trzecia trzydzieści trzy jest moja.'), domel('Czwarty kurier. Zdejmij czapkę. Kamil?'), driver('Jaki Kamil? Ja zgubiłem czterdzieści skrzynek.'), driver('Teraz odrabiam. I mam na imię Pat.'),
-      boss('Liczę do trzech. Raz.'), lizard('Dwa... Ssss.'), boss('Trzy to...'), boss('A to kto?'), lizard('Bajka, szefie. Dla dzieci. Ssss.'), harnas('Harnaś, hej! Bierem bogatym, dajem biydnym.'), harnas('Ciupogom cie ciupognę!'),
+      boss('Liczę do trzech. Raz.'), lizard('Dwa... Ssss.'), boss('Trzy to ja, Domel. I tutaj konkurs.'), boss('Prawda jest taka, że gra od początku była na etapie weryfikacji.'), boss('A to kto?'), lizard('Bajka, szefie. Dla dzieci. Ssss.'), harnas('Harnaś, hej! Bierem bogatym, dajem biydnym.'), harnas('Ciupogom cie ciupognę!'),
       sz('Zamknąć BUZIE! To nie było pytanie!'), boss('Ja... Ja jestem...'), boss('Kim ja jestem?'), sz('Nazwisko?'), boss('Etap... weryfikacji.'), lizard('Telewizor... zweryfikowany. Ssss.'),
       domel('Dzięki, Harnaś. Ładny skok.'), kamil('Trzecia trzydzieści trzy. Zabrali mnie w górę.'), domel('WIEDZIAŁEM! Od RANA mówię, że to Kamil!'), kamil('Stałem metr od ciebie, Domel. Nie poznałeś mnie.'), domel('Miałeś wąsy.'), rockyta('Binladen miał ogon.'),
       kamil('Do Bukowiny balonem. Z powrotem na skrzynkach z piwem.'), kamil('Chłopaka szukali wszyscy. Bajki nie szuka nikt.'), kamil('Cztery razy mówiłem ci o puszkach. Cztery razy je wypiłeś.'), kamil('To w końcu podmieniłem picie całej wsi.'), kamil('Masz, twoje siedzenie. Trochę wysokie.'),
@@ -395,6 +395,11 @@ export const SKY: Record<'roof' | 'arrive' | 'flight' | 'hill' | 'finale' | 'aft
       // and it begins again
       domel('Co ty mi wtedy powiedziałeś?'), kamil('Nie pij tego, chuju.'), domel('I to wszystko?'), kamil('I to wszystko.'), domel('Mnie chujem??'), kamil('Domel. Zostaw zegarek.'), seat(0, 'Uważaj na gitarę!'), domel('Wracaj i się bij!'), ghost('Eeetaaap...'),
   ],
+}
+/** After the photograph: everybody round Domel, one after another, and nobody says what for. */
+const well = (who: Line['who']): Line => ({ who, text: who === 'hen' ? 'Ko.' : 'Gratulacje.' })
+export const CONGRATS: { what: Line; roll: Line[]; last: Line; thanks: Line } = {
+  what: domel('Ale... za co?'), roll: (['jurek', 'szelma', 'rockyta', 'k1', 'skinder', 1, 'alien', 'hen', 'c0', 'c1', 'c2', 'man', 'boss', 'lizard'] as Line['who'][]).map(well), last: well('kamil'), thanks: domel('Dzięki.'),
 }
 /** When Domel wakes up by the fire once too often. */
 export const LOOP: Line[] = [INTRO[0], INTRO[2], sz('Dariusz Szelma. Czy my się znamy?')]

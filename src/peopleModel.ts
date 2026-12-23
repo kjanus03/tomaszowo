@@ -13,7 +13,7 @@ const HOOD: RGB[] = [[86, 92, 104], [170, 48, 44], [48, 80, 142], [64, 100, 74],
 export function casting(q: Look, k = 0): { who: string; dye: Dye; size: number } {
   const hair = HAIR[q.hair === 4 ? 1 : q.hair], skin = SKIN[q.skin], size = 0.965 + 0.06 * (((k * 0.618) % 1) + q.height - 1), pick = (...a: string[]) => a[(k + q.top) % a.length], as = (who: string, dye: Dye) => ({ who, size, dye: { skin, hair, ...dye } })
   const play: Record<Kind, () => ReturnType<typeof as>> = {
-    hoodie: () => as(pick('camp1', 'camp5', 'camp3'), { top: HOOD[q.top % 5], extra: q.hat ? HOOD[q.top % 5] : CAP[q.hat] }), tracksuit: () => as(pick('lad0', 'camp4'), { top: TRACK[q.top], bottom: TRACK[q.top] }), skater: () => as('camp2', { top: TEE[q.top], extra: CAP[(q.top + q.hat) % 5] }),
+    hoodie: () => as(pick('camp5', 'camp3'), { top: HOOD[q.top % 5], extra: q.hat ? HOOD[q.top % 5] : CAP[q.hat] }), tracksuit: () => as(pick('lad0', 'camp4'), { top: TRACK[q.top], bottom: TRACK[q.top] }), skater: () => as('camp2', { top: TEE[q.top], extra: CAP[(q.top + q.hat) % 5] }),
     grunge: () => as(pick('camp0', 'camp6'), { top: PLAID[q.top] }), dad: () => as(pick('dad0', 'dad1'), { top: q.top % 2 ? [255, 255, 255] : COAT[q.top].map(c => Math.min(255, c * 1.7)), hair: q.hat < 2 ? [120, 112, 104] : hair }), gran: () => as(pick('gran0', 'gran1'), { top: COAT[q.top].map(c => Math.min(255, c * 1.6)), bottom: COAT[(q.top + 2) % 6], hair: [240, 236, 230], extra: BRIGHT[(q.hat + q.top) % 6].map(c => c * 0.9) }),
     girl: () => as(pick('girl0', 'girl1'), { top: BRIGHT[q.top] }), football: () => as(pick('lad0', 'camp4'), { top: q.top % 2 ? [226, 38, 44] : [250, 250, 248], bottom: q.top % 2 ? [250, 250, 248] : [226, 38, 44] }),
   }

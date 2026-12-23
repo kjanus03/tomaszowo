@@ -9,14 +9,15 @@ import type { Uniforms } from './scene'
 import { secondsGeometry, Watch, watchGeometry } from './watch'
 import type { World } from './world'
 
+const UPWARD = new THREE.Vector3(0, 0, 1)
 export interface Mark { x: number; y: number; heading: number }
 /** Somebody on foot in a scene. `to`: walks there. */
 export class Actor {
-  /** m/s when somebody else moves him */ pace = 0; /** height of his feet above the sea, for those who do not stand on the ground */ z: number | null = null; /** sits on something this high; with a `desk` his hands are on it */ seat = 0; desk = 0
+  /** m/s when somebody else moves him */ pace = 0; /** height of his feet above the sea, for those who do not stand on the ground */ z: number | null = null; /** sits on something this high; with a `desk` his hands are on it */ seat = 0; desk = 0; /** he does not stand upright: round this level axis, so many radians */ lean: { axis: THREE.Vector3; by: number } | null = null
   x = 0; y = 0; heading = 0; state: Pose['state'] = 'stand'; squat = false; look: { x: number; y: number } | null = null; timer = 0; here = false; /** a point in the world his right hand goes for */ grip: THREE.Vector3 | null = null
-  private phase = 0; private to: (Mark & { v: number }) | null = null; private span = 0; private then: Pose['state'] = 'stand'; private spin: { from: number; by: number; secs: number; k: number } | null = null; private local = new THREE.Vector3()
+  private tip = new THREE.Quaternion(); private phase = 0; private to: (Mark & { v: number }) | null = null; private span = 0; private then: Pose['state'] = 'stand'; private spin: { from: number; by: number; secs: number; k: number } | null = null; private local = new THREE.Vector3()
   constructor(readonly body: Human) {}
-  put(m: Mark, state: Pose['state'] = 'stand', squat = false) { Object.assign(this, m); this.state = state; this.squat = squat; this.to = null; this.here = true; this.look = null; this.span = 0; this.grip = null; this.spin = null; this.pace = 0; this.z = null; this.seat = this.desk = 0 }
+  put(m: Mark, state: Pose['state'] = 'stand', squat = false) { Object.assign(this, m); this.state = state; this.squat = squat; this.to = null; this.here = true; this.look = null; this.span = 0; this.grip = null; this.spin = null; this.pace = 0; this.z = null; this.seat = this.desk = 0; this.lean = null }
   leave() { this.here = false; this.body.show(false) }
   walk(m: Mark, v = 1.5) { this.to = { ...m, v } }
   /** Turns on the spot by `by` radians, left positive. */
@@ -29,7 +30,7 @@ export class Actor {
     if (this.span) { this.timer = Math.min(1, this.timer + dt / this.span); if (this.timer === 1) { this.state = this.then; this.span = 0; this.timer = 0 } }
     if (this.spin) { const s = this.spin; s.k = Math.min(1, s.k + dt / s.secs); this.heading = s.from + s.by * s.k * s.k * (3 - 2 * s.k); this.phase += dt * 11; if (s.k === 1) this.spin = null }
     this.phase += v * dt * (v > 3 ? 2.6 : 4.1); const run = v > 3; let look = 0; if (this.look) { const a = Math.atan2(-(this.look.x - this.x), this.look.y - this.y) - this.heading; look = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.1, 1.1) }
-    const b = this.body; b.show(true); b.group.position.set(this.x, this.y, this.z ?? world.floor(this.x, this.y)); b.group.rotation.z = this.heading; b.group.updateMatrixWorld(); if (this.grip) b.group.worldToLocal(this.local.copy(this.grip)); b.detail(eye.distanceTo(b.group.position) - 4); if (this.seat) { this.sits(t, dt, look); return } b.pose({ state: run ? 'run' : this.state, t, phase: v > 0.05 || this.spin ? this.phase : 0, stride: this.spin ? 0.3 : Math.min(1, v / 1.2), squat: this.squat, look, timer: this.timer, grip: this.grip ? this.local : undefined }, dt)
+    const b = this.body; b.show(true); b.group.position.set(this.x, this.y, this.z ?? world.floor(this.x, this.y)); if (this.lean) b.group.quaternion.setFromAxisAngle(this.lean.axis, this.lean.by).multiply(this.tip.setFromAxisAngle(UPWARD, this.heading)); else b.group.rotation.set(0, 0, this.heading); b.group.updateMatrixWorld(); if (this.grip) b.group.worldToLocal(this.local.copy(this.grip)); b.detail(eye.distanceTo(b.group.position) - 4); if (this.seat) { this.sits(t, dt, look); return } b.pose({ state: run ? 'run' : this.state, t, phase: v > 0.05 || this.spin ? this.phase : 0, stride: this.spin ? 0.3 : Math.min(1, v / 1.2), squat: this.squat, look, timer: this.timer, grip: this.grip ? this.local : undefined }, dt)
   }
   private turned = 0
   /** On a chair or a log: hands on the knees, or one writes and the other holds the paper. */

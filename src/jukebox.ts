@@ -7,13 +7,13 @@ export type Name = keyof typeof TRACKS
 /** the songs are Opus at about 20 kbps, to stay under 0.7 MB a file */
 export const FILES: Record<Name, string> = { theme: 'theme.m4a', radio1: 'radio1.m4a', song1: 'song1.webm', song2: 'song2.webm', song3: 'song3.webm', song4: 'song4.webm' }
 export const SONGS: Name[] = ['song1', 'song2', 'song3', 'song4']
-export type Scene = 'landing' | 'pause' | 'ride' | 'radio' | 'quiet'
+export type Scene = 'landing' | 'pause' | 'ride' | 'radio' | 'quiet' | 'cheer'
 /** how loud the music is in each scene; under the ride it stays in the background */
-export const LEVEL: Record<Scene, number> = { landing: 0.55, pause: 0.55, ride: 0.3, radio: 0.5, quiet: 0 }
+export const LEVEL: Record<Scene, number> = { landing: 0.55, pause: 0.55, ride: 0.3, radio: 0.5, quiet: 0, /** the end: the theme again, louder than anything on the way */ cheer: 0.85 }
 /** seconds of quiet between two songs */
 const GAP = 2.5
 
-export function track(s: Scene): Name | 'songs' | null { return s === 'landing' || s === 'pause' ? 'theme' : s === 'ride' ? 'songs' : s === 'radio' ? 'radio1' : null }
+export function track(s: Scene): Name | 'songs' | null { return s === 'landing' || s === 'pause' || s === 'cheer' ? 'theme' : s === 'ride' ? 'songs' : s === 'radio' ? 'radio1' : null }
 
 /** Every song once a round, in a new order each round, never the same one twice in a row. */
 export class Shuffle {
@@ -33,7 +33,7 @@ interface Deck { el: HTMLAudioElement; gain: GainNode }
 
 export class Jukebox {
   private base: Exclude<Scene, 'pause'> = 'landing'; private paused = false; private hidden = false; private resting = false
-  private decks = new Map<Name, Deck>(); private bus: GainNode | null = null; private current: Name | null = null; private shuffle: Shuffle; private song: Name
+  private sung: Scene | null = null; private decks = new Map<Name, Deck>(); private bus: GainNode | null = null; private current: Name | null = null; private shuffle: Shuffle; private song: Name
   constructor(private sound: Sound, private url: string, rand = Math.random) { this.shuffle = new Shuffle(SONGS, rand); this.song = this.shuffle.next() }
 
   get scene(): Scene { return this.paused ? 'pause' : this.base }
@@ -57,6 +57,7 @@ export class Jukebox {
     if (!this.bus) { this.bus = c.createGain(); this.bus.gain.value = 0; this.bus.connect(this.sound.master) }
     const t = track(this.scene), want = this.hidden || (t === 'songs' && this.resting) ? null : t === 'songs' ? this.song : t
     if (want !== this.current && this.current) { const old = this.decks.get(this.current)!, was = this.current; old.gain.gain.setTargetAtTime(0, c.currentTime, 0.25); window.setTimeout(() => { if (this.current !== was) old.el.pause() }, this.hidden ? 0 : 1000) }
+    if (want === 'theme' && this.scene === 'cheer' && this.sung !== 'cheer') this.deck('theme').el.currentTime = 0; this.sung = this.scene   // for the end it begins at its beginning
     this.current = want; this.bus.gain.setTargetAtTime(LEVEL[this.scene], c.currentTime, 0.3)
     if (want) { const d = this.deck(want); d.gain.gain.setTargetAtTime(10 ** (TRACKS[want] / 20), c.currentTime, 0.2); if (d.el.paused) d.el.play().catch(() => { /* not allowed yet: the next click tries again */ }) }
   }
